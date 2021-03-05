@@ -36,3 +36,6 @@ $scriptdir = Split-Path $script:MyInvocation.MyCommand.Path
 # cygwin minimal installation for rsync
 md c:\cygwin64
 move-item $scriptdir\bin c:\cygwin64\bin
+
+# enable ping response for backuppc
+netsh advfirewall firewall add rule name="ICMP Allow incoming V4 echo request" protocol=icmpv4:8,any dir=in action=allow
