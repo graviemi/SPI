@@ -34,8 +34,8 @@ New-ItemProperty -Path "HKLM:\SOFTWARE\OpenSSH" -Name DefaultShell -Value $ps_pa
 $scriptdir = Split-Path $script:MyInvocation.MyCommand.Path
 
 # cygwin minimal installation for rsync
-md c:\cygwin64
-move-item $scriptdir\bin c:\cygwin64\bin
+New-Item -Path c:\cygwin64 -ItemType Directory -Force
+Copy-Item -Path $scriptdir\bin -Destination c:\cygwin64\bin -Recurse
 
 # enable ping response for backuppc
-netsh advfirewall firewall add rule name="ICMP Allow incoming V4 echo request" protocol=icmpv4:8,any dir=in action=allow
+netsh advfirewall firewall add rule name="ICMP" protocol=icmpv4:8,any dir=in action=allow
