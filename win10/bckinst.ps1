@@ -8,6 +8,7 @@
 #
 #======================================================================================
 
+$backup_addr = "192.168.122.1"
 $scriptdir = Split-Path $script:MyInvocation.MyCommand.Path
 
 # Start-Process "powershell.exe" -Verb Runas -Wait -ArgumentList "-File $scriptdir\admtasks.ps1"
@@ -37,7 +38,7 @@ else {
 $ldap_login = Read-Host -Prompt 'Identifiant LDAP :'
 
 # appel du service d'enregistrement de poste
-# todo
+Invoke-WebRequest -UseBasicParsing -Uri "http://$backup_addr/record/$env:username($ldap_login)@$env:computername"
 
 # Suppression de l'autorisation d'execution des scripts PS
 #Set-ExecutionPolicy -Scope currentuser Restricted
