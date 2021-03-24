@@ -34,11 +34,11 @@ else {
     [System.Environment]::SetEnvironmentVariable("PATH", $Env:Path + ";C:\cygwin64\bin", "User")
 }
 
-# récuoération du nom d'utilisateur LDAP
-$ldap_login = Read-Host -Prompt 'Identifiant LDAP :'
+# récupération du nom d'utilisateur LDAP
+$ldap_login = Read-Host -Prompt 'Identifiant LDAP'
 
 # appel du service d'enregistrement de poste
-Invoke-WebRequest -UseBasicParsing -Uri "http://$backup_addr/record/$env:username($ldap_login)@$env:computername"
+$R = Invoke-WebRequest -UseBasicParsing -Uri "http://$backup_addr/record:$env:username($ldap_login)@$env:computername"
 
 # Suppression de l'autorisation d'execution des scripts PS
 #Set-ExecutionPolicy -Scope currentuser Restricted

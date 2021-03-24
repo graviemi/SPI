@@ -4,6 +4,7 @@
 #-----------------------------
 
 # powershell path
+$backup_addr = "192.168.122.1"
 $ps_path = "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"
 $openssh_name = "OpenSSH.Server~~~~0.0.1.0"
 
@@ -34,7 +35,14 @@ New-ItemProperty -Path "HKLM:\SOFTWARE\OpenSSH" -Name DefaultShell -Value $ps_pa
 $scriptdir = Split-Path $script:MyInvocation.MyCommand.Path
 
 # cygwin minimal installation for rsync
-& $scriptdir\cygwin\setup-x86_64.exe -L -l $scriptdir\cygwin\packages -d -n -N -R c:\cygwin64 -P rsync -q
+& $scriptdir\cygwin\setup-x86_64.exe -L -l $scriptdir\cygwin\packages -d -n -N -R c:\cygwin64 -P "rsync,curl,openssl" -q
 
 # enable ping response for backuppc
 netsh advfirewall firewall add rule name="ICMP" protocol=icmpv4:8,any dir=in action=allow
+
+#$A = New-ScheduledTaskAction -Execute "Invoke-WebRequest -UseBasicParsing -Uri http://$backup_addr/ping:$env:computername"
+#$T = New-ScheduledTaskTrigger -AtLogon
+#$P = New-ScheduledTaskPrincipal "$env:computername\Administrator"
+#$S = New-ScheduledTaskSettingsSet
+#$D = New-ScheduledTask -Action $A -Principal $P -Trigger $T -Settings $S
+#Register-ScheduledTask T1 -InputObject $D
