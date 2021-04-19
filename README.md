@@ -2,6 +2,19 @@
 
 Scripts pour la configuration des postes linux, windows et serveur "backuppc" / apache permettant la sauvagarde des fichiers utilisateurs.
 
+## Utilisation test
+
+### Windows 10
+
+- Copier le contenu du répertoire win10 sur une clé ou tout autre support amovible. Le fichier de certificat admin.p12 doit rester privé.
+- Ouvrir une session de l'utilisateur dont les fichiers doivent être sauvegardé.
+  * Le nom de l'utilisateur doit être le même que le compte agalan
+  * Les quinze premiers caractères de la chaine formée de la concaténation du nom de l'utilisateur, d'un tiré et du nom de la machine doivent former un identifiant unique.
+- Connecter la clé sur la machine windows.
+- double cliquer sur le fichier "start" (start.bat)
+  * la procédure nécessite la connaissance du mot de passe d'un compte administrateur windows
+- Vérfier l'installation à l'aide d'un navigateur en entrant l'adresse du serveur de sauvegarde. (la procédure installe un certificat utilisateur dans le magasin de certificat de windows. Ce magasin n'est pas utilisé par firefox. Pour utiliser firefox il faut ajouter le certificat "backup.pfx" créé à la racine du répertoire de l'utilisateur.) 
+
 ## Méthode de sauvegarde 
 
 La sauvegarde est effectuée par le serveur backuppc qui initie la connection sur les machines ou se trouvent les fichiers à sauvegarder.
