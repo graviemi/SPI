@@ -69,6 +69,12 @@ class services
 		self::_message($message,...$args);
 	}
 
+	protected static function _redirect(string $uri)
+	{
+		header('HTTP/1.1 301 Moved Permanently');
+		header(sprintf('Location: %s',$uri));
+	}
+
 	protected static function _forbidden(string $message = '', string ...$args)
 	{
 		header('HTTP/1.1 403 Forbidden');
@@ -295,12 +301,14 @@ class services
 //		header('Content-Type: text/plain');
 		if (($ph = proc_open(self::$conf['BACKUPPC_CGI_PATH'].$path,[['pipe','r'],['pipe','w']],$pipes)) !== false)
 		{
-/*			while (! feof($ph))
-				echo fread($ph,16384);*/
 			fwrite($pipes[0],file_get_contents('php://input'));
 			fclose($pipes[0]);
-			while ((! feof($pipes[1])) && ($line = fgets($pipes[1])) !== "\r\n")
-				header(substr($line,0,-2));
+/*			while ((! feof($pipes[1])) && ($line = trim(fgets($pipes[1]))) !== '')
+				printf('header(%s)'.PHP_EOL,$line);
+			while (! feof($pipes[1]))
+				echo fread($pipes[1],16384);*/
+			while ((! feof($pipes[1])) && ($line = trim(fgets($pipes[1]))) !== '')
+				header($line);
 			while (! feof($pipes[1]))
 				echo fread($pipes[1],16384);
 			proc_close($ph);
@@ -321,14 +329,14 @@ class services
 //				printf('%s : %s : %s'.PHP_EOL,$protocol,$method,$function);
 				if ((! isset(self::$services[$protocol][$method])) || (! isset(self::$services[$protocol][$method][$function])) || (! method_exists(__CLASS__,$name = '_service_'.self::$services[$protocol][$method][$function])))
 				{
-					self::_not_found('Aucun service de ce nom.');
+					self::_redirect('/backuppc/');
 					return;
 				}
 				self::$name($data);
 			}
 			else
 			{
-				self::_not_found('Aucune page trouvée.');
+				self::_redirect('/backuppc/');
 				return;
 			}
 		}
