@@ -43,7 +43,7 @@ function UpdatePubKey {
 }
 
 function RecordHost {
-	Get "https://$backup_addr/record:$env:USERNAME@$env:COMPUTERNAME"
+	Get "https://$backup_addr/record:win10_$env:USERNAME@$env:COMPUTERNAME"
 }
 
 function SignCert {
