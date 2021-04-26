@@ -6,14 +6,28 @@ Scripts pour la configuration des postes linux, windows et serveur "backuppc" / 
 
 ### Windows 10
 
-- Copier le contenu du répertoire win10 sur une clé ou tout autre support amovible. Le fichier de certificat admin.p12 doit rester privé.
+- Utiliser la command "make-install.sh" pour générer les fichiers d'installation en fonction du système cible dans un répertoire choisi. Ex: make-install.sh win10 ./tmp
 - Ouvrir sur la machine cible une session de l'utilisateur dont les fichiers doivent être sauvegardé.
   * Le nom de l'utilisateur doit être le même que le compte agalan
-  * Les quinze premiers caractères de la chaine formée de la concaténation du nom de l'utilisateur, d'un tiré et du nom de la machine doivent former un identifiant unique (les noms pas défaut du type desktop-... peuvent poser problème).
-- Connecter la clé sur la machine windows.
-- double cliquer sur le fichier "start" (start.bat)
-  * la procédure nécessite la connaissance du mot de passe d'un compte administrateur windows
+  * La chaine de caractères formée de la concaténation du nom de l'utilisateur, d'un tiré et du nom de la machine doit être unique.
+- Rendre les fichiers d'installation accessibles sur la machine cible. 
+- Double cliquer sur le fichier "start" (start.bat)
+  * La procédure nécessite la connaissance du mot de passe d'un compte administrateur windows
 - Vérfier l'installation à l'aide d'un navigateur en entrant l'adresse du serveur de sauvegarde. (la procédure installe un certificat utilisateur dans le magasin de certificat de windows. Ce magasin n'est pas utilisé par firefox. Pour utiliser firefox il faut lui ajouter le certificat "backup.pfx" créé à la racine du répertoire de l'utilisateur.)
+  * l'identifiant et le mot de passe agalan sont nécessaires pour accéder à l'interface.
+  * Un test de connexion au serveur peut-être réalisé en utilisant l'URL : https://adresse_serveur/infos (donne les infos PHP)
+- le serveur de test est actuellement "backup.osug.fr"
+
+### MacOS
+
+- Utiliser la command "make-install.sh" pour générer les fichiers d'installation en fonction du système cible dans un répertoire choisi. Ex: make-install.sh win10 ./tmp
+- Ouvrir sur la machine cible une session de l'utilisateur dont les fichiers doivent être sauvegardé.
+  * Le nom de l'utilisateur doit être le même que le compte agalan
+  * La chaine de caractères formée de la concaténation du nom de l'utilisateur, d'un tiré et du nom de la machine doit être unique.
+- Rendre les fichiers d'installation accessibles sur la machine cible. 
+- Activer la connexion SSH : Préférence système > Partages > Cocher "Sessions à distance"
+- Exécuter "install.sh"
+- Vérfier l'installation à l'aide d'un navigateur en entrant l'adresse du serveur de sauvegarde. (la procédure installe un certificat utilisateur dans le magasin de certificat de MacOS. Ce magasin n'est pas utilisé par firefox. Pour utiliser firefox il faut lui ajouter le certificat "backup.pfx" créé à la racine du répertoire de l'utilisateur.)
   * l'identifiant et le mot de passe agalan sont nécessaires pour accéder à l'interface.
   * Un test de connexion au serveur peut-être réalisé en utilisant l'URL : https://adresse_serveur/infos (donne les infos PHP)
 - le serveur de test est actuellement "backup.osug.fr"
@@ -72,7 +86,7 @@ Le certificat créé lors de l'installation de la machine indique dans le CN le 
 Lors de la phase de résolution initié par backuppc, la résolution DNS doit échouée. Dans ce but un suffix DNS inexistant est ajouté à l'identifiant de sauvegarde (ex: .backuppc). Le programme backuppc effectue alors une résolution "netbios" en appelant une commande dédiée spécifiée dans sa configuration.
 
 Lors de cette résolution :
-- Si une adresse IP dynamique de la machine a été noté et a moins de quelques secondes cette adresse est renvoyée et effacée.
+- Si une adresse IP dynamique de la machine a été noté et a moins de quelques secondes cette adresse est renvoyée.
 - Sinon l'adresse IP statique de la machine est renvoyée.
 
 #### Déclenchement de la sauvegarde
@@ -80,7 +94,7 @@ Lors de cette résolution :
 - La sauvegarde est déclenchée volontairement par l'utilisateur via le site backuppc lorsqu'il n'est pas sur site. Lors de cette intervention l'adresse IP de la machine a été "captée" par le service HTTP. La sauvegarde va alors utilisée cette adresse dynamique. 
 - La sauvegarde se déclenche automatiquement à interval régulier. L'adresse statique de la machine est renvoyée, si celle-ci répond au ping la sauvegarde est effectuée.
 
-#### Problèmes non résolus
+#### Problèmes non résolus
 
 - Cas improbable ou la sauvegarde automatique se déclenche presque simultanément à un accès au service par l'utilisateur.
 - Ajout automatique du certificat à Firefox (aucune solution trouvée actuellement pour l'ajout via un script. Peut-être via GPO ?).
