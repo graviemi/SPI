@@ -4,7 +4,7 @@
 # server install
 ##############################################
 
-FOLDER=$(dirname $BASH_SOURCE)
+FOLDER=$(dirname $0)
 
 # Chargement des données de configuration
 ##############################################

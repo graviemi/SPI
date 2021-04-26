@@ -27,7 +27,7 @@ $config['HOSTS_PATH'] = $config['BACKUPPC_CONF_PATH'].'/hosts';
 $config['DYNHOSTS_PATH'] = $config['BACKUPPC_CONF_PATH'].'/dynhosts';
 
 // durée de validité des adresses IP dynamiques collectées en secondes
-$config['DYNIP_VALIDITY'] = 3600;
+$config['DYNIP_VALIDITY'] = 5;
 
 // suffixe ajouté aux noms des machines pour éviter les collisions avec des domaines DNS existants 
 $config['DNS_SUFFIX'] = '.backuppc';
@@ -54,7 +54,7 @@ $config['CA_CRL_PATH'] = $config['CA_PATH'].'/crl.pem';
 $config['URI_MAX_LEN'] = '255';
 
 // Nom du fichier modèle de configuration des postes (pour service.php)
-$config['PC_TEMPLATE_PATH'] = 'host-config-template.php';
+$config['PC_TEMPLATE_PATH'] = 'config-template-%s.php';
 
 // Chemin du fichier de configuration minimal openssl (pour service.php)
 $config['SSL_CNF'] = $config['BACKUPPC_CONF_PATH'].'/openssl.cnf';

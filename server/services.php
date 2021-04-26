@@ -98,7 +98,7 @@ class services
 
 	protected static function _backup_name(string $login, string $host)
 	{
-		return sprintf('%s_%s%s',strtolower($login),strtolower($host),self::$conf['DNS_SUFFIX']);
+		return sprintf('%s_%s',strtolower($login),strtolower($host));
 	}
 
 	protected static function _find_in_hosts(string $name)
@@ -237,14 +237,14 @@ class services
 		}
 
 		// Vérifie que l'URI de la requête est bien formé : /record:login_utilisteur@nom_machine
-		if (! preg_match('|^([\w\d_.]{3,40})@([\w\d_.-]{3,40})$|i',$data,$matches))
+		if (! preg_match('/^(linux|macos|win10)_([\w\d_.]{3,40})@([\w\d_.-]{3,40})$/i',$data,$matches))
 		{
 			self::_bad('Requête invalide. URI mal formé.');
 			return;
 		}
 
 		// récupération des valeurs : identifiants de l'utilisateur / nom machine passées dans l'URL
-		list(,$login,$host) = $matches;
+		list(,$system,$login,$host) = $matches;
 
 		// récupération de l'adresse IP de la machine origine de la requête
 		$ip = $_SERVER['REMOTE_ADDR'];
@@ -269,7 +269,7 @@ class services
 		// ajout ou mise à jour de la configuration machine sur backuppc.
 		if (ob_start())
 		{
-			require self::$conf['PC_TEMPLATE_PATH'];
+			require sprintf(self::$conf['PC_TEMPLATE_PATH'],$system);
 			file_put_contents(sprintf('%s/%s.pl',self::$conf['BACKUPPC_CONF_PATH'],self::_backup_name($login,$host)),ob_get_clean());
 		}
 
@@ -284,7 +284,7 @@ class services
 	{
 //		printf('<pre>%s</pre>%s',print_r($_SERVER,true),PHP_EOL);
 //		error_log($_SERVER['SSL_CLIENT_S_DN_CN'].PHP_EOL);
-		self::_update_dynhosts(strtolower($_SERVER['SSL_CLIENT_S_DN_CN']).self::$conf['DNS_SUFFIX'],$_SERVER['REMOTE_ADDR']);
+		self::_update_dynhosts(strtolower($_SERVER['SSL_CLIENT_S_DN_CN']),$_SERVER['REMOTE_ADDR']);
 
 //		error_log($uri.PHP_EOL);
 		$parts = explode('?',$uri);
