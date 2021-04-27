@@ -6,7 +6,7 @@ Scripts pour la configuration des postes linux, windows et serveur "backuppc" / 
 
 ### Windows 10
 
-- Utiliser la command "make-install.sh" pour générer les fichiers d'installation en fonction du système cible dans un répertoire choisi. Ex: make-install.sh win10 ./tmp
+- Utiliser la command "sudo make-install.sh" pour générer les fichiers d'installation en fonction du système cible dans un répertoire choisi. Ex: make-install.sh win10 ./tmp
 - Ouvrir sur la machine cible une session de l'utilisateur dont les fichiers doivent être sauvegardé.
   * Le nom de l'utilisateur doit être le même que le compte agalan
   * La chaine de caractères formée de la concaténation du nom de l'utilisateur, d'un tiré et du nom de la machine doit être unique.
@@ -146,36 +146,51 @@ Les scripts d'installation effectuent :
 
 ## Description des fichiers
 
+- **make-install.sh** : script de création des scripts d'installation pour un système cible donnée. Génère également un certificat administrateur.
+
 ### répertoire "server"
 
-- config.php : paramètres de configuration source utilisé dans les modèles.
-- backup.conf.php : modèle du fichier de configuration apache virtual host "backup.osug.fr"
-- config.sh.php : modèle du fichier des constantes BASH.
-- create-admin-certificate.sh : script de création d'un certificat administrateur backuppc "admin.p12"
-- create-CA.sh : script de création d'une CA racine backuppc
-- host-config-template.php : modèle du fichier de configuration backuppc par machine 
-- install.sh : script d'installation serveur
-- lookup.php : commande de résolution "netbios" d'adresse IP
-- message.php : modèle HTML des messages d'erreur.
-- openssl-ca.cnf.php : modèle du fichier de configuration OpenSSL pour la CA backuppc
-- openssl.cnf : fichier de confoiguration OpenSSL pour la signature des certificats utilisateur
-- php-fpm-pool.conf : pool PHP FPM dédiée au service backuppc (tous les processus appartienent à l'utilisateur et au groupe "backuppc")
-- services.php : code PHP des services HTTPS. Passage unique de toutes les requêtes HTTPS. 
+- **config.php** : paramètres de configuration source utilisé dans les modèles.
+- **backup.conf.php** : modèle du fichier de configuration apache virtual host "backup.osug.fr"
+- **config.sh.php** : modèle du fichier des constantes BASH.
+- **create-admin-certificate.sh** : script de création d'un certificat administrateur backuppc "admin.p12"
+- **create-CA.sh** : script de création d'une CA racine backuppc
+- **config-template-linux.php** : modèle du fichier de configuration backuppc pour machine Linux
+- **config-template-macos.php** : modèle du fichier de configuration backuppc pour machine Mac
+- **config-template-win10.php** : modèle du fichier de configuration backuppc pour machine Windows 10
+- **install.sh** : script d'installation serveur
+- **lookup.php** : commande de résolution "netbios" d'adresse IP
+- **message.php** : modèle HTML des messages d'erreur.
+- **openssl-ca.cnf.php** : modèle du fichier de configuration OpenSSL pour la CA backuppc
+- **openssl.cnf** : fichier de confoiguration OpenSSL pour la signature des certificats utilisateur
+- **php-fpm-pool.conf** : pool PHP FPM dédiée au service backuppc (tous les processus appartienent à l'utilisateur et au groupe "backuppc")
+- **services.php** : code PHP des services HTTPS. Passage unique de toutes les requêtes HTTPS. 
 
 
 ### répertoire "win10"
 
-- start.bat : fichier de lancement de l'installation (supprime la police de sécurité d'execution des scripts PS)
-- config.ps1 : fichier de configuration
-- library.ps1 : fichier des fonctions powershell
-- install.ps1 : script d'installation complète powershell
-- record.ps1 : script d'inscription et de récupération de la clé publique SSH backuppc.
-- sign.ps1 : script de signature et installation (sauf firefox) d'un nouveau certficat utilisateur (si ancien, doit être supprimé à la main)
-- cygwin : répertoire fichiers d'installation hors ligne de cygwin.
-- admin.p12 : certificat administrateur temporaire (phase de test)  
+- **start.bat** : fichier de lancement de l'installation (supprime la police de sécurité d'execution des scripts PS)
+- **config.ps1.php** : modèle du fichier de configuration (utilisé par make-install.sh)
+- **library.ps1** : fichier des fonctions powershell
+- **install.ps1** : script d'installation complète powershell
+- **record.ps1** : script d'inscription et de récupération de la clé publique SSH backuppc.
+- **sign.ps1** : script de signature et installation (sauf firefox) d'un nouveau certficat utilisateur (si ancien, doit être supprimé à la main)
+- **cygwin** : répertoire fichiers d'installation hors ligne de cygwin.
+
+### répertoire "macos"
+
+- **config.sh.php** : modèle du fichier de configuration (utilisé par make-install.sh)
+- **install.sh** : script bash d'installation
+- **library.sh** : fonctions bash d'installation
+- **record.sh** : script bash d'enregistrement de machine
+- **sign.sh** : script bash de signature et d'instllation de certificat utilisateur.
 
 ### répertoire "linux"
 
-do do.
+- **config.sh.php** : modèle du fichier de configuration (utilisé par make-install.sh)
+- **install.sh** : script bash d'installation
+- **library.sh** : fonctions bash d'installation
+- **record.sh** : script bash d'enregistrement de machine
+- **sign.sh** : script bash de signature et d'instllation de certificat utilisateur.
  
  
