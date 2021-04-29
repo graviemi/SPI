@@ -4,9 +4,10 @@ Scripts pour la configuration des postes linux, windows et serveur "backuppc" / 
 
 ## Utilisation (tests)
 
+- Utiliser la command "sudo make-install.sh" pour générer les fichiers d'installation en fonction du système cible dans un répertoire choisi. Ex: make-install.sh win10 ./tmp
+
 ### Windows 10
 
-- Utiliser la command "sudo make-install.sh" pour générer les fichiers d'installation en fonction du système cible dans un répertoire choisi. Ex: make-install.sh win10 ./tmp
 - Ouvrir sur la machine cible une session de l'utilisateur dont les fichiers doivent être sauvegardé.
   * Le nom de l'utilisateur doit être le même que le compte agalan
   * La chaine de caractères formée de la concaténation du nom de l'utilisateur, d'un tiré et du nom de la machine doit être unique.
@@ -20,7 +21,6 @@ Scripts pour la configuration des postes linux, windows et serveur "backuppc" / 
 
 ### MacOS
 
-- Utiliser la command "make-install.sh" pour générer les fichiers d'installation en fonction du système cible dans un répertoire choisi. Ex: make-install.sh win10 ./tmp
 - Ouvrir sur la machine cible une session de l'utilisateur dont les fichiers doivent être sauvegardé.
   * Le nom de l'utilisateur doit être le même que le compte agalan
   * La chaine de caractères formée de la concaténation du nom de l'utilisateur, d'un tiré et du nom de la machine doit être unique.
