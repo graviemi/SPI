@@ -4,7 +4,7 @@ Scripts pour la configuration des postes linux, windows et serveur "backuppc" / 
 
 ## Utilisation (tests)
 
-- Utiliser la command "sudo make-install.sh" pour générer les fichiers d'installation en fonction du système cible dans un répertoire choisi. Ex: make-install.sh win10 ./tmp
+- Utiliser la command "sudo make-install.sh" sur le serveur pour générer les fichiers d'installation en fonction du système cible dans un répertoire choisi. Ex: make-install.sh win10 ./tmp
 
 ### Windows 10
 
@@ -36,7 +36,7 @@ Scripts pour la configuration des postes linux, windows et serveur "backuppc" / 
 
 La sauvegarde est effectuée par le serveur backuppc qui initie la connection sur les machines ou se trouvent les fichiers à sauvegarder.
 
-- La sauvegarde s'effectue grace à la combinaison du logiciel "rsync" via une session ssh utilisant le compte de l'utilisateur dont les fichiers doivent être sauvegardés (sur Linux et Windows 10).
+- La sauvegarde s'effectue grace à la combinaison du logiciel "rsync" via une session ssh utilisant le compte de l'utilisateur dont les fichiers doivent être sauvegardés.
 - L'authentification est réalisée par l'utilisation d'un couple de clés assymétriques. La clé publique SSH du compte de l'utilisateur backuppc du serveur de sauvegarde est ajoutée sur chaque compte utilisateur cible.
 
 ### Mise en place de la sauvegarde sur la machine cible
@@ -77,17 +77,17 @@ L'ajout de l'identifiant agalan dans l'identifiant de sauvegarde est nécessaire
 
 #### Mise à jour des adresses IP dynamiques
 
-Le certificat créé lors de l'installation de la machine indique dans le CN le l'identifiant de sauvegarde. L'accès à l'application web associée à backuppc est encapsulé dans le service HTTP par lequel passent toutes les requêtes. Ce service maintient un fichier de correspondance entre les identifiants de sauvegarde, l'adresse IP statique de la machine et la dernière adresse IP dynamique connue de la machine avec une date de mise à jour.
+Le certificat créé lors de l'installation de la machine indique l'identifiant de sauvegarde dans le CN (Common Name). L'accès à l'application web associée à backuppc est encapsulé dans le service HTTP par lequel passent toutes les requêtes. Ce service maintient un fichier de correspondance entre les identifiants de sauvegarde, l'adresse IP statique de la machine et la dernière adresse IP dynamique connue de la machine avec une date de mise à jour.
 - L'adresse IP statique de la machine est déterminée durant la phase d'installation. Cette phase doit donc être effectuée lorsque la machine se trouve sur site.
-- Le fichier de correspondance est (pour l'instant) un fichier texte simple comportant une adresse par ligne.
+- Deux bases de données Berkeley DB 4 sont utilisées pour la résolution des noms et la résolution inverse.
 
 #### Résolution des adresses
 
-Lors de la phase de résolution initié par backuppc, la résolution DNS doit échouée. Dans ce but un suffix DNS inexistant est ajouté à l'identifiant de sauvegarde (ex: .backuppc). Le programme backuppc effectue alors une résolution "netbios" en appelant une commande dédiée spécifiée dans sa configuration.
+Lors de la phase de résolution initié par backuppc, la résolution DNS doit échouée. Le programme backuppc effectue alors une résolution "netbios" en appelant une commande dédiée spécifiée dans sa configuration.
 
 Lors de cette résolution :
 - Si une adresse IP dynamique de la machine a été noté et a moins de quelques secondes cette adresse est renvoyée.
-- Sinon l'adresse IP statique de la machine est renvoyée.
+- Sinon l'adresse IP fixe de la machine est renvoyée.
 
 #### Déclenchement de la sauvegarde
 
@@ -97,7 +97,7 @@ Lors de cette résolution :
 #### Problèmes non résolus
 
 - Cas improbable ou la sauvegarde automatique se déclenche presque simultanément à un accès au service par l'utilisateur.
-- Ajout automatique du certificat à Firefox (aucune solution trouvée actuellement pour l'ajout via un script. Peut-être via GPO ?).
+- Ajout automatique du certificat à Firefox (aucune solution trouvée actuellement pour l'ajout via un script.).
 
 ## Description des services web
 
@@ -130,19 +130,17 @@ Toutes les requêtes utilisent le protocole sécurisé HTTPS. Un certificat clie
 - interface backuppc
   * URI : /backuppc/.*
 
-## Installation
+## Etapes de l'installation
 
-### Installation automatique sur Windows 10
-
-L'installation sur windows est effectué par des scripts batch et powershell à partir d'une clé usb depuis la session de l'utilisateur à sauvegarder. La connaissance du mot de passe d'un compte adminitrateur sur la machine est nécessaire.
-
-Les scripts d'installation effectuent : 
-- L'installation du serveur OpenSSH distribué par Microsoft (Changement du shell par défaut pour powershell).
-- L'installation de Cygwin (sans connexion) avec rsync (pour backuppc) et openssl (pour la création d'une clé privée, d'une Certificate Signing Request et la conversion en PKCS12).
-- La création d'une clé privée et d'un CSR dont le CN contient le nom de l'utilisateur et le nom de la machine (la combinaison des deux doit être unique sur tout le parc de machines)
-- Une requête pour l'inscription de la machine dans la base de backuppc (modification du hosts de backuppc, création d'un fichier de configuration dédié pour la machine, ajout de la machine dans la table des adresse IP). Un certificat client admin est nécessaire pour cette requête (doit être présent sur la clé). La CSR est envoyée dans la requête (POST PUT ? Dépend des capacités de powershell). La requête retourne Un cerfificat signée par la CA dédiée (CA-B)
-- L'ajout du certificat au "Microsoft certificate store" pour l'utilisateur.
-- L'ajout d'une règle au firewall pour autoriser la réponse au "ping".
+- L'installation du serveur OpenSSH, rsync, openssl si nécessaire.
+- Activation connexion SSH
+- Autorisation réponse au ping si nécessaire
+- Requête HTTPS de récupération de la clé publique SSH backuppc et installation (>> authorized_keys)
+- Requête HTTPS d'inscription de la machine dans la base de backuppc (modification du hosts de backuppc, création d'un fichier de configuration dédié pour la machine, ajout de la machine dans la table des adresse IP). Un certificat client admin est nécessaire pour cette requête (doit être présent dans les fichiers d'installation).
+- Création d'une clé privée utilisateur.
+- Création d'une CSR dont le CN contient l'identifiant de sauvegarde (voir plus haut).
+- Requête HTTPS PUT (requête de signature) soumission de La CSR / récupération du certificat signé par la CA backuppc. Nécessite certificat admin.
+- Conversion clé et certificat au format PKCS12, ajout du certificat au système locale.
 
 ## Description des fichiers
 
