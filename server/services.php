@@ -105,6 +105,7 @@ class services
 	{
 		if (($fh = fopen(self::$conf['HOSTS_PATH'],'r')) !== false)
 		{
+			flock($fh,LOCK_SH);
 			while (! feof($fh))
 			{
 				$line = fgets($fh);
@@ -114,6 +115,7 @@ class services
 					return $matches[2];
 				}
 			}
+			flock($fh,LOCK_UN);
 			fclose($fh);
 		}
 		return false;
@@ -122,8 +124,32 @@ class services
 	protected static function _update_hosts(string $login, string $host)
 	{
 		$found = false;
+		$lines = [];
 		$name = self::_backup_name($login,$host);
-		if ((($fh = fopen(self::$conf['HOSTS_PATH'],'r')) !== false) && (($tfh = fopen(self::$conf['HOSTS_PATH'].'.tmp','w')) !== false))
+		if (($fh = fopen(self::$conf['HOSTS_PATH'],'c+')) === false)
+			throw new Exception(sprintf('impossible d\'ouvrir le fichier hosts de backuppc : \'%s\'',self::$conf['HOSTS_PATH']));
+		// block until exclusive lock can be acquired
+		flock($fh,LOCK_EX);
+		while (($line = fgets($fh)) !== false)
+		{
+			$line = trim($line);
+//			$found = $found || (preg_match('|^\h*([^#\h][^\h]*)\h+([01])\h+([^\h]+)(?:\h+([^\h#]+))?\h*(?:#.*)?$|',$line,$matches) && ($matches[1] === $name));
+			if (preg_match('|^\h*([^#\h][^\h]*)\h+([01])\h+([^\h]+)(?:\h+([^\h#]+))?\h*(?:#.*)?$|',$line,$matches) && ($matches[1] === $name))
+			{
+				$lines[] = sprintf('%s	0	%s%s',$name,$login,isset($matches[4])?'	'.$matches[4]:'');
+				$found = true;
+			}
+			else
+				$lines[] = $line;
+		}
+		if (! $found)
+			$lines[] = sprintf('%s	0	%s%s',$name,$login,isset($matches[4])?'	'.$matches[4]:'');
+		ftruncate($fh,0);
+		foreach ($lines as $line)
+			fwrite($fh,$line.PHP_EOL);
+		flock($fh,LOCK_UN);
+		fclose($fh);
+/*		if ((($fh = fopen(self::$conf['HOSTS_PATH'],'r')) !== false) && (($tfh = fopen(self::$conf['HOSTS_PATH'].'.tmp','w')) !== false))
 		{
 			while (! feof($fh))
 			{
@@ -139,18 +165,44 @@ class services
 			if (! $found)
 				fprintf($tfh,'%s	0	%s%s%s',$name,$login,isset($matches[4])?'	'.$matches[4]:'',PHP_EOL);
 			fclose($tfh);
+			unlink(self::$conf['HOSTS_PATH']);
+			rename(self::$conf['HOSTS_PATH'].'.tmp',self::$conf['HOSTS_PATH']);
+			flock($fh,LOCK_UN);
 			fclose($fh);
-		}
-		unlink(self::$conf['HOSTS_PATH']);
-		rename(self::$conf['HOSTS_PATH'].'.tmp',self::$conf['HOSTS_PATH']);
+		}*/
 	}
 
 	protected static function _update_dynhosts(string $name, string $ip)
 	{
-		$found = false;
-		if (! is_file(self::$conf['DYNHOSTS_PATH']))
-			touch(self::$conf['DYNHOSTS_PATH']);
-		if ((($fh = fopen(self::$conf['DYNHOSTS_PATH'],'r')) !== false) && (($tfh = fopen(self::$conf['DYNHOSTS_PATH'].'.tmp','w')) !== false))
+		// mise à jour résolution inverse
+		if (($dbh = dba_open(self::$conf['DYNHOSTS_PATH'].'.ip.db4','cd','db4')) === false)
+			throw new Exception(sprintf('impossible d\'ouvrir la base d\'adress dynamique : \'%s.ip.db4\'',self::$conf['HOSTS_PATH']));
+		dba_replace($ip,$name,$dbh);
+		if (rand(1,1000) === 1)
+			dba_optimize($dbh);
+		dba_close($dbh);
+
+		// mise à jour résolution dynamique
+		if (($dbh = dba_open(self::$conf['DYNHOSTS_PATH'].'.host.db4','cd','db4')) === false)
+			throw new Exception(sprintf('impossible d\'ouvrir la base d\'adress dynamique : \'%s.host.db4\'',self::$conf['HOSTS_PATH']));
+		if (($line = dba_fetch($name,$dbh)) !== false)
+		{
+			$data = unserialize($line);
+			if ($data[0] !== $ip)
+			{
+				$data[1] = $ip;
+				$data[2] = time();
+				dba_replace($name,serialize($data),$dbh);
+			}
+		}
+		else
+			dba_replace($name,serialize([$ip,null,null]),$dbh);
+		if (rand(1,1000) === 1)
+			dba_optimize($dbh);
+		dba_close($dbh);
+
+
+/*		if ((($fh = fopen(self::$conf['DYNHOSTS_PATH'],'r')) !== false) && (($tfh = fopen(self::$conf['DYNHOSTS_PATH'].'.tmp','w')) !== false))
 		{
 			while (! feof($fh))
 			{
@@ -172,7 +224,7 @@ class services
 			fclose($fh);
 		}
 		unlink(self::$conf['DYNHOSTS_PATH']);
-		rename(self::$conf['DYNHOSTS_PATH'].'.tmp',self::$conf['DYNHOSTS_PATH']);
+		rename(self::$conf['DYNHOSTS_PATH'].'.tmp',self::$conf['DYNHOSTS_PATH']);*/
 	}
 
 	protected static function _sign(string $csr)
@@ -250,11 +302,11 @@ class services
 		$ip = $_SERVER['REMOTE_ADDR'];
 
 		// vérifier si configuration existante
-		if (($name = self::_find_in_hosts(self::_backup_name($login,$host))) !== false)
+/*		if (($name = self::_find_in_hosts(self::_backup_name($login,$host))) !== false)
 		{
 			self::_bad('Ce poste est déjà enregistré pour \'%s\'',$name);
 			return;
-		}
+		}*/
 
 		// TODO : vérifier l'existence du login LDAP
 
