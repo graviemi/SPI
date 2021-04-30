@@ -35,15 +35,10 @@ class services
 				'infos' => 'infos',
 				'ping' => 'ping',
 				'record' => 'record',
-				'pubkey' => 'pubkey',
-				'backuppc' => 'backuppc'
-			],
-			'post' => [
-				'backuppc' => 'backuppc'
+				'pubkey' => 'pubkey'
 			],
 			'put' => [
-				'sign' => 'sign',
-				'echo' => 'echo'
+				'sign' => 'sign'
 			]
 		]
 	];
