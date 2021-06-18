@@ -1,0 +1,53 @@
+
+@keyframes glow {
+  from { box-shadow: 0 0 15px #fff; }
+  to { box-shadow: 0 0 15px #f00; }
+}
+
+body {
+	margin:0;
+	padding:0;
+	height: 100vh;
+    background-color: #eee;
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+	align-items: center;
+}
+
+@keyframes negative {
+	0%   {left: -16px;}
+	50%  {left: 16px;}
+	100%   {left: -16px;}
+}
+
+.line {
+	padding:4px;
+}
+
+.danger1 {
+	animation: glow 1.6s ease-in-out infinite alternate;
+}
+
+.danger2 {
+	animation: glow 0.4s ease-in-out infinite alternate;
+}
+
+.danger3 {
+	animation: glow 0.1s ease-in-out infinite alternate;
+}
+
+.no {
+	animation-name: negative;
+	animation-duration: 0.16s;
+	animation-iteration-count: 3;
+	animation-timing-function: linear;
+}
+
+#login-form {
+	border:3px solid #404040;
+	border-radius:8px;
+	padding:16px;
+	background-color:#404040;
+	color:#ffffff;
+}

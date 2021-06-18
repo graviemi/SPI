@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr" style="height:100vh;margin: 0;padding: 0">
+  <head>
+    <meta charset="utf-8">
+    <title>test Websocket</title>
+  </head>
+  <body>
+  	<div>
+  		<button onclick="display('/websocket/infos')">infos</button>
+  		<button onclick="display('/websocket/dump:graviemi_portable')">dump</button>
+  	</div>
+  	<pre id="output">
+  	</pre>
+    <script src="/public/scripts/Websocket.js"></script>
+	<script type="text/javascript">
+		function display(url)
+		{
+			var output = document.getElementById('output');
+			output.innerText = '';
+			var ws = new BackupPCWebSocket(url);
+			ws.onmessage = function (event) {
+				output.insertAdjacentText("beforeend",event.data+"\n");
+			};
+			ws.connect();
+		}
+	</script>
+  </body>
+</html>

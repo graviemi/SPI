@@ -1,0 +1,9 @@
+
+#backup-catalog a {
+	cursor: pointer;
+	text-decoration: none;
+}
+
+#backup-catalog p {
+	cursor: default;
+}
