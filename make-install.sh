@@ -41,6 +41,6 @@ openssl genrsa -out $2/admin.key.pem 2048
 openssl req -new -key $2/admin.key.pem -subj "$X509_ID_PREFIX/CN=admin" -out $2/admin.csr.pem
 openssl x509 -req -passin env:CA_KEY_PW -in $2/admin.csr.pem -CA $CA_CRT_PATH -CAkey $CA_KEY_PATH -CAcreateserial -days 3650 -sha256 -out $2/admin.crt.pem
 openssl pkcs12 -export -nodes -out $2/admin.p12 -inkey $2/admin.key.pem -in $2/admin.crt.pem -passout pass:
-rm $2/admin.key.pem $2/admin.csr.pem $2/admin.crt.pem
+#rm $2/admin.key.pem $2/admin.csr.pem $2/admin.crt.pem
 chown -R $SUDO_USER $2
 
