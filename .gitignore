@@ -1,0 +1,6 @@
+/tests
+/tmp
+/sync.sh
+/rsync-exclude.txt
+/http/root/tests
+/notes.txt
