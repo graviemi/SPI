@@ -6,6 +6,7 @@ return (function () {
 		'BACKUPPC_CGI_PATH' => '/usr/share/backuppc/cgi-bin/BackupPC_Admin', // Chemin du script cgi perl de backuppc 
 		'BACKUPPC_BIN_PATH' => '/usr/local/BackupPC/bin', // chemin des exécutables backuppc
 		'BACKUPPC_TOP_PATH' => '/data/BackupPC', // chemin des exécutables backuppc
+		'BACKUPPC_ADMINS' => 'cailletr graviemi',
 		'X509_ID_PREFIX' => '/C=FR/ST=France/L=Grenoble/O=UGA/OU=BACKUPPC', // Préfixe x509 pour les certificats backuppc
 		'CA_VALIDITY_DAYS' => '3650', // Nombre de jours de validité du certificat racine de la CA backuppc
 		'CRT_VALIDITY_DAYS' => '3650', // Nombre de jours de validités des certificats utilisateurs

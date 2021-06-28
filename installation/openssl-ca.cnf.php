@@ -1,18 +1,14 @@
-<?php
-
-$data = require(__DIR__.'/config.php');
-
-?>[ ca ]
+[ ca ]
 default_ca     = backuppc                 # The default ca section
 
 [ backuppc ]
-dir            = <?= $data['CA_PATH'] ?>       # top dir
+dir            = <?= $this['CA_ROOT'] ?>       # top dir
 database       = $dir/index            # index file.
 new_certs_dir  = $dir                  # new certs dir
 
-certificate    = <?= $data['CA_CRT_PATH'] ?>  # The CA cert
+certificate    = <?= $this['CA_ROOT'] ?>/crt.pem  # The CA cert
 serial         = $dir/serials  # serial no file
-private_key    = <?= $data['CA_KEY_PATH'] ?>  # CA private key
+private_key    = <?= $this['CA_ROOT'] ?>/key.pem  # CA private key
 RANDFILE       = $dir/rand             # random number file
 
 default_days   = 3650                   # how long to certify for

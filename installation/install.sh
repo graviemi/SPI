@@ -11,7 +11,7 @@ FOLDER=$(dirname $BASH_SOURCE)
 
 apt update -y
 apt upgrade -y
-apt install -y apache2 php-fpm
+apt install -y apache2 php-fpm php-dba php-ldap php-memcached git
 
 
 # Chargement des données de configuration
@@ -29,24 +29,10 @@ systemctl restart php7.2-fpm.service
 # comment localhost configuration
 sed -i '/^localhost/s/^/#/' $BACKUPPC_CONF_PATH/hosts
 
-# backup and restore via rsync
-sed -i "/^\\\$Conf{XferMethod}/s/'smb';/'rsync';/" $BACKUPPC_CONF_PATH/config.pl
-
-sed -i "/^\\\$Conf{RsyncClientPath}/s/= [^;]*;/= 'rsync';/" $BACKUPPC_CONF_PATH/config.pl
-
-# resolve nmb name using php script
-sed -i "/^\\\$Conf{NmbLookupPath}/s/'/usr/bin/nmblookup';/'$BACKUPPC_CONF_PATH/lookup.php';/" $BACKUPPC_CONF_PATH/config.pl
-
 # apache2 configuration
 ##############################################
 
-a2enmod proxy_fcgi ssl authnz_ldap
-a2disconf backuppc
-php $FOLDER/backup.conf.php > /etc/apache2/sites-available/backup.conf
-mkdir -p $DOCUMENT_ROOT
-cp $FOLDER/services.php $FOLDER/message.php $FOLDER/host-config-template.php $DOCUMENT_ROOT/
-cp $FOLDER/openssl.cnf $BACKUPPC_CONF_PATH/
-a2ensite backup.conf
+a2enmod ssl proxy_fcgi proxy_wstunnel
 systemctl restart apache2.service
 
 # backuppc user rsa keys
