@@ -2,35 +2,9 @@
 
 Scripts pour la configuration des postes linux, windows et serveur "backuppc" / apache permettant la sauvagarde des fichiers utilisateurs.
 
-## Utilisation (tests)
+## Utilisation
 
-- Utiliser la command "sudo make-install.sh" sur le serveur pour générer les fichiers d'installation en fonction du système cible dans un répertoire choisi. Ex: make-install.sh win10 ./tmp
-
-### Windows 10
-
-- Ouvrir sur la machine cible une session de l'utilisateur dont les fichiers doivent être sauvegardé.
-  * Le nom de l'utilisateur doit être le même que le compte agalan
-  * La chaine de caractères formée de la concaténation du nom de l'utilisateur, d'un tiré et du nom de la machine doit être unique.
-- Rendre les fichiers d'installation accessibles sur la machine cible. 
-- Double cliquer sur le fichier "start" (start.bat)
-  * La procédure nécessite la connaissance du mot de passe d'un compte administrateur windows
-- Vérfier l'installation à l'aide d'un navigateur en entrant l'adresse du serveur de sauvegarde. (la procédure installe un certificat utilisateur dans le magasin de certificat de windows. Ce magasin n'est pas utilisé par firefox. Pour utiliser firefox il faut lui ajouter le certificat "backup.pfx" créé à la racine du répertoire de l'utilisateur.)
-  * l'identifiant et le mot de passe agalan sont nécessaires pour accéder à l'interface.
-  * Un test de connexion au serveur peut-être réalisé en utilisant l'URL : https://adresse_serveur/infos (donne les infos PHP)
-- le serveur de test est actuellement "backup.osug.fr"
-
-### MacOS
-
-- Ouvrir sur la machine cible une session de l'utilisateur dont les fichiers doivent être sauvegardé.
-  * Le nom de l'utilisateur doit être le même que le compte agalan
-  * La chaine de caractères formée de la concaténation du nom de l'utilisateur, d'un tiré et du nom de la machine doit être unique.
-- Rendre les fichiers d'installation accessibles sur la machine cible. 
-- Activer la connexion SSH : Préférence système > Partages > Cocher "Sessions à distance"
-- Exécuter "install.sh"
-- Vérfier l'installation à l'aide d'un navigateur en entrant l'adresse du serveur de sauvegarde. (la procédure installe un certificat utilisateur dans le magasin de certificat de MacOS. Ce magasin n'est pas utilisé par firefox. Pour utiliser firefox il faut lui ajouter le certificat "backup.pfx" créé à la racine du répertoire de l'utilisateur.)
-  * l'identifiant et le mot de passe agalan sont nécessaires pour accéder à l'interface.
-  * Un test de connexion au serveur peut-être réalisé en utilisant l'URL : https://adresse_serveur/infos (donne les infos PHP)
-- le serveur de test est actuellement "backup.osug.fr"
+- Tapez l'adresse du serveur dans la barre d'adresse de votre navigateur
 
 ## Architecture et concepts 
 
@@ -39,7 +13,7 @@ La sauvegarde est effectuée par le serveur backuppc qui initie la connection su
 - La sauvegarde s'effectue grace à la combinaison du logiciel "rsync" via une session ssh utilisant le compte de l'utilisateur dont les fichiers doivent être sauvegardés.
 - L'authentification est réalisée par l'utilisation d'un couple de clés assymétriques. La clé publique SSH du compte de l'utilisateur backuppc du serveur de sauvegarde est ajoutée sur chaque compte utilisateur cible.
 
-### Mise en place de la sauvegarde sur la machine cible
+### Mise en place de la sauvegarde
 
 La mise en place de la sauvegarde nécessite :
 
@@ -56,7 +30,7 @@ Ces tâches nécessitent la connaissance d'un mot de passe de compte administrat
 
 #### Sur le serveur
 
-- Serveur Apache, hôte virtuel "backup.osug.fr", certificat pour connexion https, authentification LDAP.
+- Serveur Apache, hôte virtuel (ex: "backup.osug.fr"), certificat pour connexion https.
 - PHP FPM avec un "pool" spécial backuppc et service en PHP d'inscription et de detection des machines.
 - Backuppc.
 - Une autorité de certfication racine (autosignée) dédiée désignée "CA backuppc"
@@ -109,8 +83,10 @@ Toutes les requêtes utilisent le protocole sécurisé HTTPS. Un certificat clie
   * Entrée : aucune
   * Sortie : clé publique SSH à ajouter à "authorized_keys"
 
-- enregistrement d'une nouvelle machine
-  * URI : /record:identfiant_agalan@nom_machine
+** à refaire **
+
+- enregistrement d'une nouvelle machine 
+  * URI : /record
   * Méthode : GET
   * Entrée : aucune
   * Sortie : aucune
@@ -130,65 +106,3 @@ Toutes les requêtes utilisent le protocole sécurisé HTTPS. Un certificat clie
 - interface backuppc
   * URI : /backuppc/.*
 
-## Etapes de l'installation
-
-- L'installation du serveur OpenSSH, rsync, openssl si nécessaire.
-- Activation connexion SSH
-- Autorisation réponse au ping si nécessaire
-- Requête HTTPS de récupération de la clé publique SSH backuppc et installation (>> authorized_keys)
-- Requête HTTPS d'inscription de la machine dans la base de backuppc (modification du hosts de backuppc, création d'un fichier de configuration dédié pour la machine, ajout de la machine dans la table des adresse IP). Un certificat client admin est nécessaire pour cette requête (doit être présent dans les fichiers d'installation).
-- Création d'une clé privée utilisateur.
-- Création d'une CSR dont le CN contient l'identifiant de sauvegarde (voir plus haut).
-- Requête HTTPS PUT (requête de signature) soumission de La CSR / récupération du certificat signé par la CA backuppc. Nécessite certificat admin.
-- Conversion clé et certificat au format PKCS12, ajout du certificat au système locale.
-
-## Description des fichiers
-
-- **make-install.sh** : script de création des scripts d'installation pour un système cible donnée. Génère également un certificat administrateur.
-
-### répertoire "server"
-
-- **config.php** : paramètres de configuration source utilisé dans les modèles.
-- **backup.conf.php** : modèle du fichier de configuration apache virtual host "backup.osug.fr"
-- **config.sh.php** : modèle du fichier des constantes BASH.
-- **create-admin-certificate.sh** : script de création d'un certificat administrateur backuppc "admin.p12"
-- **create-CA.sh** : script de création d'une CA racine backuppc
-- **config-template-linux.php** : modèle du fichier de configuration backuppc pour machine Linux
-- **config-template-macos.php** : modèle du fichier de configuration backuppc pour machine Mac
-- **config-template-win10.php** : modèle du fichier de configuration backuppc pour machine Windows 10
-- **install.sh** : script d'installation serveur
-- **lookup.php** : commande de résolution "netbios" d'adresse IP
-- **message.php** : modèle HTML des messages d'erreur.
-- **openssl-ca.cnf.php** : modèle du fichier de configuration OpenSSL pour la CA backuppc
-- **openssl.cnf** : fichier de confoiguration OpenSSL pour la signature des certificats utilisateur
-- **php-fpm-pool.conf** : pool PHP FPM dédiée au service backuppc (tous les processus appartienent à l'utilisateur et au groupe "backuppc")
-- **services.php** : code PHP des services HTTPS. Passage unique de toutes les requêtes HTTPS. 
-
-
-### répertoire "win10"
-
-- **start.bat** : fichier de lancement de l'installation (supprime la police de sécurité d'execution des scripts PS)
-- **config.ps1.php** : modèle du fichier de configuration (utilisé par make-install.sh)
-- **library.ps1** : fichier des fonctions powershell
-- **install.ps1** : script d'installation complète powershell
-- **record.ps1** : script d'inscription et de récupération de la clé publique SSH backuppc.
-- **sign.ps1** : script de signature et installation (sauf firefox) d'un nouveau certficat utilisateur (si ancien, doit être supprimé à la main)
-- **cygwin** : répertoire fichiers d'installation hors ligne de cygwin.
-
-### répertoire "macos"
-
-- **config.sh.php** : modèle du fichier de configuration (utilisé par make-install.sh)
-- **install.sh** : script bash d'installation
-- **library.sh** : fonctions bash d'installation
-- **record.sh** : script bash d'enregistrement de machine
-- **sign.sh** : script bash de signature et d'instllation de certificat utilisateur.
-
-### répertoire "linux"
-
-- **config.sh.php** : modèle du fichier de configuration (utilisé par make-install.sh)
-- **install.sh** : script bash d'installation
-- **library.sh** : fonctions bash d'installation
-- **record.sh** : script bash d'enregistrement de machine
-- **sign.sh** : script bash de signature et d'instllation de certificat utilisateur.
- 
- 
