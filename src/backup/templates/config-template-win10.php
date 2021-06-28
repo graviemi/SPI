@@ -1,2 +1,2 @@
-$Conf{RsyncSshArgs} = ['-e', '$sshPath -l <?= $login ?>'];
-$Conf{RsyncShareName} = ['/cygdrive/c/Users/<?= $login ?>/Documents','/cygdrive/c/Users/<?= $login ?>/Desktop'];
+$Conf{RsyncSshArgs} = ['-e', '$sshPath -l <?= $this['username'] ?>'];
+$Conf{RsyncShareName} = ['/cygdrive/c/Users/<?= $this['username'] ?>/Documents','/cygdrive/c/Users/<?= $this['username'] ?>/Desktop'];

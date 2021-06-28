@@ -1,32 +1,11 @@
 ﻿
 $server_name = "<?= $this['SERVER_NAME'] ?>"
-$ticket = "<?= $this['ticket'] ?>"
-
-function Get($uri) {
-	try {
-		return (Invoke-WebRequest -UseBasicParsing -Uri "$uri").Content
-	}
-	catch {
-		$result = $_.Exception.Response.GetResponseStream()
-		$reader = New-Object System.IO.StreamReader($result)
-		$reader.BaseStream.Position = 0
-		$reader.DiscardBufferedData()
-		throw $reader.ReadToEnd()
-	}
-}
-
-function Put($url,$in_file,$out_file) {
-	try {
-		Invoke-WebRequest -Method PUT -InFile "$in_file" -OutFile "$out_file" -Uri "$url"
-	}
-	catch {
-		$result = $_.Exception.Response.GetResponseStream()
-		$reader = New-Object System.IO.StreamReader($result)
-		$reader.BaseStream.Position = 0
-		$reader.DiscardBufferedData()
-		throw $reader.ReadToEnd()
-	}
-}
+$session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+$cookie = New-Object System.Net.Cookie 
+$cookie.Name = "BackupPC_session"
+$cookie.Value = "<?= $this['session_id'] ?>"
+$cookie.Domain = $server_name
+$session.Cookies.Add($cookie)
 
 function UpdatePubKey {
 	# Création du répertoire .ssh si nécessaire
@@ -38,7 +17,7 @@ function UpdatePubKey {
 		Set-Content -Path $path -Value "" -NoNewLine
 	}
 
-	$key = (Get "https://$server_name/pubkey").Trim(" `t`n`r")
+	$key = ((Invoke-WebRequest -UseBasicParsing -Uri "https://$server_name/pubkey").Content).Trim(" `t`n`r")
 
 	if (! (Select-String -Path $path -Pattern $key -SimpleMatch -Quiet -Encoding Ascii)) {
 		Add-Content -Path $path -Value ($key+"`n") -NoNewLine -Encoding Ascii
@@ -46,8 +25,8 @@ function UpdatePubKey {
 }
 
 function RecordHost {
-	$body = "{""system"":""win10"",""user"":""$env:USERNAME"",""host"":""$env:COMPUTERNAME""}"
-	Invoke-WebRequest -Method PUT -Body $body -Uri https://$server_name/record:$ticket
+	$body = "{""system"":""win10"",""username"":""$env:USERNAME"",""hostname"":""$env:COMPUTERNAME""}"
+	$r = Invoke-WebRequest -UseBasicParsing -Method PUT -WebSession $session -Body $body -Uri https://$server_name/record
 }
 
 function SignCert {
@@ -57,12 +36,12 @@ function SignCert {
 		throw "échec de création de la clé privée utilisateur."
 	}
 	# Génération d'une requête de signature
-	$CN = $prefix_x509+"/CN="+$env:USERNAME.ToLower()+"_"+$env:COMPUTERNAME.ToLower()
+	$CN = "<?= $this['X509_ID_PREFIX'] ?>/CN="+$env:USERNAME+"_"+$env:COMPUTERNAME
 	openssl req -new -key $env:USERPROFILE\key.pem -subj $CN -out $env:USERPROFILE\csr.pem
 	if (! $?) {
 		throw "échec de création de la requête de signature utilisateur."
 	}
-	Put "https://$server_name/sign:$ticket" "$env:USERPROFILE\csr.pem" "$env:USERPROFILE\crt.pem"
+	Invoke-WebRequest -UseBasicParsing -Method PUT -WebSession $session -InFile "$env:USERPROFILE\csr.pem" -OutFile "$env:USERPROFILE\crt.pem" -Uri "https://$server_name/sign"
 	Remove-Item -Path "$env:USERPROFILE\csr.pem"
 	openssl pkcs12 -export -in $env:USERPROFILE\crt.pem -inkey $env:USERPROFILE\key.pem -out $env:USERPROFILE\backup.pfx -nodes -passout pass:
 	if (! $?) {

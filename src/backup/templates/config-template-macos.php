@@ -1,2 +1,2 @@
-$Conf{RsyncSshArgs} = ['-e', '$sshPath -l <?= $login ?>'];
-$Conf{RsyncShareName} = ['/Users/<?= $login ?>/Documents','/Users/<?= $login ?>/Desktop'];
+$Conf{RsyncSshArgs} = ['-e', '$sshPath -l <?= $this['username'] ?>'];
+$Conf{RsyncShareName} = ['/Users/<?= $this['username'] ?>/Documents','/Users/<?= $this['username'] ?>/Desktop'];
