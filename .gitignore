@@ -2,5 +2,5 @@
 /tmp
 /sync.sh
 /rsync-exclude.txt
-/http/root/tests
+/http/tests
 /notes.txt
