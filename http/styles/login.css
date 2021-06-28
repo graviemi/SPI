@@ -44,7 +44,13 @@ body {
 	animation-timing-function: linear;
 }
 
+#frame {
+	position: relative;
+/*	width:400px;*/
+}	
+
 #login-form {
+	position: relative;
 	border:3px solid #404040;
 	border-radius:8px;
 	padding:16px;

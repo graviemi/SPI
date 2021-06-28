@@ -52,6 +52,7 @@
 				<label for="user-backups-list">Selectionnez la source</label>
 			</div>
 			<div class="col text-end">
+				<button class="btn btn-dark btn-sm" onclick="backuppc.logout()">deconnexion (<?= self::$username ?>)</button>
 				<?= (self::$backup_id === null)?'<a href="/install/main" class="btn btn-warning btn-sm" role="button">rapport d\'installation.</a>':'' ?>
 				<a href="/backuppc/main" class="btn btn-primary btn-sm" role="button">interface complète</a>
 			</div>
@@ -78,7 +79,7 @@
 		<div class="tab-pane fade show active" id="status" role="tabpanel" aria-labelledby="status-tab">
 			<div class="container">
 				<div class="row align-items-center">
-					<div class="col text-end">IP courante :</div>
+					<div class="col text-end fw-bold">IP courante :</div>
 					<div class="col"><span id="host-current-ip">inconnue</span></div>
 				</div>
 				<div class="row align-items-center">
@@ -86,12 +87,8 @@
 					<div class="col"><span id="host-static-ip">inconnue</span></div>
 				</div>
 				<div class="row align-items-center">
-					<div class="col text-end">Réponse au ping :</div>
-					<div class="col"><span id="check-ping">inconnue</span></div>
-				</div>
-				<div class="row align-items-center">
-					<div class="col text-end">Connexion SSH :</div>
-					<div class="col"><span id="check-ssh">inconnue</span></div>
+					<div class="col text-end">Sauvegarde manuelle :</div>
+					<div class="col"><span id="check">impossible</span></div>
 				</div>
 				<div class="row align-items-center">
 					<div class="col text-end">Statut BackupPC :</div>

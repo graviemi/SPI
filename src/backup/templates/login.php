@@ -26,8 +26,10 @@
 				<input id="password" name="password" type="password" class="form-control" />
 			</div>
 			<div class="line text-center">
-				<button type="submit" class="btn btn-primary">connexion</button>
+				<button type="button" class="btn btn-primary" onclick="authenticate()">connexion</button>
 			</div>
 		</form>
+		<script src="/public/scripts/aja.min.js"></script>
+		<script src="/public/scripts/login.js"></script>
 	</body>
 </html>

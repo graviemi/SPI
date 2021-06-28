@@ -170,13 +170,12 @@ var BackupPC = (function () {
 		aja()
 			.url('/backuppc/status:'+backup_id)
 			.on('200',function (status) {
+				console.log(status);
 				document.getElementById('host-current-ip').innerHTML = status.current_ip;
 				document.getElementById('host-static-ip').innerHTML = status.static_ip;
-				document.getElementById('check-ping').innerHTML = (_ping_ok = status.check_ping)?'oui':'non';
-				document.getElementById('check-ssh').innerHTML = (_ssh_ok = status.check_ssh)?'possible':'impossible';
+				document.getElementById('check').innerHTML = (status.check)?'possible':'impossible';
 				document.getElementById('backup-status').innerHTML = `${_status_text[status.state]} (${(status.reason.length > 0)?_reason_text[status.reason]:''})`;
 				document.getElementById('lastGood').innerHTML = `${(new Date(status.lastGoodBackupTime * 1000)).toLocaleString()} (${_type_text[status.type]})`;
-				console.log(status);
 				_check_state(status.state);
 			})
 			.go();
@@ -329,6 +328,17 @@ var BackupPC = (function () {
 	}
 
 	// méthodes publiques
+
+	// déconnecte l'utilisateur
+	construct.prototype.logout = function()
+	{
+		aja()
+			.url('/logout')
+			.on('200', function (data) {
+				location.reload();
+			})
+			.go();
+	}
 
 	// met à jour les données lorsque l'identifiant de sauvegarde choisi change
 	construct.prototype.update_all = function(backup_id)

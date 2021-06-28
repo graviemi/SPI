@@ -5,7 +5,8 @@ namespace backup;
 use tools\session,
 	tools\session\cookie,
 	tools\session\memcached,
-	tools\template;
+	tools\template,
+	tools\http\server;
 
 class services
 {
@@ -13,33 +14,35 @@ class services
 		'http' => [],
 		'https' => [
 			'get' => [
-				'/login' => ['_service_login'],
-				'/install/main' => ['_service_install'],
-				'/install/win10-host' => ['_service_win10_host'],
-				'/ip' => ['_service_ip'],
-				'/infos' => ['_service_infos'],
-				'/record' => ['_is_admin','_service_record'],
-				'/pubkey' => ['_is_admin','_service_pubkey'],
-				'/backuppc/main' => ['_service_backuppc'],
-				'/backuppc/simple' => ['_service_simple'],
-				'/backuppc/ping' => ['_service_ping'],
-				'/backuppc/list' => ['_json','_service_list'],
-				'/backuppc/list_archives' => ['_json','_service_list_archives'],
-				'/backuppc/download_archive' => ['_service_download_archive'],
+				'/test' => ['_service_test','text/plain',true],
+				'/install' => ['_service_install',null,true],
+				'/install/win10-host' => ['_service_win10_host','text/plain',true],
+				'/install/win10-user' => ['_service_win10_user','text/plain',true],
+				'/ip' => ['_service_ip','text/plain',false],
+				'/infos' => ['_service_infos',null,false],
+				'/pubkey' => ['_service_pubkey',null,false],
+				'/logout' => ['_service_logout','application/json',true],
+				'/backuppc/main' => ['_service_backuppc',null,true],
+				'/backuppc/simple' => ['_service_simple',null,true],
+//				'/backuppc/ping' => ['_service_ping'],
+				'/backuppc/list' => ['_service_list','application/json',true],
+				'/backuppc/list_archives' => ['_service_list_archives','application/json',true],
+				'/backuppc/download_archive' => ['_service_download_archive',null,true],
 				'/backuppc/delete_archive' => ['_service_delete_archive'],
-				'/backuppc/backup' => ['_json','_service_backup'],
-				'/backuppc/quota' => ['_json','_service_quota'],
-				'/backuppc/state' => ['_json','_service_state'],
-				'/backuppc/status' => ['_json','_service_status']
+				'/backuppc/backup' => ['_service_backup','application/json',true],
+				'/backuppc/quota' => ['_service_quota','application/json',true],
+				'/backuppc/state' => ['_service_state','application/json',true],
+				'/backuppc/status' => ['_service_status','application/json',true]
 			],
 			'post' => [
-				'/login' => ['_service_login_post'],
-				'/backuppc/main' => ['_service_backuppc']
+				'/backuppc/main' => ['_service_backuppc',null,true]
 			],
 			'put' => [
-				'/backuppc/catalog' => ['_json','_service_catalog'],
-				'/backuppc/pack' => ['_json','_service_pack'],
-				'/sign' => ['_is_admin','_service_sign']
+				'/login' => ['_service_login',null,false],
+				'/backuppc/catalog' => ['_service_catalog','application/json',true],
+				'/backuppc/pack' => ['_service_pack','application/json',true],
+				'/record' => ['_service_record',null,true],
+				'/sign' => ['_service_sign','text/plain',true]
 			]
 		]
 	];
@@ -70,35 +73,64 @@ class services
 		return $ip;
 	}
 
-	protected static function _installation_report()
+	protected static function _check_ping(string $ip) : bool
 	{
-		$ip = self::_get_ip();
-		$accounts = backuppc::list_user_backups(self::$username);
+		return @exec(sprintf('ping -c 1 -n -W 1 %s',$ip),$output,$code) && ($code === 0);
+	}
+
+	protected static function _check_tcp(string $ip, string $port) : bool
+	{
+		return @fclose(fsockopen($ip, $port, $error_code, $error_message, 1));
+	}
+
+	protected static function _check_ssh_rsync(string $ip) : array
+	{
 		$report = [
-			'ip' => $ip,
-			'accounts' => $accounts,
-			'count' => count($accounts),
-			'ping' => false,
-			'tcp' => false,
 			'ssh' => false,
-			'rsync' => false,
-			'cert' => (self::$backup_id !== null)
+			'rsync' => false
 		];
-		$report['ping'] = @exec(sprintf('ping -c 1 -n -W 1 %s',$ip),$output,$code) && ($code === 0);
-		// vérifie la connexion TCP à un port
-		if ($report['tcp'] = (($socket = fsockopen($ip, $port, $error_code, $error_message, 1)) !== false))
-			fclose($socket);
-		// vérifie la connexion SSH
-		if (($connection = @ssh2_connect($ip, 22, ['hostkey'=>'ssh-rsa'])) !== false)
+		$output = [];
+		if (@exec($com = sprintf('ssh -o ConnectTimeout=1 %s@%s "rsync --version"',self::$username,$ip),$output,$code) !== false)
+		{
+/*			printf("<h1>%s (%s)</h1>",$com,$code);
+			printf("<pre>%s</pre>",print_r($output,true));*/
+			$report['ssh'] = ($code !== 255);
+			if ((count($output) > 0) && preg_match('|^rsync\h+(version\h+[^\n\r]+)|',$output[0],$matches))
+				$report['rsync'] = $matches[1];
+		}
+/*		if (($connection = @ssh2_connect($ip, 22, ['hostkey'=>'ssh-rsa'])) !== false)
 		{
 			$report['ssh'] = @ssh2_auth_pubkey_file($connection,self::$username,$_SERVER['HOME'].'/.ssh/id_rsa.pub',$_SERVER['HOME'].'/.ssh/id_rsa');
 			if (($stream = @ssh2_exec($connection,'rsync --version')) !== false)
 			{
-				if ((($contents = stream_get_contents($stream,8192,PHP_EOL)) !== false)
+				$contents = stream_get_contents($stream);
+				if (($contents !== false)
 					&& preg_match('|^rsync\h+(version\h+[^\n\r]+)|',$contents,$matches))
 					$report['rsync'] = $matches[1];
+				$report['contents'] = $contents;
 			}
 			ssh2_disconnect($connection);
+		}*/
+		return $report;
+	}
+
+	protected static function _report(string $ip)
+	{
+		$accounts = backuppc::list_user_backups(self::$username);
+		$report = [
+			'accounts' => $accounts,
+			'count' => count($accounts),
+			'ping' => self::_check_ping($ip),
+			'tcp' => $tcp = self::_check_tcp($ip,'22'),
+			'ssh' => false,
+			'rsync' => false,
+			'cert' => (self::$backup_id !== null)
+		];
+		if ($report['tcp'])
+		{
+			$data = self::_check_ssh_rsync($ip);
+			$report['ssh'] = $data['ssh'];
+			$report['rsync'] = $data['rsync'];
 		}
 		return $report;
 	}
@@ -142,17 +174,27 @@ class services
 		if (! backuppc::user_own(self::$username,$backup_id))
 		{
 			HTTP::text_message(403,'non autorisé');
+			echo json_encode(['error' => 'non autorisé']);
 			return;
 		}
 		$data = backuppc::get_backup_status($backup_id);
-		$data['static_ip'] = dynhosts::static_ip($backup_id);
-		$data['current_ip'] = (self::$backup_id === $backup_id)?self::_get_ip():'inconnue';
-		$ip = (self::$backup_id === $backup_id)?$data['current_ip']:$data['static_ip'];
-		$data['check_ping'] = $ping = self::_check_ping($ip);
-		$data['check_ssh'] = $ping && self::_check_connect($ip,22) && self::_check_ssh($ip,self::$username);
-		$counts = backuppc::count_user_backups(self::$username);
-		$data['size'] = $counts['size'];
-		$data['real'] = $counts['real'];
+		$current = self::_get_ip();
+		$static = dynhosts::static_ip($backup_id);
+		$ip = (self::$backup_id === $backup_id)?$current:$static;
+		$data['static_ip'] = $static;
+		$data['current_ip'] = (self::$backup_id === $backup_id)?$current:'inconnue';
+		$data['ping'] = self::_check_ping($ip);
+		$data['tcp'] = self::_check_tcp($ip,22);
+		if ($data['ping'] && $data['tcp'])
+		{
+			$report = self::_check_ssh_rsync($ip);
+			$data['ssh'] = $report['ssh'];
+			$data['rsync'] = $report['rsync'];
+//			$data['contents'] = $report['contents'];
+			$data['check'] = $report['ssh'] && ($report['rsync'] !== false);
+		}
+		else
+			$data['check'] = false;
 		echo json_encode($data);
 	}
 
@@ -368,51 +410,20 @@ class services
 	}
 
 	// enregistre une machine dans le système de sauvegarde backuppc.
-	protected static function _service_record(string $data)
+	protected static function _service_record()
 	{
-		// Vérifie que l'URI de la requête est bien formé : /record:login_utilisteur@nom_machine
-		if (! preg_match('/^(linux|macos|win10)_([\w\d_.]{3,40})@([\w\d_.-]{3,40})$/i',$data,$matches))
-		{
-			HTTP::text_message(400,'Requête invalide. URI mal formé \'%s\'.',$data);
-			return;
-		}
+		$data = json_decode(file_get_contents('php://input'),true);
+		$backup_id = backuppc::backup_id(self::$session['username'],$data['hostname']);
 
-		// récupération des valeurs : identifiants de l'utilisateur / nom machine passées dans l'URL
-		[,$system,$login,$host] = $matches;
-
-		// récupération de l'adresse IP de la machine origine de la requête
-		$ip = self::_get_ip();
-
-		// vérifier si configuration existante
-/*		if (($name = self::_find_in_hosts(backuppc::backup_id($login,$host))) !== false)
-		{
-			self::_bad('Ce poste est déjà enregistré pour \'%s\'',$name);
-			return;
-		}*/
-
-		// TODO : vérifier l'existence du login LDAP
-
-		// vérifier la connexion SSH
-		$connection = ssh2_connect($ip, 22, ['hostkey'=>'ssh-rsa']);
-		if (! ssh2_auth_pubkey_file($connection, $login,$_SERVER['HOME'].'/.ssh/id_rsa.pub',$_SERVER['HOME'].'/.ssh/id_rsa'))
-		{
-			HTTP::text_message(500,'connexion SSH impossible.');
-			return;
-		}
-		ssh2_disconnect($connection);
-
-		// ajout ou mise à jour de la configuration machine sur backuppc.
-		if (ob_start())
-		{
-			require sprintf('%s/templates/config-template-%s.php',__DIR__,$system);
-			file_put_contents(sprintf('%s/pc/%s.pl',conf::get('BACKUPPC_CONF_PATH'),backuppc::backup_id($login,$host)),ob_get_clean());
-		}
+		// création du fichier de configuration du compte
+		$configuration = new template(sprintf('%s/templates/config-template-%s.php',__DIR__,$data['system']),['username' => $data['username']]);
+		file_put_contents(sprintf('%s/pc/%s.pl',conf::get('BACKUPPC_CONF_PATH'),$backup_id),$configuration);
 
 		// Ajout de la machine à la listes des adresses IP.
-		dynhosts::update(backuppc::backup_id($login,$host),$ip);
+		dynhosts::update($backup_id,self::_get_ip());
 
 		// Mise à jour du fichier des machines de backuppc "hosts"
-		backuppc::update($login,$host);
+		backuppc::update(self::$session['username'],$data['hostname']);
 	}
 
 	protected static function _service_backuppc()
@@ -455,10 +466,8 @@ class services
 
 	protected static function _service_win10_user()
 	{
-		$id = self::_uniq_id();
-		self::$memcached->set('ticket_'.$id,self::$username,600);
 		$script = new template(__DIR__.'/templates/scripts/win10-user.ps1.php',conf::data());
-		$script['ticket'] = $id;
+		$script['session_id'] = self::$session->id();
 		header('Content-Type: text/plain');
 		echo $script;
 	}
@@ -474,25 +483,45 @@ class services
 
 	protected static function _service_login()
 	{
-		require __DIR__.'/templates/login.php';
+		if (($identity = json_decode(file_get_contents('php://input'),true)) === null)
+		{
+			server::forbidden();
+			echo 'true';
+			return;
+		}
+		if (($ldap = ldap_connect('ldap://ldap.osug.fr:389')) === false)
+			throw new exception('connexion serveur ldap impossible');
+		if (($result = ldap_search($ldap,'ou=people,ou=osug-tous,dc=osug,dc=fr',
+			sprintf('(&(uid=%s)(objectClass=posixAccount))',$identity['login']),['dn'])) === false)
+		{
+			server::forbidden();
+			echo 'true';
+			return;
+		}
+		if (($data = ldap_get_entries($ldap,$result)) === false)
+		{
+			server::forbidden();
+			return;
+		}
+		ldap_set_option($ldap,LDAP_OPT_PROTOCOL_VERSION,3);
+		if (@ldap_bind($ldap,$data[0]['dn'],$identity['password']) === true)
+		{
+			self::$session->start();
+			self::$session['username'] = $identity['login'];
+		}
+		else
+			server::forbidden();
 	}
 
-	protected static function _service_login_post()
+	protected static function _service_logout()
 	{
-		header('Content-Type: text/plain');
-		print_r($_POST);
-		if ((! isset($_POST['login'])) || (! isset($_POST['password'])))
-			return;
-		$ldap = ldap_connect('ldap.osug.fr');
-		if (($result = ldap_search($ldap,'ou=people,ou=osug-tous,dc=osug,dc=fr',
-			sprintf('(&(uid=%s)(objectClass=posixAccount))',$_POST['login']),['dn'])) === false)
-			return;
-		if (($data = ldap_get_entries($ldap,$result)) === false)
-			return;
-		if (ldap_bind($ldap,$data[0]['dn'],$_POST['password']) === true)
-			self::$session['username'] = $_POST['login'];
-		else
-			echo "mauvais login ou mot de passe";
+		self::$session->destroy();
+		return 'true';
+	}
+
+	protected static function _service_test()
+	{
+		print_r($_COOKIE);
 	}
 
 	public static function response(string $protocol, string $method, string $uri)
@@ -507,21 +536,11 @@ class services
 			HTTP::html_message(404,'Page inexistante');
 			return;
 		}
-		self::$memcached = new \Memcached();
-		self::$memcached->addServer('127.0.0.1',11211);
-/*		self::$session = new session(
-			new memcached($mc,7200,'BackupPC_session'),
-			new cookie('BackupPC_session',7200,'backup.osug.fr'));
-		self::$session->start();*/
 		$path = (parse_url($uri))['path'];
 		$data = null;
-		self::$username = $_SERVER['AUTHENTICATE_UID'] ?? null;
+/*		self::$username = $_SERVER['AUTHENTICATE_UID'] ?? null;*/
+		self::$username = null;
 		self::$backup_id = $_SERVER['SSL_CLIENT_S_DN_CN'] ?? null;
-/*		if (! isset(self::$session['username']))
-		{
-			require __DIR__.'/templates/login.php';
-			return;
-		}*/
 		if (preg_match('|^(/[^:]+):(.*)$|',$path,$matches))
 		{
 			$path = $matches[1];
@@ -529,17 +548,37 @@ class services
 		}
 		if (isset(self::$services[$protocol][$method][$path]))
 		{
+			$service = self::$services[$protocol][$method][$path];
+			self::$memcached = new \Memcached();
+			self::$memcached->addServer('127.0.0.1',11211);
+			self::$session = new session(
+				new memcached(self::$memcached,7200,'BackupPC_session'),
+				new cookie('BackupPC_session',7200,'backup.osug.fr'));
+			if ($service[2])
+			{
+				self::$session->start();
+				if (! isset(self::$session['username']))
+				{
+					require __DIR__.'/templates/login.php';
+					return;
+				}
+				self::$username = self::$session['username'];
+			}
+			if ($service[1] !== null)
+				header('Content-Type: '.$service[1]);
 			try
 			{
-				foreach (self::$services[$protocol][$method][$path] as $method)
-					self::$method($data);	
+				$method = $service[0];
+				self::$method($data);
 			}
 			catch (exception $e)
 			{
 				echo $e->getMessage();
 			}
 		}
+		elseif (self::$backup_id === null)
+			server::temporary_redirect('/install');
 		else
-			HTTP::permanentRedirect('/backuppc/simple');
+			server::temporary_redirect('/backuppc/simple');
 	}
 }
