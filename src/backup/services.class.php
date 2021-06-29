@@ -28,7 +28,7 @@ class services
 				'/backuppc/list' => ['_service_list','application/json',true],
 				'/backuppc/list_archives' => ['_service_list_archives','application/json',true],
 				'/backuppc/download_archive' => ['_service_download_archive',null,true],
-				'/backuppc/delete_archive' => ['_service_delete_archive'],
+				'/backuppc/delete_archive' => ['_service_delete_archive','application/json',true],
 				'/backuppc/backup' => ['_service_backup','application/json',true],
 				'/backuppc/quota' => ['_service_quota','application/json',true],
 				'/backuppc/state' => ['_service_state','application/json',true],
@@ -261,7 +261,7 @@ class services
 	protected static function _service_list_archives()
 	{
 		$list = [];
-		if (is_readable($dirpath = sprintf('%s/jobs',conf::get('HTTP_ROOT'))))
+		if (is_readable($dirpath = sprintf('%s/tmp',conf::get('BACKUPPC_TOP_PATH'))))
 		{
 			$prefix = self::$username.'_';
 			$len = strlen($prefix);
@@ -272,40 +272,39 @@ class services
 				if (is_file($path)
 					&& (substr($name,-4) === '.zip')
 					&& (strncmp($prefix,$name,$len) === 0))
-					$list[substr($name,$len,-4)] = ['size' => filesize($path), 'date' => filemtime($path)];
+					$list[$name] = ['size' => filesize($path), 'date' => filemtime($path)];
 			}
 		}
 		echo json_encode($list);
 	}
 
-	protected static function _service_download_archive(string $id)
+	protected static function _verify_name(string $name)
 	{
-		if (! is_dir($dirpath = sprintf('%s/jobs',conf::get('HTTP_ROOT'))))
-		{
-			HTTP::json_message(403,'non trouvé.');
-			return;
-		}
-		if (! is_readable($path = sprintf('%s/%s_%s.zip',$dirpath,self::$username,$id)))
-		{
-			HTTP::json_message(403,'non trouvé.');
-			return;
-		}
-		HTTP::send($path,'no-cache',null);
+		if (! is_dir($dirpath = sprintf('%s/tmp',conf::get('BACKUPPC_TOP_PATH'))))
+			return false;
+		$prefix = self::$username.'_';
+		$len = strlen($prefix);
+		if (strncmp($prefix,$name,$len) !== 0)
+			return false;
+		if (! is_readable($path = sprintf('%s/%s',$dirpath,$name)))
+			return false;
+		return $path;
 	}
 
-	protected static function _service_delete_archive(string $id)
+	protected static function _service_download_archive(string $name)
 	{
-		if (! is_dir($dirpath = sprintf('%s/jobs',conf::get('HTTP_ROOT'))))
-		{
-			HTTP::json_message(403,'non trouvé.');
-			return;
-		}
-		if (! is_readable($path = sprintf('%s/%s_%s.zip',$dirpath,self::$username,$id)))
-		{
-			HTTP::json_message(403,'non trouvé.');
-			return;
-		}
-		unlink($path);
+		if (($path = self::_verify_name($name)) === false)
+			HTTP::json_message(404,'not found.');
+		else
+			HTTP::send($path,'no-cache',null);
+	}
+
+	protected static function _service_delete_archive(string $name)
+	{
+		if (($path = self::_verify_name($name)) === false)
+			HTTP::json_message(404,'not found.');
+		else
+			unlink($path);
 	}
 
 	protected static function _sort_backups($a,$b) : int

@@ -8,4 +8,5 @@ require __DIR__.'/bootstrap.php';
 
 _bootstrap::init();
 conf::load(require __DIR__.'/config.php');
-websocketd::response(trim($_SERVER['REQUEST_URI']));
+if (websocketd::response(trim($_SERVER['REQUEST_URI'])) === false)
+	echo 'bye'.PHP_EOL;

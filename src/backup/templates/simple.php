@@ -83,31 +83,25 @@
 					<div class="col"><span id="host-current-ip">inconnue</span></div>
 				</div>
 				<div class="row align-items-center">
-					<div class="col text-end">IP fixe :</div>
+					<div class="col text-end fw-bold">IP fixe :</div>
 					<div class="col"><span id="host-static-ip">inconnue</span></div>
 				</div>
 				<div class="row align-items-center">
-					<div class="col text-end">Sauvegarde manuelle :</div>
+					<div class="col text-end fw-bold">Sauvegarde manuelle :</div>
 					<div class="col"><span id="check">impossible</span></div>
 				</div>
 				<div class="row align-items-center">
-					<div class="col text-end">Statut BackupPC :</div>
+					<div class="col text-end fw-bold">Statut BackupPC :</div>
 					<div class="col"><span id='backup-status'>inconnu.</span></div>
 				</div>
 				<div class="row align-items-center">
-					<div class="col text-end">Dernière sauvegarde réussie :</div>
+					<div class="col text-end fw-bold">Dernière sauvegarde réussie :</div>
 					<div class="col"><span id='lastGood'>aucune</span></div>
 				</div>
 				<div class="row align-items-center">
-					<div class="col text-end">Utilisation du quota :</div>
+					<div class="col text-end fw-bold">Utilisation du quota :</div>
 					<div class="col"><span id='host-quota'>en cours de calcul...</span></div>
 				</div>
-<!--				<div class="row align-items-center my-1">
-					<div class="col text-end">Démarrer une sauvegarde :</div>
-					<div class="col">
-						<button id="incr_save" type="button" class="btn btn-secondary" disabled="" onclick="start_backup('doIncr')">incrémentale</button>
-					</div>
-				</div>-->
 			</div>
 		</div>
 		<div class="tab-pane fade" id="restauration" role="tabpanel" aria-labelledby="restauration-tab">
@@ -147,7 +141,9 @@
 							</tbody>
 						</table>						
 						<div class="py-4">
-							<button id="backup-create-zip" type="button" class="btn btn-secondary btn-sm" disabled="" onclick="backuppc.create_zip()">créer un zip</button>
+							<button id="backup-create-zip" type="button" class="btn btn-secondary btn-sm" disabled="" onclick="backuppc.create_zip()">
+								créer un zip
+							</button>
 <!--							<button id="backup-replace-files" type="button" class="btn btn-secondary btn-sm" disabled="" onclick="backuppc.replace_files()">remettre en place</button>-->
 						</div>
 						<div class="bi-file-zip h5 fw-bold"> Archives téléchargeables : </div>
@@ -185,8 +181,9 @@
 	<script src="/public/scripts/bootstrap.bundle.min.js"></script>
 	<script src="/public/scripts/aja.min.js"></script>
     <script src="/public/scripts/BackupPC.js"></script>
+    <script src="/public/scripts/Websocket.js"></script>
 	<script type="text/javascript">
-		var backuppc = new BackupPC('<?= self::$username ?>',<?= (self::$backup_id === null)?'null':'\''.self::$backup_id.'\'' ?>);
+		var backuppc = new BackupPC('<?= self::$username ?>',<?= (self::$backup_id === null)?'null':'\''.self::$backup_id.'\'' ?>,'<?= self::$session->id() ?>');
 	</script>
   </body>
 </html>

@@ -37,17 +37,15 @@ var BackupPC = (function () {
 	var _username,
 		_backup_id,
 		_current_id,
+		_session_id,
 		_timeout,
 		_path;
-	var _ping_ok = false;
-	var _ssh_ok = false;
-	var _backuping = false;
+	var _check = false;
 	var _backup_num = null;
 	var _share = null;
 	var _catalog = {};
 	var _cart = {};
 	var _in_loop = {};
-	var _ids = {};
 
 	// méthodes privées
 	var _human_size = function(size)
@@ -94,12 +92,23 @@ var BackupPC = (function () {
 			button.classList.add('btn-secondary');
 		}
 	};
-		
+
+	var _blink = function(id)
+	{
+		let button = document.getElementById(id);
+		button.setAttribute('disabled','');
+		button.classList.add('working');
+	}
+
+	var _unblink = function(id)
+	{
+		let button = document.getElementById(id);
+		button.classList.remove('working');
+	}
+
 	var _update_buttons = function()
 	{
-		console.log(_backuping);
-		_change_button('full_save',_ping_ok && _ssh_ok && (! _backuping));
-		_change_button('stop_save',_backuping);
+		_change_button('full_save',_check);
 	}
 
 	var _loop = function()
@@ -146,20 +155,10 @@ var BackupPC = (function () {
 	
 	var _check_state = function(status)
 	{
-		console.log(status);
 		if (status === 'Status_idle')
 		{
-			if (_backuping && (_path === _backup_id))
+			if (_path === _backup_id)
 				_update_catalog(_path);
-			_backuping = false;
-			if (_in_loop.hasOwnProperty('_update_state'))
-				delete(_in_loop['_update_state']);
-		}
-		else 
-		{
-			_backuping = (status === 'Status_backup_starting') || (status === 'Status_backup_in_progress');
-			if (! _in_loop.hasOwnProperty('_update_state'))
-				_in_loop['_update_state'] = _update_state;
 		}
 		_update_buttons();
 	};
@@ -170,7 +169,7 @@ var BackupPC = (function () {
 		aja()
 			.url('/backuppc/status:'+backup_id)
 			.on('200',function (status) {
-				console.log(status);
+				_check = status.check;
 				document.getElementById('host-current-ip').innerHTML = status.current_ip;
 				document.getElementById('host-static-ip').innerHTML = status.static_ip;
 				document.getElementById('check').innerHTML = (status.check)?'possible':'impossible';
@@ -272,6 +271,21 @@ var BackupPC = (function () {
 		}
 	}
 
+	var _empty_cart = function()
+	{
+		var update = false;
+		for (path in _cart)
+		{
+			update = update || (path === _path.substring(0,path.length));
+			delete _cart[path];
+		}
+		_change_button('backup-create-zip',false);
+//		_change_button('backup-replace-files',false);
+		_update_cart();
+		if (update)
+			_display_catalog();
+	};
+
 	var _update_archives = function()
 	{
 		aja()
@@ -279,36 +293,26 @@ var BackupPC = (function () {
 			.on('200',function (list) {
 				let backup_archives = document.getElementById('backup-archives');
 				backup_archives.innerHTML = '';
-				for (let id in list)
+				for (let name in list)
 				{
 					let child = document.createElement('tr');
 					child.innerHTML = `
-					<td><button type="button" class="btn btn-danger btn-sm bi-trash" onclick="backuppc.delete_archive('${id}')"></button></td>
-					<td><a class="bi-download link-primary" download="${id}.zip" href="/backuppc/download_archive:${id}"> ${id}.zip</a></td>
-					<td>${_human_size(list[id].size)}</td>
-					<td>${(new Date(list[id].date * 1000)).toLocaleString()}</td>`;
-					backup_archives.appendChild(child);
-					if (id in _ids)
-						delete(_ids[id]);
-				}
-				for (let id in _ids)
-				{
-					let child = document.createElement('tr');
-					child.innerHTML = `<td></td><td>création de l'archive '${id}' en cours...</td><td></td><td></td>`;
+					<td><button type="button" class="btn btn-danger btn-sm bi-trash" onclick="backuppc.delete_archive('${name}')"></button></td>
+					<td><a class="link-primary" download="${name}" href="/backuppc/download_archive:${name}"> ${name}</a></td>
+					<td>${_human_size(list[name].size)}</td>
+					<td>${(new Date(list[name].date * 1000)).toLocaleString()}</td>`;
 					backup_archives.appendChild(child);
 				}
-				if (_in_loop.hasOwnProperty('_update_archives')
-					&& (Object.keys(_ids).length === 0))
-					delete(_in_loop['_update_archives']);
 			})
 			.go();
 	}
 
 	// constructeur
-	function construct(username, backup_id)
+	function construct(username, backup_id, session_id)
 	{
 		_username = username;
 		_current_id = backup_id;
+		_session_id = session_id;
 		if (backup_id === null)
 		{
 			let modal = new bootstrap.Modal(document.getElementById('important-message'));
@@ -399,33 +403,12 @@ var BackupPC = (function () {
 
 	construct.prototype.empty_cart = function()
 	{
-		var update = false;
-		for (path in _cart)
-		{
-			update = update || (path === _path.substring(0,path.length));
-			delete _cart[path];
-		}
-		_change_button('backup-create-zip',false);
-//		_change_button('backup-replace-files',false);
-		_update_cart();
-		if (update)
-			_display_catalog();
-	};
-
-	construct.prototype.start_backup = function()
-	{
-		aja()
-			.url(`/backuppc/backup:${_backup_id},doFull`)
-			.on('200',function (data) {
-				_update_state();
-			})
-			.go();
+		_empty_cart();
 	};
 
 	construct.prototype.create_zip = function()
 	{
-		let request = {
-			'type' : 'zip',
+		var request = {
 			'backup_id' : _backup_id,
 			'backup_num' : _backup_num,
 			'share' : _share,
@@ -434,26 +417,50 @@ var BackupPC = (function () {
 		let prefix_len = _backup_id.length + _backup_num.length + _share.length + 2;
 		for (path in _cart)
 			request.paths.push(path.substring(prefix_len));
+		let ws = new BackupPCWebSocket(`/websocket/zipCreate`,_session_id);
+		ws.onopen = function () {
+			_blink('backup-create-zip');
+//			_change_button('backup-create-zip',false);
+			this.send(JSON.stringify(request));
+		}
+		ws.onclose = function () {
+			document.getElementById('backup-create-zip').classList.remove('working');
+			_update_archives();
+			_empty_cart();
+		}
+		ws.onmessage = function (event) {
+			console.log(`:${event.data}`);
+		}
+		ws.connect();
+	};
+
+	construct.prototype.delete_archive = function(name)
+	{
 		aja()
-			.method('put')
-			.url('/backuppc/pack')
-			.body(request)
+			.url(`/backuppc/delete_archive:${name}`)
 			.on('200',function (data) {
-				_ids[data.id] = true;
 				_update_archives();
-				_in_loop['_update_archives'] = _update_archives;
 			})
 			.go();
 	};
 
-	construct.prototype.delete_archive = function(id)
+	construct.prototype.start_backup = function()
 	{
-		aja()
-			.url(`/backuppc/delete_archive:${id}`)
-			.on('200',function (data) {
-				_update_archives();
-			})
-			.go();
+		let ws = new BackupPCWebSocket(`/websocket/dump:${_backup_id}`,_session_id);
+		ws.onopen = function () {
+			_blink('full_save');
+//			_change_button('stop_save',true);
+		}
+		ws.onclose = function () {
+			_unblink('full_save');
+			_change_button('full_save',true);
+//			_change_button('stop_save',false);
+			_update_state();
+		}
+		ws.onmessage = function (event) {
+//			console.log(`data:${event.data}`);
+		}
+		ws.connect();
 	};
 
 	return construct;

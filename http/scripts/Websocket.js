@@ -1,26 +1,33 @@
 var BackupPCWebSocket = (function () {
 
+	var _ws = null;
 	var _url = '';
+	var _session_id = null;
 
-	function construct(url) {
+	function construct(url,session_id) {
 		_url = url;
+		_session_id = session_id;
 	};
 
 	construct.prototype.connect = function() {
-		this.ws = new WebSocket(`wss://${document.location.hostname}${_url}`);
-//		this.ws.onopen = this.authenticate.bind(this);
-		this.ws.onopen = this.onopen.bind(this);
-		this.ws.onerror = this.onerror.bind(this);
-		this.ws.onclose = this.onclose.bind(this);
-		this.ws.onmessage = this.onmessage.bind(this);
+		_ws = new WebSocket(`wss://${document.location.hostname}${_url}`);
+		_ws.onopen = this.authenticate.bind(this);
+		_ws.onerror = this.onerror.bind(this);
+		_ws.onclose = this.onclose.bind(this);
+		_ws.onmessage = this.onmessage.bind(this);
 	}
 
-	construct.prototype.authenticate = function(event) {
-		this.ws.send(JSON.stringify({"id":this.id}));
-		this.onopen(event);
+	construct.prototype.send = function(string) {
+		_ws.send(string);
+	}
+
+	construct.prototype.authenticate = function() {
+		_ws.send(`session-id:${_session_id}`);
+		this.onopen();
 	}
 
 	construct.prototype.onopen = function(event) {
+		console.log('ouverte');
 	}
 
 	construct.prototype.onerror = function(event) {
@@ -28,48 +35,12 @@ var BackupPCWebSocket = (function () {
 	}
 
 	construct.prototype.onclose = function(event) {
+		console.log('fermee');
 	}
 
 	construct.prototype.onmessage = function(event)
 	{
-		console.log(event.data);
-/*		try
-		{
-			if (event.data.length > 0)
-			{
-				let obj = JSON.parse(event.data);
-				if ("message" in obj) {
-					this.write(obj.message,"message");
-				}
-				else if ("error" in obj) {
-					this.write(obj.error,"error");
-				}
-				else if ("debug" in obj) {
-					console.log(obj);
-				}
-				else if ("exception" in obj)
-				{
-					this.ws.close();
-					alert("exception : " + obj.exception + "\n"
-						+ "fichier : " + obj.file + "\n"
-						+ "ligne : " + obj.line);
-				}
-				else if (("action" in obj) && ("data" in obj))
-				{
-					if ((typeof this[obj.action]) === "function")
-						this[obj.action](obj.data);
-					else
-						this.write("action non reconnue : " + obj.action,"error");
-				}
-				else
-					console.log(obj);
-			}
-		}
-		catch (e)
-		{
-			this.write(e + " : " + event.data,"error");
-			this.ws.close();
-		}*/
+		console.log(`message : ${event.data}`);
 	}
 
 	return construct;
