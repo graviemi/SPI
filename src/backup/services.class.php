@@ -14,7 +14,6 @@ class services
 		'http' => [],
 		'https' => [
 			'get' => [
-				'/test' => ['_service_test','text/plain',true],
 				'/install' => ['_service_install',null,true],
 				'/install/win10-host' => ['_service_win10_host','text/plain',true],
 				'/install/win10-user' => ['_service_win10_user','text/plain',true],
@@ -24,12 +23,10 @@ class services
 				'/logout' => ['_service_logout','application/json',true],
 				'/backuppc/main' => ['_service_backuppc',null,true],
 				'/backuppc/simple' => ['_service_simple',null,true],
-//				'/backuppc/ping' => ['_service_ping'],
 				'/backuppc/list' => ['_service_list','application/json',true],
 				'/backuppc/list_archives' => ['_service_list_archives','application/json',true],
 				'/backuppc/download_archive' => ['_service_download_archive',null,true],
 				'/backuppc/delete_archive' => ['_service_delete_archive','application/json',true],
-				'/backuppc/backup' => ['_service_backup','application/json',true],
 				'/backuppc/quota' => ['_service_quota','application/json',true],
 				'/backuppc/state' => ['_service_state','application/json',true],
 				'/backuppc/status' => ['_service_status','application/json',true]
@@ -40,7 +37,6 @@ class services
 			'put' => [
 				'/login' => ['_service_login',null,false],
 				'/backuppc/catalog' => ['_service_catalog','application/json',true],
-				'/backuppc/pack' => ['_service_pack','application/json',true],
 				'/record' => ['_service_record',null,true],
 				'/sign' => ['_service_sign','text/plain',true]
 			]
@@ -92,25 +88,10 @@ class services
 		$output = [];
 		if (@exec($com = sprintf('ssh -o ConnectTimeout=1 %s@%s "rsync --version"',self::$username,$ip),$output,$code) !== false)
 		{
-/*			printf("<h1>%s (%s)</h1>",$com,$code);
-			printf("<pre>%s</pre>",print_r($output,true));*/
 			$report['ssh'] = ($code !== 255);
 			if ((count($output) > 0) && preg_match('|^rsync\h+(version\h+[^\n\r]+)|',$output[0],$matches))
 				$report['rsync'] = $matches[1];
 		}
-/*		if (($connection = @ssh2_connect($ip, 22, ['hostkey'=>'ssh-rsa'])) !== false)
-		{
-			$report['ssh'] = @ssh2_auth_pubkey_file($connection,self::$username,$_SERVER['HOME'].'/.ssh/id_rsa.pub',$_SERVER['HOME'].'/.ssh/id_rsa');
-			if (($stream = @ssh2_exec($connection,'rsync --version')) !== false)
-			{
-				$contents = stream_get_contents($stream);
-				if (($contents !== false)
-					&& preg_match('|^rsync\h+(version\h+[^\n\r]+)|',$contents,$matches))
-					$report['rsync'] = $matches[1];
-				$report['contents'] = $contents;
-			}
-			ssh2_disconnect($connection);
-		}*/
 		return $report;
 	}
 
@@ -133,22 +114,6 @@ class services
 			$report['rsync'] = $data['rsync'];
 		}
 		return $report;
-	}
-
-	protected static function _json()
-	{
-		header('Content-Type: application/json');
-	}
-
-	protected static function _is_admin()
-	{
-		if ($_SERVER['SSL_CLIENT_S_DN'] !== conf::get('ADMIN_DN'))
-			throw new exception('Certificat administrateur nécessaire.');
-	}
-
-	protected static function _service_favicon()
-	{
-		HTTP::send('/home/sysosug/spi/server/http/root/BackupPC/favicon.ico','public',2592000);
 	}
 
 	protected static function _service_ip()
@@ -211,51 +176,6 @@ class services
 			return;
 		}
 		echo json_encode(backuppc::get_backup_status($backup_id));
-	}
-
-	// lance une sauvegarde
-	protected static function _service_backup(string $command)
-	{
-		if (! preg_match('/^([^,]+),(doFull|doIncr)$/',$command,$matches))
-			throw new exception('erreur de syntaxe \'%s\'',$command);
-		[,$id,$type] = $matches;
-/*		if (self::$backup_id === $id)
-			dynhosts::update($id,self::_get_ip(),self::$username);*/
-		if (self::$backup_id === $id)
-		{
-			dynhosts::update($id,self::_get_ip(),self::$username);
-			$ip = self::_get_ip();
-		}
-		else
-			$ip = dynhosts::static_ip($id);
-		exec($com = sprintf('%s/BackupPC_serverMesg backup %s %s %s %s',conf::get('BACKUPPC_BIN_PATH'),$id,$id,self::$username,$type),$output,$code);
-		if (($code === 0) && preg_match('|^Got reply: (.*)$|',$output[0],$matches))
-			echo json_encode(['id' => $id, 'ip' => dynhosts::ip($id), 'command' => $com, 'reply' => $matches[1]]);
-		else
-			echo json_encode(['command' => $com, 'output' => $output, 'code' => $code]);
-//			HTTP::status(500);
-	}
-
-	protected static function _service_pack()
-	{
-		$data = json_decode(file_get_contents('php://input'),true);
-		if (! backuppc::user_own(self::$username,$data['backup_id']))
-		{
-			HTTP::json_message(403,'non autorisé.');
-			return;
-		}
-		if (! isset(self::$pack_type[$data['type']]))
-			throw new exception('type \'%s\' inconnu.',$data['type']);
-		$command = sprintf('%s/%s -h %s -n %s -s \'%s\'',conf::get('BACKUPPC_BIN_PATH'),self::$pack_type[$data['type']],$data['backup_id'],$data['backup_num'],urldecode($data['share']));
-		foreach ($data['paths'] as $path)
-			$command .= sprintf(' \'%s\'',$path);
-		if (! is_dir($path = sprintf('%s/jobs',conf::get('HTTP_ROOT'))))
-			mkdir($path,0700,true);
-//		printf('%s/job.sh "%s" "%s/%s_%s" &',dirname(__DIR__),$command,$path,self::$username,$id = uniqid());
-//		return;
-		if (exec(sprintf('%s/job.sh "%s" "%s/%s_%s.%s" > /dev/null &',dirname(__DIR__),$command,$path,self::$username,$id = self::_uniq_id(),$data['type'])) === false)
-			throw new exception('échec de l\'execution de \'%s\'.',$command);
-		echo json_encode(['id' => $id]);
 	}
 
 	protected static function _service_list_archives()
@@ -378,13 +298,6 @@ class services
 			throw new exception('erreur de syntaxe \'%s\'',$path);
 	}
 
-	protected static function _service_ping(string $backup_id)
-	{
-		if (! backuppc::user_own(self::$username,$backup_id))
-			return HTTP::json_message(403,'vous n\'êtes pas propriétaire de \'%s\'',$backup_id);
-		return HTTP::json_send(200,backuppc::ping($backup_id));
-	}
-
 	// signe une certificat à partir d'une requête de signature.
 	protected static function _service_sign()
 	{
@@ -427,7 +340,6 @@ class services
 
 	protected static function _service_backuppc()
 	{
-//		header('Content-Type: text/plain');
 		if (self::$backup_id !== null)
 			dynhosts::update(self::$backup_id,self::_get_ip(),self::$username);
 		foreach ($_SERVER as $key => $value)
@@ -438,10 +350,6 @@ class services
 		{
 			fwrite($pipes[0],file_get_contents('php://input'));
 			fclose($pipes[0]);
-/*			while ((! feof($pipes[1])) && ($line = trim(fgets($pipes[1]))) !== '')
-				printf('header(%s)'.PHP_EOL,$line);
-			while (! feof($pipes[1]))
-				echo fread($pipes[1],16384);*/
 			while ((! feof($pipes[1])) && ($line = trim(fgets($pipes[1]))) !== '')
 				header($line);
 			while (! feof($pipes[1]))
@@ -476,8 +384,6 @@ class services
 	{
 		if (self::$username === null)
 			throw new exception('aucun utilisateur.');
-/*		if (self::$backup_id === null)
-			throw new exception('aucun identidifiant de sauvegarde.');*/
 		require __DIR__.'/templates/simple.php';
 	}
 
@@ -538,7 +444,6 @@ class services
 		}
 		$path = (parse_url($uri))['path'];
 		$data = null;
-/*		self::$username = $_SERVER['AUTHENTICATE_UID'] ?? null;*/
 		self::$username = null;
 		self::$backup_id = $_SERVER['SSL_CLIENT_S_DN_CN'] ?? null;
 		if (preg_match('|^(/[^:]+):(.*)$|',$path,$matches))
