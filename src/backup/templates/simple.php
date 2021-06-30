@@ -62,8 +62,8 @@
 				<select id="user-backups-list" class="form-select" onchange="backuppc.update_all(this.value)"></select>
 			</div>
 			<div class="col">
-				<button id="full_save" type="button" class="btn btn-secondary" disabled="" onclick="backuppc.start_backup('doFull')">sauvegarder</button>
-				<button id="stop_save" type="button" class="btn btn-secondary" disabled="" onclick="backuppc.stop_backup()">arrêter</button>
+				<button id="full_save" type="button" class="btn btn-primary" disabled="" onclick="backuppc.start_backup('doFull')">sauvegarder</button>
+				<button id="stop_save" type="button" class="btn btn-danger" disabled="" onclick="backuppc.stop_backup()">arrêter</button>
 			</div>
 		</div>
   	</div>
@@ -141,7 +141,7 @@
 							</tbody>
 						</table>						
 						<div class="py-4">
-							<button id="backup-create-zip" type="button" class="btn btn-secondary btn-sm" disabled="" onclick="backuppc.create_zip()">
+							<button id="backup-create-zip" type="button" class="btn btn-primary btn-sm" disabled="" onclick="backuppc.create_zip()">
 								créer un zip
 							</button>
 <!--							<button id="backup-replace-files" type="button" class="btn btn-secondary btn-sm" disabled="" onclick="backuppc.replace_files()">remettre en place</button>-->

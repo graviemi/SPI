@@ -80,17 +80,9 @@ var BackupPC = (function () {
 	{
 		let button = document.getElementById(id);
 		if (enable)
-		{
 			button.removeAttribute('disabled');
-			button.classList.remove('btn-secondary');
-			button.classList.add('btn-primary');
-		}
 		else
-		{
 			button.setAttribute('disabled','');
-			button.classList.remove('btn-primary');
-			button.classList.add('btn-secondary');
-		}
 	};
 
 	var _blink = function(id)
