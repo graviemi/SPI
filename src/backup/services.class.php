@@ -427,11 +427,12 @@ class services
 
 	protected static function _service_backuppc()
 	{
+//		header('Content-Type: text/plain');
 		if (self::$backup_id !== null)
 			dynhosts::update(self::$backup_id,self::_get_ip(),self::$username);
 		foreach ($_SERVER as $key => $value)
 			putenv(sprintf('%s=%s',$key,$value));
-//		header('Content-Type: text/plain');
+		putenv(sprintf('REMOTE_USER=%s',self::$username));
 
 		if (($ph = proc_open(conf::get('BACKUPPC_CGI_PATH'),[['pipe','r'],['pipe','w']],$pipes)) !== false)
 		{
