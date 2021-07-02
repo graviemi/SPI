@@ -1698,7 +1698,7 @@ $Conf{PingCmd} = '$pingPath -c 1 $host';
 # WAN or dialup connections the round-trip time will be typically more
 # than 20msec.  Tune if necessary.
 #
-$Conf{PingMaxMsec} = 200;
+$Conf{PingMaxMsec} = 1000;
 
 #
 # Compression level to use on files.  0 means no compression.  Compression
@@ -2330,24 +2330,24 @@ $Conf{CgiUserConfigEdit} = {
   'NmbLookupCmd' => 0,
   'NmbLookupFindHostCmd' => 0,
   'PingCmd' => 0,
-  'PingMaxMsec' => 1,
+  'PingMaxMsec' => 0,
   'RefCntFsck' => 1,
   'RestoreInfoKeepCnt' => 1,
   'RestorePostUserCmd' => 0,
   'RestorePreUserCmd' => 0,
-  'RsyncArgs' => 1,
-  'RsyncArgsExtra' => 1,
+  'RsyncArgs' => 0,
+  'RsyncArgsExtra' => 0,
   'RsyncBackupPCPath' => 0,
   'RsyncClientPath' => 0,
-  'RsyncFullArgsExtra' => 1,
-  'RsyncIncrArgsExtra' => 1,
-  'RsyncRestoreArgs' => 1,
-  'RsyncRestoreArgsExtra' => 1,
-  'RsyncShareName' => 1,
-  'RsyncSshArgs' => 1,
-  'RsyncdClientPort' => 1,
-  'RsyncdPasswd' => 1,
-  'RsyncdUserName' => 1,
+  'RsyncFullArgsExtra' => 0,
+  'RsyncIncrArgsExtra' => 0,
+  'RsyncRestoreArgs' => 0,
+  'RsyncRestoreArgsExtra' => 0,
+  'RsyncShareName' => 0,
+  'RsyncSshArgs' => 0,
+  'RsyncdClientPort' => 0,
+  'RsyncdPasswd' => 0,
+  'RsyncdUserName' => 0,
   'SmbClientFullCmd' => 0,
   'SmbClientIncrCmd' => 0,
   'SmbClientPath' => 0,
@@ -2363,5 +2363,5 @@ $Conf{CgiUserConfigEdit} = {
   'TarShareName' => 1,
   'UserCmdCheckStatus' => 0,
   'XferLogLevel' => 1,
-  'XferMethod' => 1
+  'XferMethod' => 0
 };
