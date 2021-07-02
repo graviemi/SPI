@@ -6,14 +6,14 @@ class _bootstrap
 
 	public static function load(string $class)
 	{
-		$path = sprintf('%s/src/%s.class.php',self::$root,strtr($class,'\\',DIRECTORY_SEPARATOR));
-		if (is_file($path) && is_readable($path))
-			include $path;
+		require sprintf('%s/src/%s.class.php',self::$root,strtr($class,'\\',DIRECTORY_SEPARATOR));
 	}
 
 	public static function exception($exception)
 	{
 		echo $exception->getMessage().PHP_EOL;
+		printf('%s (%s)%s',$exception->getFile(),$exception->getLine(),PHP_EOL);
+		print_r($exception->getTrace());
 	}
 
 	public static function init()
