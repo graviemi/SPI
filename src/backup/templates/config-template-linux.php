@@ -1,2 +1,11 @@
 $Conf{RsyncSshArgs} = ['-e', '$sshPath -l <?= $this['username'] ?>'];
-$Conf{RsyncShareName} = ['/home/<?= $this['username'] ?>/Documents'];
+$Conf{RsyncShareName} = [<?php
+
+$comma = '';
+foreach ($this['shares'] as $path)
+{
+	printf('%s\'%s\'',$comma,$path);
+	$comma = ',';
+}
+
+?>];

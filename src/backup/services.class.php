@@ -15,11 +15,12 @@ class services
 		'https' => [
 			'get' => [
 				'/install' => ['_service_install',null,true],
-				'/install/win10-host' => ['_service_win10_host','text/plain',true],
-				'/install/win10-user' => ['_service_win10_user','text/plain',true],
+				'/install/win10-host' => ['_service_win10_host','text/plain; charset=us-ascii',true],
+				'/install/win10-user' => ['_service_win10_user','text/plain; charset=us-ascii',true],
+				'/install/linux-user' => ['_service_linux_user','text/plain; charset=utf-8',true],
 				'/ip' => ['_service_ip','text/plain',false],
 				'/infos' => ['_service_infos',null,false],
-				'/pubkey' => ['_service_pubkey',null,false],
+				'/pubkey' => ['_service_pubkey','text/plain; charset=us-ascii',false],
 				'/logout' => ['_service_logout','application/json',true],
 				'/backuppc/main' => ['_service_backuppc',null,true],
 				'/backuppc/simple' => ['_service_simple',null,true],
@@ -38,7 +39,7 @@ class services
 				'/login' => ['_service_login',null,false],
 				'/backuppc/catalog' => ['_service_catalog','application/json',true],
 				'/record' => ['_service_record',null,true],
-				'/sign' => ['_service_sign','text/plain',true]
+				'/sign' => ['_service_sign','text/plain; charset=us-ascii',true]
 			]
 		]
 	];
@@ -136,6 +137,7 @@ class services
 	// 
 	protected static function _service_status(string $backup_id)
 	{
+		$backup_id = strtolower($backup_id);
 		if (! backuppc::user_own(self::$username,$backup_id))
 		{
 			HTTP::text_message(403,'non autorisé');
@@ -170,6 +172,7 @@ class services
 
 	protected static function _service_state(string $backup_id)
 	{
+		$backup_id = strtolower($backup_id);
 		if (! backuppc::user_own(self::$username,$backup_id))
 		{
 			HTTP::text_message(403,'non autorisé');
@@ -305,7 +308,6 @@ class services
 		$csr = file_get_contents('php://input');
 
 		// signature et renvoi du certificat.
-		header('Content-Type: text/plain; charset=us-ascii');
 		echo CA::sign($csr);
 	}
 
@@ -313,10 +315,7 @@ class services
 	protected static function _service_pubkey()
 	{
 		if (is_readable($_SERVER['HOME'].'/.ssh/id_rsa.pub'))
-		{
-			header('Content-Type: text/plain; charset=us-ascii');
 			echo file_get_contents($_SERVER['HOME'].'/.ssh/id_rsa.pub');
-		}
 		else
 			throw new exception('Impossible de trouver la clé publique du compte backuppc \'%s\'.',$_SERVER['HOME'].'/.ssh/id_rsa.pub');
 	}
@@ -328,7 +327,7 @@ class services
 		$backup_id = backuppc::backup_id(self::$session['username'],$data['hostname']);
 
 		// création du fichier de configuration du compte
-		$configuration = new template(sprintf('%s/templates/config-template-%s.php',__DIR__,$data['system']),['username' => $data['username']]);
+		$configuration = new template(sprintf('%s/templates/config-template-%s.php',__DIR__,$data['system']),$data);
 		file_put_contents(sprintf('%s/pc/%s.pl',conf::get('BACKUPPC_CONF_PATH'),$backup_id),$configuration);
 
 		// Ajout de la machine à la listes des adresses IP.
@@ -369,14 +368,19 @@ class services
 	{
 		$script = new template(__DIR__.'/templates/scripts/win10-host.ps1.php',conf::data());
 		header('Content-Type: text/plain');
-		echo $script;
 	}
 
 	protected static function _service_win10_user()
 	{
 		$script = new template(__DIR__.'/templates/scripts/win10-user.ps1.php',conf::data());
 		$script['session_id'] = self::$session->id();
-		header('Content-Type: text/plain');
+		echo $script;
+	}
+
+	protected static function _service_linux_user()
+	{
+		$script = new template(__DIR__.'/templates/scripts/linux-user.sh.php',conf::data());
+		$script['session_id'] = self::$session->id();
 		echo $script;
 	}
 
@@ -398,7 +402,7 @@ class services
 		if (($ldap = ldap_connect('ldap://ldap.osug.fr:389')) === false)
 			throw new exception('connexion serveur ldap impossible');
 		if (($result = ldap_search($ldap,'ou=people,ou=osug-tous,dc=osug,dc=fr',
-			sprintf('(&(uid=%s)(objectClass=posixAccount))',$identity['login']),['dn'])) === false)
+			sprintf('(&(uid=%s)(objectClass=posixAccount))',strtolower($identity['login'])),['dn'])) === false)
 		{
 			server::forbidden();
 			echo 'true';
@@ -413,7 +417,7 @@ class services
 		if (@ldap_bind($ldap,$data[0]['dn'],$identity['password']) === true)
 		{
 			self::$session->start();
-			self::$session['username'] = $identity['login'];
+			self::$session['username'] = strtolower($identity['login']);
 		}
 		else
 			server::forbidden();
@@ -425,11 +429,6 @@ class services
 		return 'true';
 	}
 
-	protected static function _service_test()
-	{
-		print_r($_COOKIE);
-	}
-
 	public static function response(string $protocol, string $method, string $uri)
 	{
 		if (strlen($uri) >= conf::get('URI_MAX_LEN'))
@@ -437,15 +436,10 @@ class services
 			HTTP::html_message(400,'Requête illégale.');
 			return;
 		}
-		if (! isset(self::$services[$protocol][$method]))
-		{
-			HTTP::html_message(404,'Page inexistante');
-			return;
-		}
 		$path = (parse_url($uri))['path'];
 		$data = null;
 		self::$username = null;
-		self::$backup_id = $_SERVER['SSL_CLIENT_S_DN_CN'] ?? null;
+		self::$backup_id = (isset($_SERVER['SSL_CLIENT_S_DN_CN']))?strtolower($_SERVER['SSL_CLIENT_S_DN_CN']):null;
 		if (preg_match('|^(/[^:]+):(.*)$|',$path,$matches))
 		{
 			$path = $matches[1];
