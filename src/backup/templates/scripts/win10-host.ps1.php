@@ -21,12 +21,14 @@ $code = {
 	if(Test-Path C:\cygwin) {
 		Remove-Item C:\cygwin -Recurse -Force
 	}
+
 	New-Item -ItemType "directory" -Path "c:\cygwin"
 	if ([System.Environment]::Is64BitOperatingSystem) {
 		Invoke-WebRequest -OutFile "c:\cygwin\cygwin-setup.exe" -Uri "https://$addr/public/cygwin/setup-x86_64.exe"
 	} else {
 		Invoke-WebRequest -OutFile "c:\cygwin\cygwin-setup.exe" -Uri "https://$addr/public/cygwin/setup-x86.exe"
 	}
+
 	& c:\cygwin\cygwin-setup.exe -nOqYu -s "https://ftp.snt.utwente.nl/pub/software/cygwin/" -R "C:\cygwin" -P rsync -P openssl
 
 	# Ajout de la variable d'environnement définissant le répertoire de base cygwin
