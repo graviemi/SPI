@@ -114,7 +114,10 @@ var BackupPC = (function () {
 	var _get_backup_base = function(path)
 	{
 		let elements = path.split('/');
-		return {'num' : elements[1] ?? null, 'share' : elements[2] ?? null};	
+		return {
+			'backup_id': elements[0],
+			'num': elements[1] ?? null,
+			'share': elements[2] ?? null};	
 	};
 
 	// mise à jour de la liste des comptes sauvegardés pour l'utilisateur courant
@@ -201,6 +204,7 @@ var BackupPC = (function () {
 	var _display_catalog = function()
 	{
 		let base = _get_backup_base(_path);
+		let can_delete = (base.num === null) || (base.share === null);
 		let can_not_add = (base.num === null)
 			|| (base.share === null)
 			|| ((Object.keys(_cart).length > 0)
@@ -229,8 +233,10 @@ var BackupPC = (function () {
 			let size = (data.size === null)?'':_human_size(data.size);
 			let date = (data.date === null)?'':(new Date(data.date * 1000)).toLocaleString();
 			let cart = '';
-			if (can_not_add)
-				cart = '<button type="button" class="btn btn-secondary btn-sm bi-box-arrow-in-right" disabled></button>';
+			if (can_delete)
+				cart = `<button type="button" class="btn btn-danger btn-sm bi-trash" id="trash_${path}" onclick="backuppc.delete_backup('${path}')"></button>`;
+			else if (can_not_add)
+				cart = '<button type="button" class="btn btn-primary btn-sm bi-box-arrow-in-right" disabled></button>';
 			else
 				cart = `<button type="button" class="btn btn-primary btn-sm bi-box-arrow-in-right" onclick="backuppc.add_to_cart('${path}')"></button>`;
 			if (data.is_dir)
@@ -451,6 +457,28 @@ var BackupPC = (function () {
 		}
 		ws.onmessage = function (event) {
 //			console.log(`data:${event.data}`);
+		}
+		ws.connect();
+	};
+
+	construct.prototype.delete_backup = function(path)
+	{
+/*		let modal = new bootstrap.Modal(document.getElementById('important-message'));
+		_print_in('modal-title','Confirmation !');
+		_print_in('modal-confirm','confirmer');
+		_print_in('modal-body','Êtes-vous certain de vouloir supprimer cette sauvegarde ?');
+		modal.show();*/
+		let ws = new BackupPCWebSocket(`/websocket/delete:${btoa(path)}`,_session_id);
+		ws.onopen = function () {
+//			_blink('backup-create-zip');
+//			_change_button('backup-create-zip',false);
+		}
+		ws.onclose = function () {
+			_update_catalog(_path);
+//			_empty_cart();
+		}
+		ws.onmessage = function (event) {
+			console.log(`:${event.data}`);
 		}
 		ws.connect();
 	};

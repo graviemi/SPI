@@ -11,7 +11,7 @@ var BackupPCWebSocket = (function () {
 
 	construct.prototype.connect = function() {
 		_ws = new WebSocket(`wss://${document.location.hostname}${_url}`);
-		_ws.onopen = this.authenticate.bind(this);
+		_ws.onopen = this.onopen.bind(this);
 		_ws.onerror = this.onerror.bind(this);
 		_ws.onclose = this.onclose.bind(this);
 		_ws.onmessage = this.onmessage.bind(this);
