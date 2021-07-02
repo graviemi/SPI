@@ -101,6 +101,7 @@ share2path
     protected static $inodes = [];
 	protected static $root = null;
 	protected static $digests = [];
+	protected static $lock_handle = null;
 
 	protected static function _get_share_names(string $backup_id)
 	{
@@ -119,9 +120,9 @@ share2path
 		return implode('/f',explode('/',$path));
 	}
 
-	public static function backup_id(string $login, string $host) : string
+	public static function backup_id(string $username, string $hostname) : string
 	{
-		return sprintf('%s_%s',strtolower($login),strtolower($host));
+		return sprintf('%s_%s',strtolower($username),strtolower($hostname));
 	}
 
 	public static function user_own(string $username, string $backup_id) : bool
@@ -318,6 +319,22 @@ share2path
 	public static function get_backup_status(string $backup_id)
 	{
 		$data = [];
+		$default = [
+			'userReq' => null,
+			'CmdQueueOn' => null,
+			'reason' => 'Reason_nothing_to_do',
+			'aliveCnt' => null,
+			'endTime' => '',
+			'UserQueueOn' => null,
+			'activeJob' => 0,
+			'Job' => null,
+			'deadCnt' => 0,
+			'BgQueueOn' => 0,
+			'state' => 'Status_idle',
+			'type' => null,
+			'lastGoodBackupTime' => null,
+			'startTime' => null
+		];
 		exec(sprintf('%s/BackupPC_serverMesg status host\\(%s\\)',conf::get('BACKUPPC_BIN_PATH'),$backup_id),$output,$code);
 //		$data['output'] = $output[0];
 		if (preg_match('|^Got reply: %([^ ]+) = (\([^)]*\));$|',$output[0],$matches))
@@ -332,7 +349,7 @@ share2path
 //			$data['output'] = $output[0];
 //			$data['match'] = $matches[2];
 		}
-		return $data;
+		return array_replace($default,$data);
 	}
 
 	// renvoie la liste des sauvegardes appartenant à l'utilisateur $login
@@ -354,6 +371,37 @@ share2path
 
 		return $list;
 	}
+
+	protected static function lock_hosts()
+	{
+		$path = sprintf('%s/LOCK',conf::get('BACKUPPC_CONF_PATH'));
+/*		if ( open($lockFd, ">", "$s->{ConfDir}/LOCK") ) {
+        flock($lockFd, LOCK_EX);
+        $locked = 1;*/
+	}
+
+	protected static function unlock_hosts()
+	{
+		$path = sprintf('%s/LOCK',conf::get('BACKUPPC_CONF_PATH'));
+/*		if ( open($lockFd, ">", "$s->{ConfDir}/LOCK") ) {
+        flock($lockFd, LOCK_EX);
+        $locked = 1;*/
+	}
+
+	public static function read_hosts()
+	{
+		$path = sprintf('%s/hosts',conf::get('BACKUPPC_CONF_PATH'));
+		self::lock_hosts();
+		$lines = file($path);
+		self::unlock_hosts();
+		$list = [];
+		foreach ($lines as $line)
+		{
+			if (preg_match('|^\h*([^#\h][^\h]*)\h+([01])\h+([^\h]+)(?:\h+([^\h#]+))?\h*(?:#.*)?$|',$line,$matches))
+				$list[] = $matches[1];
+		}
+		return $list;
+	} 
 
 	// met à jour le fichier hosts de backuppc
 	public static function update(string $login, string $host)
