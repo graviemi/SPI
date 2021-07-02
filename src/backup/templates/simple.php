@@ -53,7 +53,7 @@
 			</div>
 			<div class="col text-end">
 				<button class="btn btn-dark btn-sm" onclick="backuppc.logout()">deconnexion (<?= self::$username ?>)</button>
-				<?= (self::$backup_id === null)?'<a href="/install/main" class="btn btn-warning btn-sm" role="button">rapport d\'installation.</a>':'' ?>
+				<?= (self::$backup_id === null)?'<a href="/install" class="btn btn-warning btn-sm" role="button">rapport d\'installation.</a>':'' ?>
 				<a href="/backuppc/main" class="btn btn-primary btn-sm" role="button">interface complète</a>
 			</div>
 		</div>
