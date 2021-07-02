@@ -6,11 +6,15 @@ class dictionary
 {
 	protected $path;
 	protected $dbh;
+	protected $type;
+	protected $write;
 
-	public function __construct($path)
+	public function __construct(string $path, string $type = 'db4', bool $write = false)
 	{
 		$this->path = $path;
 		$this->dbh = false;
+		$this->type = 'db4';
+		$this->write = $write;
 	}
 
 	public function __destruct()
@@ -21,7 +25,12 @@ class dictionary
 	protected function _open()
 	{
 		if (($this->dbh === false) && is_file($this->path))
-			$this->dbh = dba_open($this->path,'r','cdb');
+		{
+			if ($this->write)
+				$this->dbh = dba_open($this->path,'cd',$this->type);
+			else
+				$this->dbh = dba_open($this->path,'rd',$this->type);
+		}
 	}
 
 	protected function _close()
@@ -30,7 +39,7 @@ class dictionary
 			dba_close($this->dbh);
 	}
 
-	public function get($key)
+	public function get(string $key)
 	{
 		$this->_open();
 		if ($this->dbh !== false)
@@ -38,9 +47,39 @@ class dictionary
 		return false;
 	}
 
-	public function data()
+	public function set(string $key, string $value)
 	{
-		$data = array();
+		if (! $this->write)
+			return false;
+		$this->_open();
+		if ($this->dbh !== false)
+			return dba_replace($key,$value,$this->dbh);
+		return false;
+	}
+
+	public function remove(string $key)
+	{
+		if (! $this->write)
+			return false;
+		$this->_open();
+		if ($this->dbh !== false)
+			return dba_delete($key,$this->dbh);
+		return false;
+	}
+
+	public function get_data(string $key)
+	{
+		return unserialize($this->get($key));
+	}
+
+	public function set_data(string $key, string $value)
+	{
+		return $this->set($key,serialize($value));
+	}
+
+	public function list()
+	{
+		$data = [];
 		$this->_open();
 		if ($this->dbh !== false)
 		{

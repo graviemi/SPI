@@ -2,8 +2,20 @@
 
 namespace backup;
 
+use tools\dictionary;
+
 class dynhosts
 {
+	public static function get_hosts_db()
+	{
+		return new dictionary(conf::get('BACKUPPC_CONF_PATH').'/dynhosts.host.db4','db4',true);
+	}
+
+	public static function get_ips_db()
+	{
+		return new dictionary(conf::get('BACKUPPC_CONF_PATH').'/dynhosts.ip.db4','db4',true);
+	}
+
 	// retourne le dernier identifiant backuppc connu correspondant à l'adresse IP.
 	public static function name(string $ip)
 	{
@@ -41,6 +53,34 @@ class dynhosts
 			return null;
 		$data = unserialize($line);
 		return $data[0];
+	}
+
+	public static function list_hosts()
+	{
+		if (($dbh = dba_open(conf::get('BACKUPPC_CONF_PATH').'/dynhosts.host.db4','rd','db4')) === false)
+			throw new exception('impossible d\'ouvrir la base d\'adress dynamique : \'%s/dynhosts.host.db4\'',conf::get('BACKUPPC_CONF_PATH'));
+
+		$list = [];
+
+		$key = dba_firstkey($dbh);
+		while ($key !== false)
+		{
+			$list[$key] = unserialize(dba_fetch($key,$dbh));
+			$key = dba_nextkey($dbh);
+		}
+		dba_close($dbh);
+
+		return $list;		
+	}
+
+	public static function remove_host(string $name) : bool
+	{
+		if (($dbh = dba_open(conf::get('BACKUPPC_CONF_PATH').'/dynhosts.host.db4','cd','db4')) === false)
+			throw new exception('impossible d\'ouvrir la base d\'adress dynamique : \'%s/dynhosts.host.db4\'',conf::get('BACKUPPC_CONF_PATH'));
+		$result = dba_delete($name,$dbh);
+		dba_close($dbh);
+
+		return $result;
 	}
 
 	// met à jour la base de résolution dynamique des adresses IPs.
