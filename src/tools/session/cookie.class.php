@@ -34,7 +34,7 @@ class cookie implements identifier
 			if (isset($_COOKIE[$this->name]))
 				$this->id = $_COOKIE[$this->name];
 			else
-				$this->id = base64_encode(random_bytes(30));
+				$this->id = strtr(base64_encode(random_bytes(30)),'/+','_-');
 			$this->touch();
 		}
 		return $this->id;
