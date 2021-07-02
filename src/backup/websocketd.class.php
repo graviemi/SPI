@@ -3,18 +3,20 @@
 namespace backup;
 
 use tools\session,
-	tools\session\identifiers\simple,
+	tools\session\cookie,
 	tools\session\memcached;
 
 class websocketd
 {
 	protected static $services = [
 		'/dump' => '_service_dump',
+		'/delete' => '_service_delete',
 		'/zipCreate' => '_service_zipCreate',
 		'/infos' => '_service_infos'
 	];
 	protected static $stdin;
 	protected static $session;
+	protected static $backup_id;
 	protected static $memcached;
 	protected static $username = null;
 
@@ -59,7 +61,7 @@ class websocketd
 	{
 		if (! backuppc::user_own(self::$username,$backup_id))
 			return;
-		dynhosts::update($backup_id,$_SERVER['HTTP_X_FORWARDED_FOR'],self::$username);
+		dynhosts::update(self::$backup_id,$_SERVER['HTTP_X_FORWARDED_FOR'],self::$username);
 		$descriptors = [['pipe','r'],['pipe','w'],['pipe','w']];
 		$command = sprintf('%s/BackupPC_dump -f %s',conf::get('BACKUPPC_BIN_PATH'),$backup_id);
 		if (is_resource($process = proc_open($command,$descriptors,$pipes)))
@@ -102,6 +104,17 @@ class websocketd
 			echo 'proc_open failed'.PHP_EOL;
 			return false;
 		}
+	}
+
+	protected static function _service_delete(string $path)
+	{
+		$path = base64_decode($path);
+		if (preg_match('|^([^/]+)/(\d+)$|',$path,$matches))
+			$command = sprintf('%s/BackupPC_backupDelete -h %s -n %s',conf::get('BACKUPPC_BIN_PATH'),$matches[1],$matches[2]);
+		else
+			return false;
+		self::_exec($command, function($stream) { echo stream_get_contents($stream); }, function($stream) { echo stream_get_contents($stream); });
+		echo PHP_EOL;
 	}
 
 	protected static function _service_restore(string $backup_id)
@@ -191,6 +204,8 @@ class websocketd
 
 	protected static function _service_infos()
 	{
+		printf("backup_id:%s\n",self::$backup_id);
+		printf("username:%s\n",self::$username);
 		print_r($_SERVER);
 		echo PHP_EOL;
 	}
@@ -206,13 +221,21 @@ class websocketd
 		if (isset(self::$services[$path]))
 		{
 			self::$stdin = fopen('php://stdin','r');
-			if (! preg_match('|^session-id:([^\n]+)\n$|',fgets(self::$stdin),$matches))
-				return false;
+/*			if (! preg_match('|^session-id:([^\n]+)\n$|',fgets(self::$stdin),$matches))
+				return false;*/
+			if (isset($_SERVER['HTTP_COOKIE']) && preg_match('|^BackupPC_session=(.*)$|',$_SERVER['HTTP_COOKIE'],$matches))
+				$_COOKIE['BackupPC_session'] = $matches[1];
+			else
+				return;
+			self::$backup_id = $_SERVER['HTTP_BACKUP_ID'] ?? null;
 			self::$memcached = new \Memcached();
 			self::$memcached->addServer('127.0.0.1',11211);
 			self::$session = new session(
 				new memcached(self::$memcached,7200,'BackupPC_session'),
-				new simple($matches[1]));
+				new cookie('BackupPC_session',7200,'backup.osug.fr'));
+/*			self::$session = new session(
+				new memcached(self::$memcached,7200,'BackupPC_session'),
+				new simple($matches[1]));*/
 			self::$session->start();
 			if (! isset(self::$session['username']))
 				return false;
