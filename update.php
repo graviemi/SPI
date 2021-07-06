@@ -54,6 +54,8 @@ echo 'Mise à jour sauvegarde des postes individuels...'.PHP_EOL;
 
 (posix_getuid() === 0) || exit('Ce script doit être lancé avec des droits administrateur.'.PHP_EOL);
 
+is_file(__DIR__.'/config.php') || exit('Vous devez d\'abord créer le fichier de configuration \'config.php\'.'.PHP_EOL);
+
 require __DIR__.'/bootstrap.php';
 
 _bootstrap::init();
