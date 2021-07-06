@@ -8,11 +8,12 @@
 	DocumentRoot <?= $this['HTTP_ROOT'] ?>/http/
 	Alias /public/ <?= $this['HTTP_ROOT'] ?>/http/
 	Alias /favicon.ico <?= $this['HTTP_ROOT'] ?>/http/BackupPC/favicon.ico
+	RequestHeader set BACKUP_ID "%{SSL_CLIENT_S_DN_CN}s"
 	ProxyPass "/websocket/" "ws://127.0.0.1:11080/"
 	AliasMatch ^/.*$ <?= $this['HTTP_ROOT'] ?>/services.php
 	SSLEngine on
-	SSLCertificateFile /etc/apache2/ssl/backup.osug.fr.crt.pem
-	SSLCertificateKeyFile /etc/apache2/ssl/backup.osug.fr.key.pem
+	SSLCertificateFile /etc/apache2/ssl/<?= $this['SERVER_NAME'] ?>.crt.pem
+	SSLCertificateKeyFile /etc/apache2/ssl/<?= $this['SERVER_NAME'] ?>.key.pem
 	SSLCACertificateFile <?= $this['CA_ROOT'] ?>/crt.pem 
 	SSLOptions StdEnvVars
 	SSLVerifyClient optional

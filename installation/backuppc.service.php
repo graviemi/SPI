@@ -6,7 +6,7 @@ After=syslog.target local-fs.target
 Type=simple
 User=backuppc
 #Group=backuppc
-ExecStart=/usr/local/BackupPC/bin/BackupPC
+ExecStart=<?= $this['BACKUPPC_BIN_PATH'] ?>/BackupPC
 ExecReload=/bin/kill -HUP $MAINPID
 RuntimeDirectory=BackupPC
 PIDFile=/var/run/BackupPC/BackupPC.pid

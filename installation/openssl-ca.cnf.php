@@ -1,3 +1,13 @@
+[req]
+req_extensions = v3_req
+distinguished_name = req_distinguished_name
+
+[req_distinguished_name]
+
+[v3_req]
+basicConstraints = CA:TRUE
+keyUsage = digitalSignature, keyEncipherment
+
 [ ca ]
 default_ca     = backuppc                 # The default ca section
 
@@ -9,7 +19,7 @@ new_certs_dir  = $dir                  # new certs dir
 certificate    = <?= $this['CA_ROOT'] ?>/crt.pem  # The CA cert
 serial         = $dir/serials  # serial no file
 private_key    = <?= $this['CA_ROOT'] ?>/key.pem  # CA private key
-RANDFILE       = $dir/rand             # random number file
+#RANDFILE       = $dir/rand             # random number file
 
 default_days   = 3650                   # how long to certify for
 default_crl_days= 3650                  # how long before next CRL

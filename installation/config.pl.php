@@ -1907,7 +1907,7 @@ $Conf{ClientComment} = undef;
 # Full path to the sendmail command.  Security caution: normal users
 # should not allowed to write to this file or directory.
 #
-$Conf{SendmailPath} = '/usr/sbin/sendmail';
+$Conf{SendmailPath} = '';
 
 #
 # Minimum period between consecutive emails to a single user.
@@ -2208,7 +2208,7 @@ $Conf{CgiHeaders} = '<meta http-equiv="pragma" content="no-cache">';
 # Example:
 #     $Conf{CgiImageDir} = '/var/www/htdocs/BackupPC';
 #
-$Conf{CgiImageDir} = '/etc/backuppc/http/root/BackupPC';
+$Conf{CgiImageDir} = '/etc/backuppc/http/BackupPC';
 
 #
 # Additional mappings of filename extensions to Content-Type for
