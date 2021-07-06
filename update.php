@@ -84,7 +84,7 @@ change($http_crt_path,0644,'root','root');
 
 if (! is_file('/etc/BackupPC/.ssh/id_rsa'))
 {
-	exec('ssh-keygen -q -f /etc/BackupPC/.ssh/id_rsa -N '' -t rsa');
+	exec('ssh-keygen -q -f /etc/BackupPC/.ssh/id_rsa -N \'\' -t rsa');
 	change('/etc/BackupPC/.ssh',0755,'backuppc','backuppc');
 	change('/etc/BackupPC/.ssh/id_rsa',0600,'backuppc','backuppc');
 	change('/etc/BackupPC/.ssh/id_rsa.pub',0644,'backuppc','backuppc');
