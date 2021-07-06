@@ -18,6 +18,7 @@ class services
 				'/install/win10-host' => ['_service_win10_host','text/plain; charset=us-ascii',true],
 				'/install/win10-user' => ['_service_win10_user','text/plain; charset=us-ascii',true],
 				'/install/linux-user' => ['_service_linux_user','text/plain; charset=utf-8',true],
+				'/install/macos-user' => ['_service_macos_user','text/plain; charset=utf-8',true],
 				'/ip' => ['_service_ip','text/plain',false],
 				'/infos' => ['_service_infos',null,false],
 				'/pubkey' => ['_service_pubkey','text/plain; charset=us-ascii',false],
@@ -380,6 +381,13 @@ class services
 	protected static function _service_linux_user()
 	{
 		$script = new template(__DIR__.'/templates/scripts/linux-user.sh.php',conf::data());
+		$script['session_id'] = self::$session->id();
+		echo $script;
+	}
+
+	protected static function _service_macos_user()
+	{
+		$script = new template(__DIR__.'/templates/scripts/macos-user.sh.php',conf::data());
 		$script['session_id'] = self::$session->id();
 		echo $script;
 	}
