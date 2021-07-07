@@ -86,6 +86,7 @@ change($http_crt_path,0644,'root','root');
 
 if (! is_file('/etc/BackupPC/.ssh/id_rsa'))
 {
+	@mkdir('/etc/BackupPC/.ssh',0755,true);
 	exec('ssh-keygen -q -f /etc/BackupPC/.ssh/id_rsa -N \'\' -t rsa');
 	change('/etc/BackupPC/.ssh',0755,'backuppc','backuppc');
 	change('/etc/BackupPC/.ssh/id_rsa',0600,'backuppc','backuppc');
@@ -119,7 +120,7 @@ if (! is_dir($ca_root) || (! is_file($crt_path)))
 if (template_update(__DIR__.'/installation/backup.conf.php','/etc/apache2/sites-available/backup.conf'))
 {
 	if (! is_link('/etc/apache2/sites-enabled/backup.conf'))
-		link('/etc/apache2/sites-available/backup.conf','/etc/apache2/sites-enabled/backup.conf');
+		symlink('/etc/apache2/sites-available/backup.conf','/etc/apache2/sites-enabled/backup.conf');
 	if (is_file($http_crt_path))
 	{
 		exec('systemctl reload apache2.service');
