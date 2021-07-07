@@ -39,9 +39,15 @@ function sign {
 	openssl pkcs12 -export -in $FOLDER/crt.pem -inkey $FOLDER/key.pem -out $FOLDER/backup.pfx -nodes -passout pass:
 }
 
+if [ "$(id -u)" == "0" ]
+then
+	echo "Ce script ne doit pas être lancé avec des privileges administrateur."
+	exit 1
+fi
+
 FOLDER=$(dirname $0)
-USERNAME="${1:-$USER}"
-HOSTNAME="${2:-$(hostname)}"
+USERNAME=$(id -un)
+HOSTNAME=$(hostname)
 XDG_DOCUMENTS_DIR="$HOME/Documents"
 if [ -f $HOME/.config/user-dirs.dirs ]
 then

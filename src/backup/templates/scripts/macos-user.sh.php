@@ -41,9 +41,15 @@ function sign {
 	rm $FOLDER/csr.pem $FOLDER/crt.pem $FOLDER/key.pem
 }
 
+if [ "$(id -u)" == "0" ]
+then
+	echo "Ce script ne doit pas être lancé avec des privileges administrateur."
+	exit 1
+fi
+
 FOLDER=$(dirname $0)
-USERNAME="${1:-$USER}"
-HOSTNAME="${2:-$(hostname)}"
+USERNAME=$(id -un)
+HOSTNAME=$(hostname)
 XDG_DOCUMENTS_DIR="$HOME/Documents"
 pubkey
 echo "username : $USERNAME"
