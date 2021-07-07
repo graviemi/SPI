@@ -86,8 +86,8 @@ else
 					<p>Phase 2 : installation du compte utilisateur.</p>
 					<ol>
 						<li>Cliquer sur <a href="/install/macos-user" download="Installation-sauvegarde-compte-macos.sh">le lien de téléchargement de "Installation-sauvegarde-compte-macos.sh"</a> le programme d'installation du compte utilisateur.</li>
-						<li>Double cliquer sur le fichier.</li>
-						<li>Si vous utilisez Firefox ajoutez le certificat "backuppc.pfx" présent dans "Téléchargements".</li>
+						<li>Ouvrir une fenêtre de terminal et exécuter le script (sans privilèges).</li>
+						<li>Si vous utilisez Firefox ajoutez le certificat "backuppc.pfx" qui a été créé dans le même répertoire que le script (Mot de passe 'toto').</li>
 					</ol>
 				</div>
 			</div>
@@ -101,8 +101,8 @@ else
 					<p>Phase 2 : installation du compte utilisateur.</p>
 					<ol>
 						<li>Cliquer sur <a href="/install/linux-user" download="Installation-sauvegarde-compte-linux.sh">le lien de téléchargement de "Installation-sauvegarde-compte-linux.sh"</a> le programme d'installation du compte utilisateur.</li>
-						<li>Double cliquer sur le fichier.</li>
-						<li>Si vous utilisez Firefox ajoutez le certificat "backuppc.pfx" présent dans "Téléchargements".</li>
+						<li>Exécuter le script (sans privilèges).</li>
+						<li>Si vous utilisez Firefox ajoutez le certificat "backuppc.pfx" qui a été créé dans le même répertoire que le script (Sans mot de passe).</li>
 					</ol>
 				</div>
 			</div>
