@@ -88,7 +88,7 @@ class services
 			'rsync' => false
 		];
 		$output = [];
-		if (@exec($com = sprintf('ssh -o ConnectTimeout=1 %s@%s "rsync --version"',self::$username,$ip),$output,$code) !== false)
+		if (@exec($com = sprintf('ssh -o StrictHostKeyChecking=no -o ConnectTimeout=1 %s@%s "rsync --version"',self::$username,$ip),$output,$code) !== false)
 		{
 			$report['ssh'] = ($code !== 255);
 			if ((count($output) > 0) && preg_match('|^rsync\h+(version\h+[^\n\r]+)|',$output[0],$matches))
@@ -325,6 +325,7 @@ class services
 	protected static function _service_record()
 	{
 		$data = json_decode(file_get_contents('php://input'),true);
+		// error_log(print_r($data,true).PHP_EOL,3,'/etc/BackupPC/debug.log');
 		$backup_id = backuppc::backup_id(self::$session['username'],$data['hostname']);
 
 		// création du fichier de configuration du compte
@@ -439,6 +440,7 @@ class services
 
 	public static function response(string $protocol, string $method, string $uri)
 	{
+		// error_log(sprintf('%s %s %s',$protocol,$method,$uri).PHP_EOL,3,'/etc/BackupPC/debug.log');
 		if (strlen($uri) >= conf::get('URI_MAX_LEN'))
 		{
 			HTTP::html_message(400,'Requête illégale.');
@@ -464,6 +466,7 @@ class services
 			if ($service[2])
 			{
 				self::$session->start();
+				// error_log(sprintf('username : %s',self::$session['username']).PHP_EOL,3,'/etc/BackupPC/debug.log');
 				if (! isset(self::$session['username']))
 				{
 					require __DIR__.'/templates/login.php';
@@ -476,6 +479,7 @@ class services
 			try
 			{
 				$method = $service[0];
+				// error_log(sprintf('service : %s',$method).PHP_EOL.PHP_EOL,3,'/etc/BackupPC/debug.log');
 				self::$method($data);
 			}
 			catch (exception $e)
