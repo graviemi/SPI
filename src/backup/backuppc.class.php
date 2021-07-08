@@ -130,31 +130,6 @@ share2path
 		return strncmp($username.'_',$backup_id,strlen($username) + 1) === 0;
 	}
 
-	public static function ping(string $backup_id, int $timeout = 3)
-	{
-		if (($ip = dynhosts::ip($backup_id)) === null)
-			return -1;
-		if (($socket = socket_create(AF_INET, SOCK_STREAM, SOL_TCP)) === false)
-			throw new exception('ping : échec de création de la socket.');
-		if (socket_set_nonblock($socket) === false)
-			throw new exception('ping : mode non bloquant impossible pour la socket.');
-		$time = time();
-		while (! @socket_connect($socket, $ip, 22))
-		{
-			$code = socket_last_error($socket);
-			if (($code !== 115) && ($code !== 114))
-				return $code;
-			if ((time() - $time) >= $timeout)
-			{
-				socket_close($socket);
-				return -2;
-			}
-			sleep(1);
-		}
-		socket_close($socket);
-		return 0;
-	}
-
 	protected static function _fs_size(string $path) : int
 	{
 		if (is_dir($path))

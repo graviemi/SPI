@@ -6,37 +6,33 @@ use tools\dictionary;
 
 class dynhosts
 {
-	public static function get_hosts_db()
+	const HOST_DB = 'dynhosts.host.db4';
+	const IP_DB = 'dynhosts.ip.db4';
+
+	protected static function _hosts_db(bool $write = false)
 	{
-		return new dictionary(conf::get('BACKUPPC_CONF_PATH').'/dynhosts.host.db4','db4',true);
+		return new dictionary(conf::get('BACKUPPC_CONF_PATH').'/'.self::HOST_DB,'db4',$write);
 	}
 
-	public static function get_ips_db()
+	protected static function _ips_db(bool $write = false)
 	{
-		return new dictionary(conf::get('BACKUPPC_CONF_PATH').'/dynhosts.ip.db4','db4',true);
+		return new dictionary(conf::get('BACKUPPC_CONF_PATH').'/'.self::IP_DB,'db4',$write);
 	}
 
 	// retourne le dernier identifiant backuppc connu correspondant à l'adresse IP.
 	public static function name(string $ip)
 	{
-		if (($dbh = dba_open(conf::get('BACKUPPC_CONF_PATH').'/dynhosts.ip.db4','rd','db4')) === false)
-			throw new exception('impossible d\'ouvrir la base d\'adress dynamique : \'%s/dynhosts.ip.db4\'',conf::get('BACKUPPC_CONF_PATH'));
-		$name = dba_fetch($ip,$dbh);
-		dba_close($dbh);
-		return $name;
+		$ips = self::_ips_db();
+		return $ips[$ip];
 	}
 
 	// retourne l'ip correspondante à l'identifiant backuppc en tenant compte de la dernière IP connue de la machine
 	// et de la date à laquelle elle a été enregistrée pour la dernière fois.
 	public static function ip(string $name)
 	{
-		if (($dbh = dba_open(conf::get('BACKUPPC_CONF_PATH').'/dynhosts.host.db4','rd','db4')) === false)
-			throw new exception('impossible d\'ouvrir la base d\'adress dynamique : \'%s/dynhosts.host.db4\'',conf::get('BACKUPPC_CONF_PATH'));
-		$line =dba_fetch($name,$dbh);
-		dba_close($dbh);
-		if ($line === false)
+		$hosts = self::_hosts_db();
+		if (($data = $hosts[$name]) === null)
 			return null;
-		$data = unserialize($line);
 		if (($data[2] === null) || (time() - $data[2] >= conf::get('DYNIP_VALIDITY')))
 			return $data[0];
 		return $data[1];
@@ -45,83 +41,73 @@ class dynhosts
 	// retourne l'ip fixe
 	public static function static_ip(string $name)
 	{
-		if (($dbh = dba_open(conf::get('BACKUPPC_CONF_PATH').'/dynhosts.host.db4','rd','db4')) === false)
-			throw new exception('impossible d\'ouvrir la base d\'adress dynamique : \'%s/dynhosts.host.db4\'',conf::get('BACKUPPC_CONF_PATH'));
-		$line =dba_fetch($name,$dbh);
-		dba_close($dbh);
-		if ($line === false)
+		$hosts = self::_hosts_db();
+		if (($data = $hosts[$name]) === null)
 			return null;
-		$data = unserialize($line);
 		return $data[0];
 	}
 
-	public static function list_hosts()
+	// retourne le nom du compte ssh
+	public static function user(string $name)
 	{
-		if (($dbh = dba_open(conf::get('BACKUPPC_CONF_PATH').'/dynhosts.host.db4','rd','db4')) === false)
-			throw new exception('impossible d\'ouvrir la base d\'adress dynamique : \'%s/dynhosts.host.db4\'',conf::get('BACKUPPC_CONF_PATH'));
+		$hosts = self::_hosts_db();
+		if (($data = $hosts[$name]) === null)
+			return null;
+		return $data[3];
+	}
 
-		$list = [];
-
-		$key = dba_firstkey($dbh);
-		while ($key !== false)
+	public static function clean(array $used)
+	{
+		$hosts = self::_hosts_db(true);
+		$useless = [];
+		foreach ($hosts as $backup_id => $data)
 		{
-			$list[$key] = unserialize(dba_fetch($key,$dbh));
-			$key = dba_nextkey($dbh);
+			if (! isset($used[$backup_id]))
+				$useless[$backup_id] = $data;
 		}
-		dba_close($dbh);
 
-		return $list;		
-	}
+		print_r($useless);
 
-	public static function remove_host(string $name) : bool
-	{
-		if (($dbh = dba_open(conf::get('BACKUPPC_CONF_PATH').'/dynhosts.host.db4','cd','db4')) === false)
-			throw new exception('impossible d\'ouvrir la base d\'adress dynamique : \'%s/dynhosts.host.db4\'',conf::get('BACKUPPC_CONF_PATH'));
-		$result = dba_delete($name,$dbh);
-		dba_close($dbh);
-
-		return $result;
-	}
-
-	// met à jour la base de résolution dynamique des adresses IPs.
-	public static function update(string $name, string $ip, string $user = null)
-	{
-		// si l'utilisateur n'est pas propriétaire de la machine ne pas mettre à jour.
-		if (($user !== null) && strncmp(strtolower($user.'_'),$name,strlen($user) + 1) !== 0)
-			return ;
-		$update = false; // mise à jour de la résolution inverse nécessaire
-		// mise à jour résolution dynamique
-		if (($dbh = dba_open(conf::get('BACKUPPC_CONF_PATH').'/dynhosts.host.db4','cd','db4')) === false)
-			throw new exception('impossible d\'ouvrir la base d\'adress dynamique : \'%s/dynhosts.host.db4\'',conf::get('BACKUPPC_CONF_PATH'));
-		if (($line = dba_fetch($name,$dbh)) !== false)
+		$ips = self::_ips_db(true);
+		foreach ($useless as $name => $data)
 		{
-			$data = unserialize($line);
-			if ($data[0] !== $ip)
+			printf("suppression entrées %s, %s, %s\n",$name,$data[0],$data[1]);
+			$hosts->remove($name);
+			if ($data[0] !== null) $ips->remove($data[0]);
+			if ($data[1] !== null) $ips->remove($data[1]);
+		}
+	}
+
+	// enregistrement d'un nouveau nom et ip
+	public static function record(string $hostname, string $hostip, string $username)
+	{
+		$hosts = self::_hosts_db(true);
+		$hosts[$hostname] = [$hostip,null,null,$username];
+		$ips = self::_ips_db(true);
+		$ips[$hostip] = $hostname;
+	}
+
+	// met à jour de l'ip.
+	public static function update(string $hostname, string $hostip)
+	{
+		$update = false; // mise à jour de la résolution inverse nécessaire
+		$hosts = self::_hosts_db(true);
+		if (($data = $hosts[$hostname]) !== null)
+		{
+			if ($data[0] !== $hostip)
 			{
-				$data[1] = $ip;
+				$data[1] = $hostip;
 				$data[2] = time();
-				dba_replace($name,serialize($data),$dbh);
+				$hosts[$hostname] = $data;
 				$update = true;
 			}
 		}
-		else
-		{
-			dba_replace($name,serialize([$ip,null,null]),$dbh);
-			$update = true;
-		}
-		if (rand(1,1000) === 1)
-			dba_optimize($dbh);
-		dba_close($dbh);
 
 		// mise à jour résolution inverse
 		if ($update)
 		{
-			if (($dbh = dba_open(conf::get('BACKUPPC_CONF_PATH').'/dynhosts.ip.db4','cd','db4')) === false)
-				throw new exception('impossible d\'ouvrir la base d\'adress dynamique : \'%s/dynhosts.ip.db4\'',conf::get('BACKUPPC_CONF_PATH'));
-			dba_replace($ip,$name,$dbh);
-			if (rand(1,1000) === 1)
-				dba_optimize($dbh);
-			dba_close($dbh);
+			$ips = self::_ips_db(true);
+			$ips[$hostip] = $hostname;
 		}
 	}
 }

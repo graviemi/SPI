@@ -81,15 +81,16 @@ class services
 		return @fclose(fsockopen($ip, $port, $error_code, $error_message, 1));
 	}
 
-	protected static function _check_ssh_rsync(string $ip) : array
+	protected static function _check_ssh_rsync(string $ip, string $backup_id) : array
 	{
 		$report = [
 			'ssh' => false,
 			'rsync' => false
 		];
 		$output = [];
-		if (@exec($com = sprintf('ssh -o StrictHostKeyChecking=no -o ConnectTimeout=1 %s@%s "rsync --version"',self::$username,$ip),$output,$code) !== false)
+		if (@exec($com = sprintf('ssh -o StrictHostKeyChecking=no -o ConnectTimeout=1 %s@%s "rsync --version"',dynhosts::user($backup_id),$ip),$output,$code) !== false)
 		{
+			error_log($com.PHP_EOL,3,'/etc/BackupPC/debug.log');
 			$report['ssh'] = ($code !== 255);
 			if ((count($output) > 0) && preg_match('|^rsync\h+(version\h+[^\n\r]+)|',$output[0],$matches))
 				$report['rsync'] = $matches[1];
@@ -155,7 +156,7 @@ class services
 		$data['tcp'] = self::_check_tcp($ip,22);
 		if ($data['ping'] && $data['tcp'])
 		{
-			$report = self::_check_ssh_rsync($ip);
+			$report = self::_check_ssh_rsync($ip,$backup_id);
 			$data['ssh'] = $report['ssh'];
 			$data['rsync'] = $report['rsync'];
 //			$data['contents'] = $report['contents'];
@@ -333,7 +334,7 @@ class services
 		file_put_contents(sprintf('%s/pc/%s.pl',conf::get('BACKUPPC_CONF_PATH'),$backup_id),$configuration);
 
 		// Ajout de la machine à la listes des adresses IP.
-		dynhosts::update($backup_id,self::_get_ip());
+		dynhosts::record($backup_id,self::_get_ip(),$data['username']);
 
 		// Mise à jour du fichier des machines de backuppc "hosts"
 		backuppc::update(self::$session['username'],$data['hostname']);
@@ -341,8 +342,8 @@ class services
 
 	protected static function _service_backuppc()
 	{
-		if (self::$backup_id !== null)
-			dynhosts::update(self::$backup_id,self::_get_ip(),self::$username);
+		if ((self::$backup_id !== null) && backuppc::user_own(self::$username,self::$backup_id))
+			dynhosts::update(self::$backup_id,self::_get_ip());
 		foreach ($_SERVER as $key => $value)
 			putenv(sprintf('%s=%s',$key,$value));
 		putenv(sprintf('REMOTE_USER=%s',self::$username));
