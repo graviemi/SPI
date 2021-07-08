@@ -2,12 +2,16 @@
 
 namespace tools;
 
-class dictionary
+use iterator,
+	arrayaccess;
+
+class dictionary implements iterator,arrayaccess
 {
 	protected $path;
 	protected $dbh;
 	protected $type;
 	protected $write;
+	protected $key = null;
 
 	public function __construct(string $path, string $type = 'db4', bool $write = false)
 	{
@@ -31,65 +35,96 @@ class dictionary
 			else
 				$this->dbh = dba_open($this->path,'rd',$this->type);
 		}
+		return $this->dbh !== false;
 	}
 
 	protected function _close()
 	{
 		if ($this->dbh !== false)
+		{
+			if (rand(1,1000) === 1)
+				dba_optimize($this->dbh);
 			dba_close($this->dbh);
+		}
+	}
+
+	public function exists(string $key)
+	{
+		return $this->_open() && dba_exists($key,$this->dbh);
 	}
 
 	public function get(string $key)
 	{
-		$this->_open();
-		if ($this->dbh !== false)
-			return dba_fetch($key,$this->dbh);
-		return false;
+		if ($this->_open())
+		{
+			$data = dba_fetch($key,$this->dbh);
+			if ($data === false)
+				return null;
+			return unserialize($data);
+		}
+		return null;
 	}
 
-	public function set(string $key, string $value)
+	public function set(string $key, $value)
 	{
-		if (! $this->write)
-			return false;
-		$this->_open();
-		if ($this->dbh !== false)
-			return dba_replace($key,$value,$this->dbh);
+		if ($this->write && $this->_open())
+			return dba_replace($key,serialize($value),$this->dbh);
 		return false;
 	}
 
 	public function remove(string $key)
 	{
-		if (! $this->write)
-			return false;
-		$this->_open();
-		if ($this->dbh !== false)
+		if ($this->write && $this->_open())
 			return dba_delete($key,$this->dbh);
 		return false;
 	}
 
-	public function get_data(string $key)
+	public function offsetExists($key)
 	{
-		return unserialize($this->get($key));
+		return $this->exists($key);
 	}
 
-	public function set_data(string $key, string $value)
+	public function offsetGet($key)
 	{
-		return $this->set($key,serialize($value));
+		return $this->get($key);
 	}
 
-	public function list()
+	public function offsetSet($key,$value)
 	{
-		$data = [];
-		$this->_open();
-		if ($this->dbh !== false)
-		{
-			$key = dba_firstkey($this->dbh);
-			while ($key !== false)
-			{
-				$data[$key] = $this->get($key);
-				$key = dba_nextkey($this->dbh);
-			}
-		}
-		return $data;
+		$this->set($key,$value);
+	}
+
+	public function offsetUnset($key)
+	{
+		$this->remove($key);
+	}
+
+	public function current()
+	{
+		if ($this->valid())
+			return $this->get($this->key);
+		return null;
+	}
+
+	public function key()
+	{
+		return $this->key;
+	}
+
+	public function next()
+	{
+		if ($this->valid())
+			$this->key = dba_nextkey($this->dbh);
+	}
+
+	public function rewind()
+	{
+		if ($this->_open())
+			$this->key = dba_firstkey($this->dbh);
+	}
+
+	public function valid()
+	{
+		return ($this->key !== false) && ($this->key !== null);
 	}
 }
