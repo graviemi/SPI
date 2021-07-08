@@ -84,13 +84,13 @@ if (! is_file($http_crt_path))
 change($http_key_path,0640,'root','www-data');
 change($http_crt_path,0644,'root','root');
 
-if (! is_file('/etc/BackupPC/.ssh/id_rsa'))
+if ((($data = posix_getpwnam('backuppc')) !== false) && (! is_file($data['dir'].'/.ssh/id_rsa')))
 {
-	@mkdir('/etc/BackupPC/.ssh',0755,true);
-	exec('ssh-keygen -q -f /etc/BackupPC/.ssh/id_rsa -N \'\' -t rsa');
-	change('/etc/BackupPC/.ssh',0755,'backuppc','backuppc');
-	change('/etc/BackupPC/.ssh/id_rsa',0600,'backuppc','backuppc');
-	change('/etc/BackupPC/.ssh/id_rsa.pub',0644,'backuppc','backuppc');
+	@mkdir($data['dir'].'/.ssh',0755,true);
+	exec(sprintf('ssh-keygen -q -f %s/.ssh/id_rsa -N \'\' -t rsa -C backuppc@%s',$data['dir'],conf::get('SERVER_NAME')));
+	change($data['dir'].'/.ssh',0755,'backuppc','backuppc');
+	change($data['dir'].'/.ssh/id_rsa',0600,'backuppc','backuppc');
+	change($data['dir'].'/.ssh/id_rsa.pub',0644,'backuppc','backuppc');
 }
 
 $ca_root = conf::get('CA_ROOT');
