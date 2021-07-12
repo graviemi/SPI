@@ -2,9 +2,16 @@
 
 Scripts pour la configuration des postes linux, windows et serveur "backuppc" / apache permettant la sauvagarde des fichiers utilisateurs.
 
-## Utilisation
+## Installation et mise à jour serveur
+
+- Installation : git clone https://gricad-gitlab.univ-grenoble-alpes.fr/OSUG/INFRA/sauvegarde-poste-individuels
+- Mise à jour : git pull
+- Dans le répertoire "sauvegarde-poste-individuels" : sudo ./update.php
+
+## Installation compte utilisateur
 
 - Tapez l'adresse du serveur dans la barre d'adresse de votre navigateur
+- Télécharger les scripts nécessaires et les exécuter (voir instructions sur la page). 
 
 ## Architecture et concepts 
 
@@ -35,6 +42,16 @@ Ces tâches nécessitent la connaissance d'un mot de passe de compte administrat
 - Backuppc.
 - Une autorité de certfication racine (autosignée) dédiée désignée "CA backuppc"
 
+### Inscription automatique
+
+L'ajout d'un compte de sauvegarde utilisateur est effectué via un ensemble de services HTTP par des scripts dédiés téléchargeables
+depuis le site web du serveur. Une connexion AGALAN préalable sur le site est nécessaire. Les scripts ne sont utilisables que
+pendant un temps limité après leur téléchargement (utilisation d'un identifiant de session temporaire). 
+
+- service de récupération de la clé SSH publique de l'utilisateur backuppc du serveur.
+- service d'inscription du compte utilisateur (données : système, identifiant utilisateur local, nom de machine)
+- service de signature de certificat dont le CN est l'identifiant unique de sauvegarde (ID AGALAN + '\_' + nom machine)
+
 ### Solutions pour la connexion aux machines lorsque l'adresse IP n'est pas connue à l'avance (VPN).
 
 Il est possible d'indiquer une commande à backuppc pour la résolution "netbios" des noms de machines lorsque la résolution DNS a échouée. Cette commande peut être un script qui renvoie l'adresse IP de la machine contenu dans une table mise à jour dynamiquement par le service web.
@@ -44,7 +61,7 @@ Il est possible d'indiquer une commande à backuppc pour la résolution "netbios
 Chaque compte utilisateur à sauvegarder sur chaque machine est identifié de façon unique par une chaine de caractère formée de la concaténation de :
 - l'identifiant agalan
 - un caractère souligné "\_"
-- le nom "local" de la machine
+- un nom de machine
 
 Cet identifiant est ajouté à backuppc comme nom de machine dans le fichier "hosts" utilisé par le programme. Lors de la résolution l'adresse IP correspondant à cet identifiant est fournie à backuppc par une commande dédiée.
 L'ajout de l'identifiant agalan dans l'identifiant de sauvegarde est nécessaire pour permettre une configuration de sauvegarde différente pour chaque utilisateur d'une même machine (ex: répertoires sauvegardés, fréquences des sauvegardes). Ainsi que pour permettre à un utilisateur de ne contrôler que ses propres fichiers sauvegardés via l'interface de backuppc.
@@ -72,37 +89,3 @@ Lors de cette résolution :
 
 - Cas improbable ou la sauvegarde automatique se déclenche presque simultanément à un accès au service par l'utilisateur.
 - Ajout automatique du certificat à Firefox (aucune solution trouvée actuellement pour l'ajout via un script.).
-
-## Description des services web
-
-Toutes les requêtes utilisent le protocole sécurisé HTTPS. Un certificat client signé par la CA backuppc est nécessaire pour l'accès aux services HTTPS. Un certificat administrateur est nécessaire pour l'accès aux services d'inscription d'une machine.
-
-- récupération de la clé publique SSH backuppc :
-  * URI : /pubkey
-  * Méthode : GET
-  * Entrée : aucune
-  * Sortie : clé publique SSH à ajouter à "authorized_keys"
-
-** à refaire **
-
-- enregistrement d'une nouvelle machine 
-  * URI : /record
-  * Méthode : GET
-  * Entrée : aucune
-  * Sortie : aucune
-
-- signature d'un certificat utilisateur
-  * URI : /sign
-  * Méthode : PUT
-  * Entrée : CSR
-  * Sortie : certificat au format PEM
-
-- infos PHP
-  * URI : /infos
-  * Méthode : GET
-  * Entrée : aucune
-  * Sortie : Aucune
-
-- interface backuppc
-  * URI : /backuppc/.*
-

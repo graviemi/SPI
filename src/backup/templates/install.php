@@ -72,6 +72,7 @@ else
 						<li>Faites un clique droit et choisissez "Exécuter avec PowerShell" (le programme vous est dédié et doit être exécuté dans le 10 minutes suivant son téléchargement).</li>
 						<li>Si vous utilisez Firefox ajoutez le certificat "backuppc.pfx" présent dans le dossier "téléchargements".</li>
 					</ol>
+					<p class="text-danger">ATTENTION : Ce programme à une durée de validité fini de quelques heures. Au-delà il ne fonctionnera plus à moins d'être à nouveau téléchargé.</p>
 				</div>
 			</div>
 			<div class="row" style="display: none" id="Mac">
@@ -89,6 +90,7 @@ else
 						<li>Ouvrir une fenêtre de terminal et exécuter le script (sans privilèges).</li>
 						<li>Si vous utilisez Firefox ajoutez le certificat "backuppc.pfx" qui a été créé dans le même répertoire que le script (Mot de passe 'toto').</li>
 					</ol>
+					<p class="text-danger">ATTENTION : Ce programme à une durée de validité fini de quelques heures. Au-delà il ne fonctionnera plus à moins d'être à nouveau téléchargé.</p>
 				</div>
 			</div>
 			<div class="row" style="display: none" id="Lin">
@@ -104,6 +106,7 @@ else
 						<li>Exécuter le script (sans privilèges).</li>
 						<li>Si vous utilisez Firefox ajoutez le certificat "backuppc.pfx" qui a été créé dans le même répertoire que le script (Sans mot de passe).</li>
 					</ol>
+					<p class="text-danger">ATTENTION : Ce programme à une durée de validité fini de quelques heures. Au-delà il ne fonctionnera plus à moins d'être à nouveau téléchargé.</p>
 				</div>
 			</div>
 			<div class="row align-items-center">
