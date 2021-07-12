@@ -19,27 +19,7 @@ foreach ($hosts_list as $backup_id)
 
 print_r($used);
 
-$dynhosts_list = dynhosts::list_hosts();
-
-$useless = [];
-foreach ($dynhosts_list as $backup_id => $data)
-{
-	if (! isset($used[$backup_id]))
-		$useless[$backup_id] = $data;
-}
-
-print_r($useless);
-
-$hosts = dynhosts::get_hosts_db();
-$ips = dynhosts::get_ips_db();
-foreach ($useless as $name => $data)
-{
-	printf("suppression entrées %s, %s, %s\n",$name,$data[0],$data[1]);
-	$hosts->remove($name);
-	if ($data[0] !== null) $ips->remove($data[0]);
-	if ($data[1] !== null) $ips->remove($data[1]);
-}
-
+dynhosts::clean($used);
 
 $root = conf::get('BACKUPPC_CONF_PATH').'/pc';
 $catalog = scandir($root);
