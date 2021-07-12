@@ -26,14 +26,13 @@ function record {
 }
 
 function sign {
-	local user="${1,,}"
-	local host="${2,,}"
+	local host="${1,,}"
 	local body
 	local code
 
 	openssl genrsa -out $FOLDER/key.pem 2048 || error 2 "échec de création de la clé privée utilisateur."
 
-	local CN="<?= $this['X509_ID_PREFIX'] ?>/CN=${user}_${host}"
+	local CN="<?= $this['X509_ID_PREFIX'] ?>/CN=<?= $this['username'] ?>_${host}"
 	openssl req -new -key $FOLDER/key.pem -subj "$CN" -out $FOLDER/csr.pem || error 3 "échec de création de la requête de signature."
 	curl -s -S --cookie "BackupPC_session=<?= $this['session_id'] ?>" -T $FOLDER/csr.pem -o $FOLDER/crt.pem https://<?= $this['SERVER_NAME'] ?>/sign || error 10 "curl error"
 	openssl pkcs12 -export -in $FOLDER/crt.pem -inkey $FOLDER/key.pem -out $FOLDER/backup.pfx -nodes -passout pass:
@@ -46,7 +45,8 @@ then
 	exit 1
 fi
 
-FOLDER=$(dirname $0)
+SELF=$(realpath ${BASH_SOURCE[0]})
+FOLDER=$(dirname $SELF)
 USERNAME=$(id -un)
 HOSTNAME=$(hostname)
 XDG_DOCUMENTS_DIR="$HOME/Documents"
@@ -56,4 +56,5 @@ then
 fi
 pubkey
 record $USERNAME $HOSTNAME
-sign $USERNAME $HOSTNAME
+sign $HOSTNAME
+rm $SELF

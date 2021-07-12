@@ -36,7 +36,7 @@ function SignCert {
 		throw "échec de création de la clé privée utilisateur."
 	}
 	# Génération d'une requête de signature
-	$CN = "<?= $this['X509_ID_PREFIX'] ?>/CN="+$env:USERNAME+"_"+$env:COMPUTERNAME
+	$CN = "<?= $this['X509_ID_PREFIX'] ?>/CN=<?= $this['username'] ?>_"+$env:COMPUTERNAME
 	openssl req -new -key $PSScriptRoot\key.pem -subj $CN -out $PSScriptRoot\csr.pem
 	if (! $?) {
 		throw "échec de création de la requête de signature utilisateur."

@@ -81,14 +81,19 @@ class services
 		return @fclose(fsockopen($ip, $port, $error_code, $error_message, 1));
 	}
 
-	protected static function _check_ssh_rsync(string $ip, string $backup_id) : array
+	protected static function _check_ssh_rsync(string $ip, string $backup_id = null) : array
 	{
 		$report = [
 			'ssh' => false,
 			'rsync' => false
 		];
 		$output = [];
-		if (@exec($com = sprintf('ssh -o StrictHostKeyChecking=no -o ConnectTimeout=1 %s@%s "rsync --version"',dynhosts::user($backup_id),$ip),$output,$code) !== false)
+		if ($backup_id === null)
+			$user = self::$username;
+		else
+			$user = dynhosts::user($backup_id);
+		error_log($backup_id.' '.$user.PHP_EOL,3,'/etc/BackupPC/debug.log');
+		if (@exec($com = sprintf('ssh -o StrictHostKeyChecking=no -o ConnectTimeout=1 %s@%s "rsync --version"',$user,$ip),$output,$code) !== false)
 		{
 			error_log($com.PHP_EOL,3,'/etc/BackupPC/debug.log');
 			$report['ssh'] = ($code !== 255);
@@ -112,7 +117,7 @@ class services
 		];
 		if ($report['tcp'])
 		{
-			$data = self::_check_ssh_rsync($ip);
+			$data = self::_check_ssh_rsync($ip,self::$backup_id);
 			$report['ssh'] = $data['ssh'];
 			$report['rsync'] = $data['rsync'];
 		}
@@ -377,6 +382,7 @@ class services
 	{
 		$script = new template(__DIR__.'/templates/scripts/win10-user.ps1.php',conf::data());
 		$script['session_id'] = self::$session->id();
+		$script['username'] = self::$username;
 		echo $script;
 	}
 
@@ -384,6 +390,7 @@ class services
 	{
 		$script = new template(__DIR__.'/templates/scripts/linux-user.sh.php',conf::data());
 		$script['session_id'] = self::$session->id();
+		$script['username'] = self::$username;
 		echo $script;
 	}
 
@@ -391,6 +398,7 @@ class services
 	{
 		$script = new template(__DIR__.'/templates/scripts/macos-user.sh.php',conf::data());
 		$script['session_id'] = self::$session->id();
+		$script['username'] = self::$username;
 		echo $script;
 	}
 
