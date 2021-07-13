@@ -41,6 +41,7 @@ var BackupPC = (function () {
 		_timeout,
 		_path;
 	var _check = false;
+	var _idle = false;
 	var _backup_num = null;
 	var _share = null;
 	var _catalog = {};
@@ -98,11 +99,6 @@ var BackupPC = (function () {
 		button.classList.remove('working');
 	}
 
-	var _update_buttons = function()
-	{
-		_change_button('full_save',_check);
-	}
-
 	var _loop = function()
 	{
 //		console.log(_in_loop);
@@ -152,10 +148,17 @@ var BackupPC = (function () {
 	{
 		if (status === 'Status_idle')
 		{
-			if (_path === _backup_id)
-				_update_catalog(_path);
+			_idle = true;
+			if (_check)
+				_change_button('full_save',true);
+			_change_button('stop_save',false);
 		}
-		_update_buttons();
+		else
+		{
+			_idle = false;
+			_change_button('full_save',false);
+			_change_button('stop_save',true);
+		}
 	};
 
 	var _update_status = function(backup_id)
@@ -169,7 +172,7 @@ var BackupPC = (function () {
 				document.getElementById('host-static-ip').innerHTML = status.static_ip;
 				document.getElementById('check').innerHTML = (status.check)?'possible':'impossible';
 				document.getElementById('backup-status').innerHTML = `${_status_text[status.state]} (${(status.reason.length > 0)?_reason_text[status.reason]:''})`;
-				document.getElementById('lastGood').innerHTML = `${(new Date(status.lastGoodBackupTime * 1000)).toLocaleString()} (${_type_text[status.type]})`;
+				document.getElementById('lastGood').innerHTML = (status.lastGoodBackupTime === null)?'aucune':`${(new Date(status.lastGoodBackupTime * 1000)).toLocaleString()} (${_type_text[status.type]})`;
 				_check_state(status.state);
 			})
 			.go();
@@ -181,7 +184,7 @@ var BackupPC = (function () {
 			.url('/backuppc/state:'+_backup_id)
 			.on('200',function (status) {
 				document.getElementById('backup-status').innerHTML = `${_status_text[status.state]} (${(status.reason.length > 0)?_reason_text[status.reason]:''})`;
-				document.getElementById('lastGood').innerHTML = `${(new Date(status.lastGoodBackupTime * 1000)).toLocaleString()} (${_type_text[status.type]})`;
+				document.getElementById('lastGood').innerHTML = (status.lastGoodBackupTime === null)?'aucune':`${(new Date(status.lastGoodBackupTime * 1000)).toLocaleString()} (${_type_text[status.type]})`;
 				_check_state(status.state);
 			})
 			.go();
@@ -310,6 +313,7 @@ var BackupPC = (function () {
 	{
 		_username = username;
 		_current_id = backup_id;
+		_backup_id = backup_id;
 		_session_id = session_id;
 		if (backup_id === null)
 		{
@@ -319,6 +323,7 @@ var BackupPC = (function () {
 			_print_in('modal-body','Aucun certificat permettant d\'identifier votre compte n\'a été présenté. Veuillez-vous reporter à la page \'rapport d\'installation\' pour obtenir les informations nécessaires.');
 			modal.show();
 		}
+		_in_loop = [_update_state];
 		_loop();
 		_update_list();
 		aja()
@@ -349,6 +354,11 @@ var BackupPC = (function () {
 		_update_status(backup_id);
 		_update_catalog(backup_id);
 		_update_archives();
+	}
+
+	construct.prototype.update_state = function()
+	{
+		_update_state();
 	}
 
 	construct.prototype.update_catalog = function(path)
@@ -444,16 +454,21 @@ var BackupPC = (function () {
 
 	construct.prototype.start_backup = function()
 	{
+		_update_state();
+		if (! _idle)
+			return false;
 		let ws = new BackupPCWebSocket(`/websocket/dump:${_backup_id}`,_session_id);
 		ws.onopen = function () {
 			_blink('full_save');
-//			_change_button('stop_save',true);
+			_change_button('stop_save',true);
 		}
 		ws.onclose = function () {
 			_unblink('full_save');
 			_change_button('full_save',true);
-//			_change_button('stop_save',false);
+			_change_button('stop_save',false);
 			_update_state();
+			if (_path === _backup_id)
+				_update_catalog(_path);			
 		}
 		ws.onmessage = function (event) {
 //			console.log(`data:${event.data}`);
