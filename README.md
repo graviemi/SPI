@@ -39,7 +39,9 @@ Ces tâches nécessitent la connaissance d'un mot de passe de compte administrat
 
 - Serveur Apache, hôte virtuel (ex: "backup.osug.fr"), certificat pour connexion https.
 - PHP FPM avec un "pool" spécial backuppc et service en PHP d'inscription et de detection des machines.
-- Backuppc.
+- memcached (données de session)
+- websocketd (lancement d'actions longues via l'interface web)
+- BackupPC.
 - Une autorité de certfication racine (autosignée) dédiée désignée "CA backuppc"
 
 ### Inscription automatique
@@ -63,7 +65,7 @@ Chaque compte utilisateur à sauvegarder sur chaque machine est identifié de fa
 - un caractère souligné "\_"
 - un nom de machine
 
-Cet identifiant est ajouté à backuppc comme nom de machine dans le fichier "hosts" utilisé par le programme. Lors de la résolution l'adresse IP correspondant à cet identifiant est fournie à backuppc par une commande dédiée.
+Cet identifiant est ajouté à backuppc comme nom de machine dans le fichier "hosts" utilisé par le programme. Lors de la résolution l'adresse IP correspondant à cet identifiant est fournie à backuppc par une commande dédiée (lookup.php).
 L'ajout de l'identifiant agalan dans l'identifiant de sauvegarde est nécessaire pour permettre une configuration de sauvegarde différente pour chaque utilisateur d'une même machine (ex: répertoires sauvegardés, fréquences des sauvegardes). Ainsi que pour permettre à un utilisateur de ne contrôler que ses propres fichiers sauvegardés via l'interface de backuppc.
 
 #### Mise à jour des adresses IP dynamiques
