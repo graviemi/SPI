@@ -221,8 +221,6 @@ class websocketd
 		if (isset(self::$services[$path]))
 		{
 			self::$stdin = fopen('php://stdin','r');
-/*			if (! preg_match('|^session-id:([^\n]+)\n$|',fgets(self::$stdin),$matches))
-				return false;*/
 			if (isset($_SERVER['HTTP_COOKIE']) && preg_match('|^BackupPC_session=(.*)$|',$_SERVER['HTTP_COOKIE'],$matches))
 				$_COOKIE['BackupPC_session'] = $matches[1];
 			else
@@ -233,9 +231,6 @@ class websocketd
 			self::$session = new session(
 				new memcached(self::$memcached,7200,'BackupPC_session'),
 				new cookie('BackupPC_session',7200,'backup.osug.fr'));
-/*			self::$session = new session(
-				new memcached(self::$memcached,7200,'BackupPC_session'),
-				new simple($matches[1]));*/
 			self::$session->start();
 			if (! isset(self::$session['username']))
 				return false;
