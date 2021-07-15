@@ -1,3 +1,10 @@
+String.prototype.escapeHTML = function() {
+	return this.replace(/&/g, "&amp;")
+		.replace('<','&lt;')
+		.replace('>','&gt;')
+		.replace('"','&quot;')
+		.replace('\'','&#039;');
+}
 
 var BackupPC = (function () {
 
@@ -52,6 +59,8 @@ var BackupPC = (function () {
 	// méthodes privées
 	var _human_size = function(size)
 	{
+		if (size === null)
+			return '?';
 		let i = 0;
 		let units = ['octets','Ko','Mo','Go','To','Po'];
 		while ((size > 1024) && (i <= 6))
@@ -61,6 +70,11 @@ var BackupPC = (function () {
 		}
 		return `${size} ${units[i]}`;
 	};
+
+	var _local_date = function(date)
+	{
+		return (date === null)?'':(new Date(date * 1000)).toLocaleString()
+	}
 
 	var _path_to_array = function(path)
 	{
@@ -232,27 +246,23 @@ var BackupPC = (function () {
 		var root = _path.substring(0,_path.lastIndexOf('/'));
 		if (root !== '')
 		{
-			let child = document.createElement("tr");
-			child.innerHTML = `<td><a class="bi-arrow-bar-left" onclick="backuppc.update_catalog('${root}')"> en arrière</a></td><td></td><td></td><td></td>`;
+			let child = document.createElement('tr');
+			child.dataset.path = root;
+			child.innerHTML = `<td><a class="bi-arrow-bar-left" onclick="backuppc.update_catalog(this)"> en arrière</a></td><td></td><td></td><td></td>`;
 			backup_catalog.appendChild(child);
 		}
 		for (path in _catalog)
 		{
 			let data = _catalog[path];
 			let child = document.createElement('tr');
-			let size = (data.size === null)?'':_human_size(data.size);
-			let date = (data.date === null)?'':(new Date(data.date * 1000)).toLocaleString();
-			let cart = '';
-			if (can_delete)
-				cart = `<button type="button" class="btn btn-danger btn-sm bi-trash" id="trash_${path}" onclick="backuppc.delete_backup('${path}')"></button>`;
-			else if (can_not_add)
-				cart = '<button type="button" class="btn btn-primary btn-sm bi-box-arrow-in-right" disabled></button>';
-			else
-				cart = `<button type="button" class="btn btn-primary btn-sm bi-box-arrow-in-right" onclick="backuppc.add_to_cart('${path}')"></button>`;
-			if (data.is_dir)
-				child.innerHTML = `<td><a class="bi-folder2" onclick="backuppc.update_catalog('${path}')"> ${data.label}</a></td><td>${size}</td><td>${date}</td><td>${cart}</td>`;
-			else
-				child.innerHTML = `<td><p class="bi-file-earmark"> ${data.label}</a></td><td>${size}</td><td>${date}</td><td>${cart}</td>`;
+			child.dataset.path = path;
+			child.innerHTML =  `<td><a class="${(data.is_dir)?'bi-folder2':'bi-file-earmark'}" onclick="${(data.is_dir)?'backuppc.update_catalog':'backuppc.download_file'}(this)"> ${data.label.escapeHTML()}</a></td>
+			<td>${_human_size(data.size)}</td>
+			<td>${_local_date(data.date)}</td>
+			<td>
+				<button type="button" class="btn btn-danger btn-sm bi-trash" onclick="backuppc.delete_backup(this)"></button>
+				<button type="button" class="btn btn-primary btn-sm bi-box-arrow-in-right" onclick="backuppc.add_to_cart(this)"${(can_not_add)?' disabled':''}></button>
+			</td>`;
 			backup_catalog.appendChild(child);
 		}
 	};
@@ -268,10 +278,9 @@ var BackupPC = (function () {
 		for (path in _cart)
 		{
 			let child = document.createElement('tr');
+			child.dataset.path = path;
 			child.innerHTML = `
-			<td>
-				<button type="button" class="btn btn-primary btn-sm bi-box-arrow-left" onclick="backuppc.remove_from_cart('${path}')"></button>
-			</td>
+			<td><button type="button" class="btn btn-primary btn-sm bi-box-arrow-left" onclick="backuppc.remove_from_cart(this)"></button></td>
 			<td>${path.split('/').slice(3).join('/')}</td>
 			<td>${_human_size(_cart[path].size)}</td>
 			<td>${(new Date(_cart[path].date * 1000)).toLocaleString()}</td>`;
@@ -304,6 +313,7 @@ var BackupPC = (function () {
 				for (let name in list)
 				{
 					let child = document.createElement('tr');
+					child.dataset.name = name;
 					child.innerHTML = `
 					<td><button type="button" class="btn btn-danger btn-sm bi-trash" onclick="backuppc.delete_archive('${name}')"></button></td>
 					<td><a class="link-primary" download="${name}" href="/backuppc/download_archive:${name}"> ${name}</a></td>
@@ -368,13 +378,14 @@ var BackupPC = (function () {
 		_update_state();
 	}
 
-	construct.prototype.update_catalog = function(path)
+	construct.prototype.update_catalog = function(obj)
 	{
-		_update_catalog(path);
+		_update_catalog(obj.parentElement.parentElement.dataset.path);
 	};
 
-	construct.prototype.add_to_cart = function(path)
+	construct.prototype.add_to_cart = function(obj)
 	{
+		let path = obj.parentElement.parentElement.dataset.path;
 		let base = _get_backup_base(path);
 		if (Object.keys(_cart).length === 0)
 		{
@@ -399,8 +410,9 @@ var BackupPC = (function () {
 		}
 	};
 
-	construct.prototype.remove_from_cart = function(path)
+	construct.prototype.remove_from_cart = function(obj)
 	{
+		let path = obj.parentElement.parentElement.dataset.path;
 		if (path in _cart)
 		{
 			delete _cart[path];
@@ -432,10 +444,9 @@ var BackupPC = (function () {
 		let prefix_len = _backup_id.length + _backup_num.length + _share.length + 2;
 		for (path in _cart)
 			request.paths.push(path.substring(prefix_len));
-		let ws = new BackupPCWebSocket(`/websocket/zipCreate`,_session_id);
+		let ws = new BackupPCWebSocket(`/websocket/zipCreate`);
 		ws.onopen = function () {
 			_blink('backup-create-zip');
-//			_change_button('backup-create-zip',false);
 			this.send(JSON.stringify(request));
 		}
 		ws.onclose = function () {
@@ -444,7 +455,6 @@ var BackupPC = (function () {
 			_empty_cart();
 		}
 		ws.onmessage = function (event) {
-			console.log(`:${event.data}`);
 		}
 		ws.connect();
 	};
@@ -464,7 +474,7 @@ var BackupPC = (function () {
 		_update_state();
 		if (! _idle)
 			return false;
-		let ws = new BackupPCWebSocket(`/websocket/dump:${_backup_id}`,_session_id);
+		let ws = new BackupPCWebSocket(`/websocket/dump:${_backup_id}`);
 		ws.onopen = function () {
 			_blink('full_save');
 			_change_button('stop_save',true);
@@ -478,26 +488,22 @@ var BackupPC = (function () {
 				_update_catalog(_path);			
 		}
 		ws.onmessage = function (event) {
-//			console.log(`data:${event.data}`);
 		}
 		ws.connect();
 	};
 
-	construct.prototype.delete_backup = function(path)
+	construct.prototype.delete_backup = function(obj)
 	{
+		let path = obj.parentElement.parentElement.dataset.path;
 		if (! window.confirm('êtes-vous certain ?'))
 			return false;
-		let ws = new BackupPCWebSocket(`/websocket/delete:${btoa(path)}`,_session_id);
+		let ws = new BackupPCWebSocket(`/websocket/delete:${btoa(path)}`);
 		ws.onopen = function () {
-//			_blink('backup-create-zip');
-//			_change_button('backup-create-zip',false);
 		}
 		ws.onclose = function () {
 			_update_catalog(_path);
-//			_empty_cart();
 		}
 		ws.onmessage = function (event) {
-			console.log(`:${event.data}`);
 		}
 		ws.connect();
 	};

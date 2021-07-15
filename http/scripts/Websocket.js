@@ -2,11 +2,9 @@ var BackupPCWebSocket = (function () {
 
 	var _ws = null;
 	var _url = '';
-	var _session_id = null;
 
-	function construct(url,session_id) {
+	function construct(url) {
 		_url = url;
-		_session_id = session_id;
 	};
 
 	construct.prototype.connect = function() {
@@ -21,27 +19,15 @@ var BackupPCWebSocket = (function () {
 		_ws.send(string);
 	}
 
-	construct.prototype.authenticate = function() {
-		_ws.send(`session-id:${_session_id}`);
-		this.onopen();
-	}
-
-	construct.prototype.onopen = function(event) {
-		console.log('ouverte');
-	}
+	construct.prototype.onopen = function(event) {}
 
 	construct.prototype.onerror = function(event) {
 		console.log(`erreur : ${event.data}`);
 	}
 
-	construct.prototype.onclose = function(event) {
-		console.log('fermee');
-	}
+	construct.prototype.onclose = function(event) {}
 
-	construct.prototype.onmessage = function(event)
-	{
-		console.log(`message : ${event.data}`);
-	}
+	construct.prototype.onmessage = function(event) {}
 
 	return construct;
 }());
