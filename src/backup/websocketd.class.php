@@ -63,7 +63,7 @@ class websocketd
 			return;
 		dynhosts::update(self::$backup_id,$_SERVER['HTTP_X_FORWARDED_FOR'],self::$username);
 		$descriptors = [['pipe','r'],['pipe','w'],['pipe','w']];
-		$command = sprintf('%s/BackupPC_dump -f %s',conf::get('BACKUPPC_BIN_PATH'),$backup_id);
+		$command = sprintf('%s/BackupPC_dump -i %s',conf::get('BACKUPPC_BIN_PATH'),$backup_id);
 		if (is_resource($process = proc_open($command,$descriptors,$pipes)))
 		{
 			$status = proc_get_status($process);
