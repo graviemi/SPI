@@ -111,6 +111,10 @@ class websocketd
 		$path = base64_decode($path);
 		if (preg_match('|^([^/]+)/(\d+)$|',$path,$matches))
 			$command = sprintf('%s/BackupPC_backupDelete -h %s -n %s',conf::get('BACKUPPC_BIN_PATH'),$matches[1],$matches[2]);
+		elseif (preg_match('|^([^/]+)/(\d+)/([^/]+)$|',$path,$matches))
+			$command = sprintf('%s/BackupPC_backupDelete -h %s -n %s -s %s',conf::get('BACKUPPC_BIN_PATH'),$matches[1],$matches[2],urldecode($matches[3]));
+		elseif (preg_match('|^([^/]+)/(\d+)/([^/]+)(/.*)$|',$path,$matches))
+			$command = sprintf('%s/BackupPC_backupDelete -h %s -n %s -s %s %s',conf::get('BACKUPPC_BIN_PATH'),$matches[1],$matches[2],urldecode($matches[3]),$matches[4]);
 		else
 			return false;
 		self::_exec($command, function($stream) { echo stream_get_contents($stream); }, function($stream) { echo stream_get_contents($stream); });
@@ -224,7 +228,7 @@ class websocketd
 			if (isset($_SERVER['HTTP_COOKIE']) && preg_match('|^BackupPC_session=(.*)$|',$_SERVER['HTTP_COOKIE'],$matches))
 				$_COOKIE['BackupPC_session'] = $matches[1];
 			else
-				return;
+				return false;
 			self::$backup_id = $_SERVER['HTTP_BACKUP_ID'] ?? null;
 			self::$memcached = new \Memcached();
 			self::$memcached->addServer('127.0.0.1',11211);
