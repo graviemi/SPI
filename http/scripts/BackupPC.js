@@ -41,6 +41,7 @@ var BackupPC = (function () {
 		_timeout,
 		_path;
 	var _check = false;
+	var _backup = false;
 	var _idle = false;
 	var _backup_num = null;
 	var _share = null;
@@ -151,11 +152,17 @@ var BackupPC = (function () {
 			_idle = true;
 			if (_check)
 				_change_button('full_save',true);
+			if ((_backup) && (_path === _backup_id))
+			{
+				_update_catalog(_path);
+				_backup = false;
+			}
 			_change_button('stop_save',false);
 		}
 		else
 		{
 			_idle = false;
+			_backup = ((status === 'Status_backup_starting') || (status === 'Status_backup_in_progress'));
 			_change_button('full_save',false);
 			_change_button('stop_save',true);
 		}
@@ -478,11 +485,8 @@ var BackupPC = (function () {
 
 	construct.prototype.delete_backup = function(path)
 	{
-/*		let modal = new bootstrap.Modal(document.getElementById('important-message'));
-		_print_in('modal-title','Confirmation !');
-		_print_in('modal-confirm','confirmer');
-		_print_in('modal-body','Êtes-vous certain de vouloir supprimer cette sauvegarde ?');
-		modal.show();*/
+		if (! window.confirm('êtes-vous certain ?'))
+			return false;
 		let ws = new BackupPCWebSocket(`/websocket/delete:${btoa(path)}`,_session_id);
 		ws.onopen = function () {
 //			_blink('backup-create-zip');
