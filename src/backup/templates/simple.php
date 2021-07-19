@@ -66,104 +66,48 @@
 				<button id="stop_save" type="button" class="btn btn-danger" disabled="" onclick="backuppc.stop_backup()">arrêter</button>
 			</div>
 		</div>
-  	</div>
+	</div>
 	<ul class="nav nav-tabs" id="myTab" role="tablist">
-		<li class="nav-item" role="presentation">
+<?php
+
+$tabs = [
+	['status','État',true],
+	['restore','Restauration',false],
+	['source','Source',false],
+	['config','Configuration',false]
+];
+
+foreach ($tabs as $tab)
+{
+	printf('		<li class="nav-item">
+			<button class="nav-link%s" id="%s-tab" data-bs-toggle="tab" data-bs-target="#%s" type="button" role="tab" aria-controls="%s" aria-selected="%s">%s</button>
+		</li>'.PHP_EOL,($tab[2])?' active':'',$tab[0],$tab[0],$tab[0],($tab[2])?'true':'false',$tab[1]);
+}
+
+?><!--		<li class="nav-item" role="presentation">
 			<button class="nav-link active" id="status-tab" data-bs-toggle="tab" data-bs-target="#status" type="button" role="tab" aria-controls="sauvegarde" aria-selected="true">État</button>
 		</li>
 		<li class="nav-item" role="presentation">
 			<button class="nav-link" id="restauration-tab" data-bs-toggle="tab" data-bs-target="#restauration" type="button" role="tab" aria-controls="restauration" aria-selected="false">Restauration</button>
-		</li>
+		</li>-->
 	</ul>
 	<div class="tab-content" id="myTabContent">
-		<div class="tab-pane fade show active" id="status" role="tabpanel" aria-labelledby="status-tab">
-			<div class="container">
-				<div class="row align-items-center">
-					<div class="col text-end fw-bold">IP courante :</div>
-					<div class="col"><span id="host-current-ip">inconnue</span></div>
-				</div>
-				<div class="row align-items-center">
-					<div class="col text-end fw-bold">IP fixe :</div>
-					<div class="col"><span id="host-static-ip">inconnue</span></div>
-				</div>
-				<div class="row align-items-center">
-					<div class="col text-end fw-bold">Sauvegarde manuelle :</div>
-					<div class="col"><span id="check">impossible</span></div>
-				</div>
-				<div class="row align-items-center">
-					<div class="col text-end fw-bold">Statut BackupPC :</div>
-					<div class="col"><span id='backup-status'>inconnu.</span></div>
-				</div>
-				<div class="row align-items-center">
-					<div class="col text-end fw-bold">Dernière sauvegarde réussie :</div>
-					<div class="col"><span id='lastGood'>aucune</span></div>
-				</div>
-				<div class="row align-items-center">
-					<div class="col text-end fw-bold">Utilisation du quota :</div>
-					<div class="col"><span id='host-quota'>en cours de calcul...</span></div>
-				</div>
-			</div>
-		</div>
-		<div class="tab-pane fade" id="restauration" role="tabpanel" aria-labelledby="restauration-tab">
-			<div class="container-fluid">
-				<div class="row">
-					<div class="col">
-						<div class="bi-hdd h5 fw-bold"> Fichiers disponibles :</div>
-						<div>
-							<table style="" class="table table-hover" id="backup-browse">
-								<thead>
-									<tr>
-										<th>nom</th>
-										<th>taille</th>
-										<th>date</th>
-										<th></th>
-									</tr>
-								</thead>
-								<tbody id="backup-catalog">
-								</tbody>
-							</table>
-						</div>
-					</div>
-					<div class="col">
-						<div class="bi-cart-check h5 fw-bold"> Fichiers à récupérer : <span id="backup-share"></span></div>
-						<table class="table table-hover">
-							<thead>
-								<tr>
-									<th>
-										<button type="button" class="btn btn-primary btn-sm bi-box-arrow-left" title="vider le panier" onclick="backuppc.empty_cart()"></button>
-									</th>
-									<th>nom</th>
-									<th>taille</th>
-									<th>date</th>
-								</tr>
-							</thead>
-							<tbody id="backup-cart">
-							</tbody>
-						</table>						
-						<div class="py-4">
-							<button id="backup-create-zip" type="button" class="btn btn-primary btn-sm" disabled="" onclick="backuppc.create_zip()">
-								créer un zip
-							</button>
-<!--							<button id="backup-replace-files" type="button" class="btn btn-secondary btn-sm" disabled="" onclick="backuppc.replace_files()">remettre en place</button>-->
-						</div>
-						<div class="bi-file-zip h5 fw-bold"> Archives téléchargeables : </div>
-						<table class="table table-hover">
-							<thead>
-								<tr>
-									<th></th>
-									<th>nom</th>
-									<th>taille</th>
-									<th>date</th>
-								</tr>
-							</thead>
-							<tbody id="backup-archives">
-							</tbody>
-						</table>						
-					</div>
-				</div>
-			</div>
-		</div>
+<?php
+
+foreach ($tabs as $tab)
+{
+	printf('		<div class="tab-pane fade%s" id="%s" role="tabpanel" aria-labelledby="%s-tab">'.PHP_EOL,($tab[2])?' show active':'',$tab[0],$tab[0]);
+	require __DIR__.'/tabs/'.$tab[0].'.php';
+	echo '		</div>'.PHP_EOL;
+}
+
+?>
 	</div>
+<!--	<div id="just-wait" class="d-flex justify-content-center">
+		<div class="spinner-border text-primary text-center">
+			<span class="visually-hidden">Loading...</span>
+		</div>
+	</div>-->
 	<div id="important-message" class="modal fade" id="staticBackdrop" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
 		<div class="modal-dialog modal-dialog-centered">
 			<div class="modal-content">
