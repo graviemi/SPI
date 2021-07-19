@@ -161,6 +161,7 @@ if (! is_file(conf::get('HTTP_ROOT').'/config.php'))
 $files = [
 	'bootstrap.php',
 	'check.php',
+	'DumpPostUserCmd.php',
 	'lookup.php',
 	'clean.php',
 	'list.php',
