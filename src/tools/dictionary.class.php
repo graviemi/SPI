@@ -28,12 +28,14 @@ class dictionary implements iterator,arrayaccess
 
 	protected function _open()
 	{
-		if (($this->dbh === false) && is_file($this->path))
+		if ($this->dbh === false)
 		{
 			if ($this->write)
 				$this->dbh = dba_open($this->path,'cd',$this->type);
-			else
+			elseif (is_file($this->path))
 				$this->dbh = dba_open($this->path,'rd',$this->type);
+			if ($this->dbh === false)
+				throw new exception('problème à l\'ouverture de "%s"',$this->path);
 		}
 		return $this->dbh !== false;
 	}
