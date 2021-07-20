@@ -44,8 +44,9 @@ class dictionary implements iterator,arrayaccess
 	{
 		if ($this->dbh !== false)
 		{
+			dba_sync($this->dbh);
 			if (rand(1,1000) === 1)
-				dba_optimize($this->dbh);
+				@dba_optimize($this->dbh);
 			dba_close($this->dbh);
 		}
 	}
