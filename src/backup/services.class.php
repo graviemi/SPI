@@ -173,11 +173,6 @@ class services
 		echo json_encode($data);
 	}
 
-	protected static function _service_quota()
-	{
-		echo json_encode(['quota' => backuppc::quota(self::$username), 'authorized' => 200000000000]);
-	}
-
 	protected static function _service_state(string $backup_id)
 	{
 		$backup_id = strtolower($backup_id);
