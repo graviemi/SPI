@@ -72,9 +72,9 @@
 
 $tabs = [
 	['status','État',true],
-	['restore','Restauration',false],
+	['restore','Restauration',false]/*,
 	['source','Source',false],
-	['config','Configuration',false]
+	['config','Configuration',false]*/
 ];
 
 foreach ($tabs as $tab)
