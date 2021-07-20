@@ -97,6 +97,8 @@ class websocketd
 				$status = proc_get_status($process);
 			}
 			proc_close($process);
+//			pas utile fait parti du script BackupPC_dump
+//			quota::set(self::$username);
 			return true;
 		}
 		else
@@ -117,8 +119,9 @@ class websocketd
 			$command = sprintf('%s/BackupPC_backupDelete -h %s -n %s -s %s %s',conf::get('BACKUPPC_BIN_PATH'),$matches[1],$matches[2],urldecode($matches[3]),$matches[4]);
 		else
 			return false;
-		self::_exec($command, function($stream) { echo stream_get_contents($stream); }, function($stream) { echo stream_get_contents($stream); });
+		self::_exec($command, function($stream) {}, function($stream) { echo stream_get_contents($stream); });
 		echo PHP_EOL;
+		quota::set(self::$username);
 	}
 
 	protected static function _service_restore(string $backup_id)

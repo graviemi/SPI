@@ -29,7 +29,6 @@ class services
 				'/backuppc/list_archives' => ['_service_list_archives','application/json',true],
 				'/backuppc/download_archive' => ['_service_download_archive',null,true],
 				'/backuppc/delete_archive' => ['_service_delete_archive','application/json',true],
-				'/backuppc/quota' => ['_service_quota','application/json',true],
 				'/backuppc/state' => ['_service_state','application/json',true],
 				'/backuppc/status' => ['_service_status','application/json',true]
 			],
@@ -159,6 +158,8 @@ class services
 		$data['current_ip'] = (self::$backup_id === $backup_id)?$current:'inconnue';
 		$data['ping'] = self::_check_ping($ip);
 		$data['tcp'] = self::_check_tcp($ip,22);
+		$data['quota'] = quota::get(self::$username);
+		$data['authorized'] = (int)conf::get('MAX_QUOTA');
 		if ($data['ping'] && $data['tcp'])
 		{
 			$report = self::_check_ssh_rsync($ip,$backup_id);
@@ -185,7 +186,10 @@ class services
 			HTTP::text_message(403,'non autorisé');
 			return;
 		}
-		echo json_encode(backuppc::get_backup_status($backup_id));
+		$status = backuppc::get_backup_status($backup_id);
+		$status['quota'] = quota::get(self::$username);
+		$status['authorized'] = (int)conf::get('MAX_QUOTA');
+		echo json_encode($status);
 	}
 
 	protected static function _service_list_archives()

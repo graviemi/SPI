@@ -4,7 +4,7 @@ String.prototype.escapeHTML = function() {
 		.replace('>','&gt;')
 		.replace('"','&quot;')
 		.replace('\'','&#039;');
-}
+};
 
 var BackupPC = (function () {
 
@@ -92,6 +92,12 @@ var BackupPC = (function () {
 		element.innerHTML = html;
 	};
 
+	var _print_text_in = function(id,text)
+	{
+		let element = document.getElementById(id);
+		element.innerText = (typeof text === 'string')?text:'';
+	};
+
 	var _change_button = function(id, enable)
 	{
 		let button = document.getElementById(id);
@@ -127,8 +133,10 @@ var BackupPC = (function () {
 		let elements = path.split('/');
 		return {
 			'backup_id': elements[0],
-			'num': elements[1] ?? null,
-			'share': elements[2] ?? null};	
+			'num': elements[1] ?? '',
+			'share': elements[2] ?? '',
+			'path': elements.slice(3).join('/')
+		};	
 	};
 
 	// mise à jour de la liste des comptes sauvegardés pour l'utilisateur courant
@@ -194,6 +202,7 @@ var BackupPC = (function () {
 				document.getElementById('check').innerHTML = (status.check)?'possible':'impossible';
 				document.getElementById('backup-status').innerHTML = `${_status_text[status.state]} (${(status.reason.length > 0)?_reason_text[status.reason]:''})`;
 				document.getElementById('lastGood').innerHTML = (status.lastGoodBackupTime === null)?'aucune':`${(new Date(status.lastGoodBackupTime * 1000)).toLocaleString()} (${_type_text[status.type]})`;
+				document.getElementById('user-quota').innerHTML = `${Math.round(status.quota * 10000 / status.authorized) / 100}%`;
 				_check_state(status.state);
 			})
 			.go();
@@ -206,6 +215,7 @@ var BackupPC = (function () {
 			.on('200',function (status) {
 				document.getElementById('backup-status').innerHTML = `${_status_text[status.state]} (${(status.reason.length > 0)?_reason_text[status.reason]:''})`;
 				document.getElementById('lastGood').innerHTML = (status.lastGoodBackupTime === null)?'aucune':`${(new Date(status.lastGoodBackupTime * 1000)).toLocaleString()} (${_type_text[status.type]})`;
+				document.getElementById('user-quota').innerHTML = `${Math.round(status.quota * 10000 / status.authorized) / 100}%`;
 				_check_state(status.state);
 			})
 			.go();
@@ -228,9 +238,9 @@ var BackupPC = (function () {
 	var _display_catalog = function()
 	{
 		let base = _get_backup_base(_path);
-		let can_delete = (base.num === null) || (base.share === null);
-		let can_not_add = (base.num === null)
-			|| (base.share === null)
+		let can_delete = (base.num === '') || (base.share === '');
+		let can_not_add = (base.num === '')
+			|| (base.share === '')
 			|| ((Object.keys(_cart).length > 0)
 					&& ((base.num !== _backup_num) || (base.share !== _share)));
 		if (! can_not_add)
@@ -241,6 +251,7 @@ var BackupPC = (function () {
 					break;
 			}
 		}
+		_print_text_in('cwd',(base.num === '')?'':`n°${base.num}${decodeURIComponent(base.share)}/${base.path}`);
 		var backup_catalog = document.getElementById('backup-catalog');
 		backup_catalog.innerHTML = '';
 		var root = _path.substring(0,_path.lastIndexOf('/'));
@@ -343,12 +354,6 @@ var BackupPC = (function () {
 		_in_loop = [_update_state];
 		_loop();
 		_update_list();
-		aja()
-			.url('/backuppc/quota')
-			.on('200', function (data) {
-				document.getElementById('host-quota').innerHTML = `${Math.round(data.quota * 100 / data.authorized)}%`;
-			})
-			.go();
 	}
 
 	// méthodes publiques
@@ -478,6 +483,7 @@ var BackupPC = (function () {
 		ws.onopen = function () {
 			_blink('full_save');
 			_change_button('stop_save',true);
+			_in_loop = [];
 		}
 		ws.onclose = function () {
 			_unblink('full_save');
@@ -486,6 +492,7 @@ var BackupPC = (function () {
 			_update_state();
 			if (_path === _backup_id)
 				_update_catalog(_path);			
+			_in_loop = [_update_state];
 		}
 		ws.onmessage = function (event) {
 		}
@@ -499,11 +506,11 @@ var BackupPC = (function () {
 			return false;
 		let ws = new BackupPCWebSocket(`/websocket/delete:${btoa(path)}`);
 		ws.onopen = function () {
+//			document.getElementById('just-wait').classList.add('waiting');
 		}
 		ws.onclose = function () {
+//			document.getElementById('just-wait').classList.remove('waiting');
 			_update_catalog(_path);
-		}
-		ws.onmessage = function (event) {
 		}
 		ws.connect();
 	};

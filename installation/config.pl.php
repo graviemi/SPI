@@ -113,7 +113,8 @@ $Conf{UmaskMode} = 027;
 # you want BackupPC_nightly to run (eg: when you don't expect a lot
 # of regular backups to run).
 #
-$Conf{WakeupSchedule} = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
+#$Conf{WakeupSchedule} = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
+$Conf{WakeupSchedule} = [8.5, 8.75, 9, 9.25, 9.5, 9.75, 10, 11, 12, 13, 14, 15];
 
 #
 # If a V3 pool exists (ie: an upgrade) set this to 1.  This causes the
@@ -129,7 +130,7 @@ $Conf{PoolV3Enabled} = 0;
 # are no user backup requests then this is the maximum number
 # of simultaneous backups.
 #
-$Conf{MaxBackups} = 4;
+$Conf{MaxBackups} = 8;
 
 #
 # Additional number of simultaneous backups that users can run.
@@ -1834,7 +1835,7 @@ $Conf{MaxOldPerPCLogFiles} = 12;
 # redirection and pipes; put that in a script if you need it.
 #
 $Conf{DumpPreUserCmd}     = undef;
-$Conf{DumpPostUserCmd}    = undef;
+$Conf{DumpPostUserCmd}    = '<?= $this['BACKUPPC_CONF_PATH'] ?>/DumpPostUserCmd.php $user';
 $Conf{DumpPreShareCmd}    = undef;
 $Conf{DumpPostShareCmd}   = undef;
 $Conf{RestorePreUserCmd}  = undef;
@@ -2249,7 +2250,7 @@ $Conf{CgiCSSFile} = 'BackupPC_stnd.css';
 # If set to a negative value, even admins will not be able
 # to use the delete feature.
 #
-$Conf{CgiUserDeleteBackupEnable} = 0;
+$Conf{CgiUserDeleteBackupEnable} = -1;
 
 #
 # Whether the user is allowed to edit their per-PC config.
