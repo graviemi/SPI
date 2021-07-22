@@ -103,18 +103,6 @@ share2path
 	protected static $digests = [];
 	protected static $lock_handle = null;
 
-	protected static function _get_share_names(string $backup_id)
-	{
-		$path = sprintf('%s/%s.pl',self::_get('BACKUPPC_CONF_PATH'),$backup_id);
-		if (! is_readable($path))
-			throw new exception('impossible d\'accéder au fichier \'%s\'',$path);
-		$lines = file($path,FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-/* 		foreach ($lines as $line)
-		{
-			if (preg_match('/\$Conf\{RsyncShareName\}\h*=\h*\[(\'[^\']+\'(?:,\'[^\']+\'))\];/',$line,$matches))
-		}*/
-	}
-
 	protected static function _to_fs_path(string $path)
 	{
 		return implode('/f',explode('/',$path));
@@ -130,60 +118,20 @@ share2path
 		return strncmp($username.'_',$backup_id,strlen($username) + 1) === 0;
 	}
 
-	protected static function _fs_size(string $path) : int
+	public static function last_user_change(string $username) : int
 	{
-		if (is_dir($path))
-		{
-			$size = 0;
-			$list = scandir($path);
-			foreach ($list as $name)
-			{
-				if (($name === '.') || ($name === '..'))
-					continue;
-				$size += self::_fs_size($path.'/'.$name);
-			}
-			return $size;
-		}
-		if (is_file($path))
-			$stat = stat($path);
-		elseif (is_link($path))
-			$stat = lstat($path);
-		if (isset(self::$inodes[$stat['ino']]))
-			return 0;
-		self::$inodes[$stat['ino']] = 0;
-		return $stat['size'];
-	}
-
-	protected static function _read_backups(string $backup_id) : array
-	{
-
-	}
-
-	public static function count_user_backups(string $username) : array
-	{
-		$data = ['count' => 0, 'size' => 0,'real' => 0];
 		if (! is_dir($path = sprintf('%s/pc',conf::get('BACKUPPC_TOP_PATH'))))
-			return $data;
-		self::$inodes = [];
+			throw new exception('"%s" n\'est pas un répertoire.',$path);
 		$list = scandir($path);
+		$max = 0;
 		foreach ($list as $name)
 		{
-			$data['list'][] = $name;
 			if (($name === '.') || ($name === '..'))
 				continue;
-			if (is_dir($path.'/'.$name) && self::user_own($username,$name))
-			{
-				$data['count']++;
-				$lines = file($path.'/'.$name.'/backups',FILE_SKIP_EMPTY_LINES || FILE_IGNORE_NEW_LINES);
-				foreach ($lines as $line)
-				{
-					$values = preg_split('|\s+|',$line,-1,PREG_SPLIT_NO_EMPTY);
-					$data['size'] += $values[self::SIZE_NEW_INDEX];
-				}
-				$data['real'] += self::_fs_size($path.'/'.$name);
-			}
+			if (is_dir($path.'/'.$name) && self::user_own($username,$name) && is_file($path.'/'.$name.'/backups'))
+				$max = max($max,filemtime($path.'/'.$name.'/backups'));
 		}
-		return $data;
+		return $max;
 	}
 
 	public static function read_backups(string $backup_id) : array
@@ -269,27 +217,6 @@ share2path
 		return [];
 	}
 
-	// renvoi l'utilisateur correspondant à une sauvegarde
-	public static function get_backup_user(string $backup_id)
-	{
-		if (($fh = fopen(conf::hosts(),'r')) !== false)
-		{
-			flock($fh,LOCK_SH);
-			while (! feof($fh))
-			{
-				$line = fgets($fh);
-				if (preg_match('|^\h*([^\s#]+)\h+[01]\h+([^\s]+)|',$line,$matches) && ($matches[1] === $backup_id))
-				{
-					fclose($fh);
-					return $matches[2];
-				}
-			}
-			flock($fh,LOCK_UN);
-			fclose($fh);
-		}
-		return null;
-	}
-
 	// renvoi le status d'une sauvegarde
 	public static function get_backup_status(string $backup_id)
 	{
@@ -363,7 +290,7 @@ share2path
         $locked = 1;*/
 	}
 
-	public static function read_hosts()
+	public static function list_hosts()
 	{
 		$path = sprintf('%s/hosts',conf::get('BACKUPPC_CONF_PATH'));
 		self::lock_hosts();
@@ -376,7 +303,22 @@ share2path
 				$list[] = $matches[1];
 		}
 		return $list;
-	} 
+	}
+
+	public static function list_users() : array
+	{
+		$path = sprintf('%s/hosts',conf::get('BACKUPPC_CONF_PATH'));
+		self::lock_hosts();
+		$lines = file($path);
+		self::unlock_hosts();
+		$list = [];
+		foreach ($lines as $line)
+		{
+			if (preg_match('|^\h*([^#\h][^\h]*)\h+([01])\h+([^\h]+)(?:\h+([^\h#]+))?\h*(?:#.*)?$|',$line,$matches))
+				$list[] = $matches[3];
+		}
+		return $list;
+	}
 
 	// met à jour le fichier hosts de backuppc
 	public static function update(string $login, string $host)

@@ -142,8 +142,7 @@ if (template_update(__DIR__.'/installation/websocketd.service.php','/etc/systemd
 }
 
 if (template_update(__DIR__.'/installation/config.pl.php',conf::get('BACKUPPC_CONF_PATH').'/config.pl'))
-{
-}
+{}
 
 if (template_update(__DIR__.'/installation/backuppc.service.php','/etc/systemd/system/backuppc.service'))
 {
@@ -151,6 +150,9 @@ if (template_update(__DIR__.'/installation/backuppc.service.php','/etc/systemd/s
 	exec('systemctl restart backuppc');
 	exec('systemctl status backuppc.service');
 }
+
+if (template_update(__DIR__.'/installation/cron.php','/etc/cron.d/backuppc'))
+{}
 
 if (! is_file(conf::get('HTTP_ROOT').'/config.php'))
 {
@@ -163,6 +165,7 @@ $files = [
 	'check.php',
 	'DumpPostUserCmd.php',
 	'lookup.php',
+	'update_quotas.php',
 	'clean.php',
 	'list.php',
 	'delete.php',

@@ -11,7 +11,7 @@ use backup\dynhosts,
 
 conf::load(require __DIR__.'/config.php');
 
-$hosts_list = backuppc::read_hosts();
+$hosts_list = backuppc::list_hosts();
 
 $used = [];
 foreach ($hosts_list as $backup_id)
