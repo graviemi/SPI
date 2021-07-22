@@ -15,5 +15,8 @@ return [
 	'DYNIP_VALIDITY' => 5, // durée de validité des adresses IP dynamiques collectées en secondes
 	'CA_KEY_PW' => '**CHANGER**', // Mot de passe de la clé CA backuppc
 	'URI_MAX_LEN' => '255', // Longueur maximum URI accépté par le service HTTP
-	'MAX_QUOTA' => 100000000000
+	'MAX_QUOTA' => 100000000000,
+	'WAKEUP_SCHEDULE' => ['0', '8', '8.25', '8.5', '8.75', '9', '9.25', '9.5', '9.75', '10', '10.25', '10.5', '10.75',
+		'11', '11.25', '11.5', '11.75', '12', '12.25', '12.5', '12.75', '13', '13.25', '13.5', '13.75', '14', '14.25',
+		'14.5', '14.75', '15']
 ];

@@ -114,7 +114,7 @@ $Conf{UmaskMode} = 027;
 # of regular backups to run).
 #
 #$Conf{WakeupSchedule} = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
-$Conf{WakeupSchedule} = [8.5, 8.75, 9, 9.25, 9.5, 9.75, 10, 11, 12, 13, 14, 15];
+$Conf{WakeupSchedule} = [<?= implode(', ', $this['WAKEUP_SCHEDULE']) ?>];
 
 #
 # If a V3 pool exists (ie: an upgrade) set this to 1.  This causes the
