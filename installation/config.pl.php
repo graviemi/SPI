@@ -1834,7 +1834,7 @@ $Conf{MaxOldPerPCLogFiles} = 12;
 # needs to be a full path and you can't include shell syntax like
 # redirection and pipes; put that in a script if you need it.
 #
-$Conf{DumpPreUserCmd}     = undef;
+$Conf{DumpPreUserCmd}     = '<?= $this['BACKUPPC_CONF_PATH'] ?>/check.php $user';
 $Conf{DumpPostUserCmd}    = '<?= $this['BACKUPPC_CONF_PATH'] ?>/DumpPostUserCmd.php $user';
 $Conf{DumpPreShareCmd}    = undef;
 $Conf{DumpPostShareCmd}   = undef;
@@ -1864,7 +1864,7 @@ $Conf{ArchivePostUserCmd} = undef;
 # that snapshots or dumps a database which fails because
 # of some database error.
 #
-$Conf{UserCmdCheckStatus} = 0;
+$Conf{UserCmdCheckStatus} = 1;
 
 #
 # Override the client's hostname.  This allows multiple clients

@@ -62,50 +62,14 @@ class websocketd
 		if (! backuppc::user_own(self::$username,$backup_id))
 			return;
 		dynhosts::update(self::$backup_id,$_SERVER['HTTP_X_FORWARDED_FOR'],self::$username);
-		$descriptors = [['pipe','r'],['pipe','w'],['pipe','w']];
 		$command = sprintf('%s/BackupPC_dump -i %s',conf::get('BACKUPPC_BIN_PATH'),$backup_id);
-		if (is_resource($process = proc_open($command,$descriptors,$pipes)))
-		{
-			$status = proc_get_status($process);
-			while (($status !== false) && $status['running'])
+		return self::_exec($command, function($stream) {
+			while (strlen($line = stream_get_line($stream,0,PHP_EOL)) > 0)
 			{
-				$read = [$pipes[1],$pipes[2]];
-				$write = [];
-				$except = [];
-				$changed = stream_select($read,$write,$except,30);
-				if ($changed === false)
-					echo 'error : erreur stream select'.PHP_EOL;
-				elseif ($changed > 0)
-				{
-					foreach ($read as $stream)
-					{
-						echo "ligne : ".trim(stream_get_line($stream,0,PHP_EOL)).PHP_EOL;
-/*						if ($stream === $pipes[1])
-						elseif ($stream === $pipes[2])
-						{
-							$line = trim(fgets($pipes[2]));
-							if (strncmp($line,'cwd=',4) === 0)
-								$this->_json_output('prompt',substr($line,4).' # ');
-							else
-								$this->_json_output('error',$line);
-						}
-						else
-							break 2;*/
-//						$this->_json_output('error','fin foreach');
-					}
-				}
-				$status = proc_get_status($process);
+				if (strncmp($line,'dump failed: DumpPreUserCmd returned error',42) === 0)
+					echo 'Votre quota est épuisé.'.PHP_EOL;
 			}
-			proc_close($process);
-//			pas utile fait parti du script BackupPC_dump
-//			quota::set(self::$username);
-			return true;
-		}
-		else
-		{
-			echo 'proc_open failed'.PHP_EOL;
-			return false;
-		}
+		}, function($stream) { echo stream_get_contents($stream).PHP_EOL; });
 	}
 
 	protected static function _service_delete(string $path)

@@ -476,6 +476,7 @@ var BackupPC = (function () {
 
 	construct.prototype.start_backup = function()
 	{
+		var error = '';
 		_update_state();
 		if (! _idle)
 			return false;
@@ -489,12 +490,20 @@ var BackupPC = (function () {
 			_unblink('full_save');
 			_change_button('full_save',true);
 			_change_button('stop_save',false);
-			_update_state();
-			if (_path === _backup_id)
-				_update_catalog(_path);			
+			if (error.length > 0)
+				window.alert(error);
+			else
+			{
+				_update_state();
+				if (_path === _backup_id)
+					_update_catalog(_path);			
+			}
 			_in_loop = [_update_state];
 		}
 		ws.onmessage = function (event) {
+			if (event.data.length > 0)
+				error = event.data;
+			console.log(event.data);
 		}
 		ws.connect();
 	};
