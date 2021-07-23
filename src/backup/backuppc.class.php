@@ -294,7 +294,7 @@ share2path
 	{
 		$path = sprintf('%s/hosts',conf::get('BACKUPPC_CONF_PATH'));
 		self::lock_hosts();
-		$lines = file($path);
+		$lines = file($path,FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
 		self::unlock_hosts();
 		$list = [];
 		foreach ($lines as $line)
@@ -309,12 +309,12 @@ share2path
 	{
 		$path = sprintf('%s/hosts',conf::get('BACKUPPC_CONF_PATH'));
 		self::lock_hosts();
-		$lines = file($path);
+		$lines = file($path,FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
 		self::unlock_hosts();
 		$list = [];
 		foreach ($lines as $line)
 		{
-			if (preg_match('|^\h*([^#\h][^\h]*)\h+([01])\h+([^\h]+)(?:\h+([^\h#]+))?\h*(?:#.*)?$|',$line,$matches))
+			if (preg_match('|^\h*([^#\s][^\s]*)\h+([01])\h+([^\s]+)(?:\h+([^\s#]+))?\h*(?:#.*)?$|',$line,$matches))
 				$list[] = $matches[3];
 		}
 		return $list;
