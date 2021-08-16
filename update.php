@@ -137,7 +137,8 @@ if (! is_file('/usr/sbin/websocketd'))
 if (template_update(__DIR__.'/installation/websocketd.service.php','/etc/systemd/system/websocketd.service'))
 {
 	exec('systemctl daemon-reload');
-	exec('systemctl websocketd restart');
+	exec('systemctl enable websocketd.service');
+	exec('systemctl restart websocketd.service');
 	exec('systemctl status websocketd.service');
 }
 
