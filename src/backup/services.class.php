@@ -416,10 +416,10 @@ class services
 			echo 'true';
 			return;
 		}
-		if (($ldap = ldap_connect('ldap://ldap.osug.fr:389')) === false)
+		if (($ldap = ldap_connect(conf::get('LDAP_URI'))) === false)
 			throw new exception('connexion serveur ldap impossible');
-		if (($result = ldap_search($ldap,'ou=people,ou=osug-tous,dc=osug,dc=fr',
-			sprintf('(&(uid=%s)(objectClass=posixAccount))',strtolower($identity['login'])),['dn'])) === false)
+		if (($result = ldap_search($ldap,conf::get('LDAP_BASE'),
+			sprintf(conf::get('LDAP_REQUEST'),strtolower($identity['login'])),['dn'])) === false)
 		{
 			server::forbidden();
 			echo 'true';

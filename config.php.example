@@ -1,6 +1,9 @@
 <?php
 
 return [
+	'LDAP_URI' => 'ldap://ldap.osug.fr:389', // URI d'accès au serveur LDAP
+	'LDAP_BASE' => 'ou=people,ou=osug-tous,dc=osug,dc=fr', // base de recherche LDAP
+	'LDAP_REQUEST' => '(&(uid=%s)(objectClass=posixAccount))', // requête de recherche LDAP. %s est remplacé par l'identifiant utilisateur.
 	'BACKUPPC_CONF_PATH' => '/etc/BackupPC', // Chemin configuration backuppc
 	'BACKUPPC_CGI_PATH' => '/usr/share/backuppc/cgi-bin/BackupPC_Admin', // Chemin du script cgi perl de backuppc 
 	'BACKUPPC_BIN_PATH' => '/usr/local/BackupPC/bin', // chemin des exécutables backuppc
