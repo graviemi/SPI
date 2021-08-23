@@ -19,6 +19,8 @@ class dictionary implements iterator,arrayaccess
 		$this->dbh = false;
 		$this->type = 'db4';
 		$this->write = $write;
+		if (! is_file($this->path))
+			dba_close(dba_open($path,'nd',$type));
 	}
 
 	public function __destruct()
@@ -32,7 +34,7 @@ class dictionary implements iterator,arrayaccess
 		{
 			if ($this->write)
 				$this->dbh = dba_open($this->path,'cd',$this->type);
-			elseif (is_file($this->path))
+			elseif (is_readable($this->path))
 				$this->dbh = dba_open($this->path,'rd',$this->type);
 			if ($this->dbh === false)
 				throw new exception('problème à l\'ouverture de "%s"',$this->path);
