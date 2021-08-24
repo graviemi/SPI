@@ -374,7 +374,7 @@ class services
 	protected static function _service_win10_host()
 	{
 		$script = new template(__DIR__.'/templates/scripts/win10-host.ps1.php',conf::data());
-		header('Content-Type: text/plain');
+		echo $script;
 	}
 
 	protected static function _service_win10_user()
