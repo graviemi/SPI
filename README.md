@@ -102,21 +102,32 @@ Lors de cette résolution :
 Le système se compose de BackupPC 4.4.0 développé en Perl, d'un site web et de quelques outils en PHP.
 
 Il y a deux types de requêtes traîtées par le serveurs apache :
-- Les requêtes HTTP classiques sont toutes redirigées vers le script "/services.php" qui les prend en charge.
+- Les requêtes HTTP classiques sont toutes redirigées vers le script "/services.php".
 - Les requêtes WebSocket sont redirigées vers le serveur websocketd qui à son tour appelle le script "/websocket.php"
 
 Dans les deux cas le même cookie de session obtenu à l'issue de l'authentification est utilisé.
 
-Le front-end est un page HTML unique qui n'est modifier que via Javascript avec des données provenant de requêtes AJAX
-ou websocket. Le template de la page est "/src/backup/templates/simple.php". Il y a deux autres pages : celle
-d'authentification "/src/backup/templates/login.php" et le rapport d'installation "/src/backup/templates/install.php"
+Le front-end est un page HTML unique. Javascript, les requêtes AJAX
+et websocket approvisionnent le contenu de la page. Le template de la page principale est "/src/backup/templates/simple.php".
+Il y a deux autres pages : celle d'authentification "/src/backup/templates/login.php" et le rapport d'installation
+"/src/backup/templates/install.php".
 
 Les fichiers statiques (scripts JS, styles, images, polices) sont dans /http
 
-Le backend est constitué de classes PHP contenues dans /src.
+Le backend est constitué de classes PHP contenues dans /src chargées automatiquement via l'autoloader de la classe "\_bootstrap" dans "/bootstrap.php"
 
-Les classes principales sont les suivante :
+Les classes principales sont les suivantes :
 
-- /src/backup/services.class.php : classe de traitement des requêtes HTTP. Chaque service correspond à un URL,
-des données peuvent être passées dans l'URL aprés un ":".
-- /src/backup/backuppc.class.php
+- /src/backup/services.class.php : prise en charge des requêtes HTTP. Chaque URL d'un service correspond à une méthode
+de la classe. Des données peuvent être passées dans l'URL aprés un ":".
+- /src/backup/websocketd.class.php : prise en charge des connexions websocket. Chaque URL d'un service correspond à une
+méthode de la classe.
+- /src/backup/backuppc.class.php : interaction avec backuppc. Lecture / écriture des fichiers backuppc.
+- /src/backup/conf.class.php : encapsulation des paramètres de configuration.
+- /src/backup/directory.class.php : lecture des fichiers de répertoire BackupPC
+- /src/backup/dynhosts.class.php : gestion de la base db4 pour la résolution des noms.
+- /src/backup/exception.class.php : classe des exceptions programme.
+- /src/backup/perl_parser.class.php : parseur partiel pour les retours au format perl.
+- /src/backup/quota.class.php : gestion de la base db4 contenant les quotas utilisateur.
+- /src/backup/tokenizer.class.php : classe d'analyse lexicale simple.
+- /src/tools contient des classes utilitaires.
