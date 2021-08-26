@@ -6,6 +6,7 @@ Scripts pour la configuration des postes linux, windows et serveur "backuppc" / 
 
 - Installation : git clone https://gricad-gitlab.univ-grenoble-alpes.fr/OSUG/INFRA/sauvegarde-poste-individuels
 - Mise à jour : git pull
+- Copier et modifier le fichier "config.php.example". Surtout les chaines "**CHANGER**"
 - Dans le répertoire "sauvegarde-poste-individuels" : sudo ./update.php
 
 ## Installation compte utilisateur
@@ -50,13 +51,17 @@ L'ajout d'un compte de sauvegarde utilisateur est effectué via un ensemble de s
 depuis le site web du serveur. Une connexion AGALAN préalable sur le site est nécessaire. Les scripts ne sont utilisables que
 pendant un temps limité après leur téléchargement (utilisation d'un identifiant de session temporaire). 
 
+Les services HTTP d'inscription sont :
+
 - service de récupération de la clé SSH publique de l'utilisateur backuppc du serveur.
 - service d'inscription du compte utilisateur (données : système, identifiant utilisateur local, nom de machine)
 - service de signature de certificat dont le CN est l'identifiant unique de sauvegarde (ID AGALAN + '\_' + nom machine)
 
 ### Solutions pour la connexion aux machines lorsque l'adresse IP n'est pas connue à l'avance (VPN).
 
-Il est possible d'indiquer une commande à backuppc pour la résolution "netbios" des noms de machines lorsque la résolution DNS a échouée. Cette commande peut être un script qui renvoie l'adresse IP de la machine contenu dans une table mise à jour dynamiquement par le service web.
+Il est possible d'indiquer une commande à backuppc pour la résolution "netbios" des noms de machines lorsque la résolution
+DNS a échouée. Cette commande peut être un script qui renvoie l'adresse IP de la machine contenu dans une table mise à jour
+dynamiquement par le service web.
 
 #### identifiant de sauvegarde unique
 
@@ -91,3 +96,27 @@ Lors de cette résolution :
 
 - Cas improbable ou la sauvegarde automatique se déclenche presque simultanément à un accès au service par l'utilisateur.
 - Ajout automatique du certificat à Firefox (aucune solution trouvée actuellement pour l'ajout via un script.).
+
+## Documentation développeur
+
+Le système se compose de BackupPC 4.4.0 développé en Perl, d'un site web et de quelques outils en PHP.
+
+Il y a deux types de requêtes traîtées par le serveurs apache :
+- Les requêtes HTTP classiques sont toutes redirigées vers le script "/services.php" qui les prend en charge.
+- Les requêtes WebSocket sont redirigées vers le serveur websocketd qui à son tour appelle le script "/websocket.php"
+
+Dans les deux cas le même cookie de session obtenu à l'issue de l'authentification est utilisé.
+
+Le front-end est un page HTML unique qui n'est modifier que via Javascript avec des données provenant de requêtes AJAX
+ou websocket. Le template de la page est "/src/backup/templates/simple.php". Il y a deux autres pages : celle
+d'authentification "/src/backup/templates/login.php" et le rapport d'installation "/src/backup/templates/install.php"
+
+Les fichiers statiques (scripts JS, styles, images, polices) sont dans /http
+
+Le backend est constitué de classes PHP contenues dans /src.
+
+Les classes principales sont les suivante :
+
+- /src/backup/services.class.php : classe de traitement des requêtes HTTP. Chaque service correspond à un URL,
+des données peuvent être passées dans l'URL aprés un ":".
+- /src/backup/backuppc.class.php
