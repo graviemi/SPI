@@ -68,18 +68,18 @@ if (! is_file($http_crt_path))
 	@mkdir('/etc/apache2/ssl',0755,true);
 	printf('Certificat SSL du site \'%s\' introuvable'.PHP_EOL,conf::get('SERVER_NAME'));
 	if (is_file($http_key_path))
-	{
 		printf('veuillez ajouter un fichier \'%s\' contenant le certificat correspondant à la clé \'%s\' au format PEM.'.PHP_EOL,$http_crt_path,$http_key_path);
-		exit(0);
+	else
+	{
+		printf('Création de la clé \'%s\'.'.PHP_EOL,$http_key_path);
+		execute('openssl genrsa -out %s 2048',$http_key_path);
+		printf('Création d\'une requête de signature...'.PHP_EOL);
+		$subject = '/C=FR/ST=Auvergne-Rhône-Alpes/L=Saint-Martin-d\'Hères/O=Université Grenoble Alpes/OU=OSUG/CN='.conf::get('SERVER_NAME');
+		execute('openssl req -new -key %s -subj "%s" -sha256 -out /etc/apache2/ssl/csr.pem',$http_key_path,$subject);
+		echo PHP_EOL.'============================================================='.PHP_EOL;
+		readfile('/etc/apache2/ssl/csr.pem');
+		echo PHP_EOL.'============================================================='.PHP_EOL;
 	}
-	printf('Création de la clé \'%s\'.'.PHP_EOL,$http_key_path);
-	execute('openssl genrsa -out %s 2048',$http_key_path);
-	printf('Création d\'une requête de signature...'.PHP_EOL);
-	$subject = '/C=FR/ST=Auvergne-Rhône-Alpes/L=Saint-Martin-d\'Hères/O=Université Grenoble Alpes/OU=OSUG/CN='.conf::get('SERVER_NAME');
-	execute('openssl req -new -key %s -subj "%s" -sha256 -out /etc/apache2/ssl/csr.pem',$http_key_path,$subject);
-	echo PHP_EOL.'============================================================='.PHP_EOL;
-	readfile('/etc/apache2/ssl/csr.pem');
-	echo PHP_EOL.'============================================================='.PHP_EOL;
 }
 change($http_key_path,0640,'root','www-data');
 change($http_crt_path,0644,'root','root');
