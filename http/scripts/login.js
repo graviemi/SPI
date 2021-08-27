@@ -2,7 +2,6 @@
 function authenticate() {
 	let login = document.getElementById('login');
 	let password = document.getElementById('password');
-	console.log(login);
 	aja()
 		.method('put')
 		.url('/login')
@@ -19,4 +18,5 @@ function authenticate() {
 			password.value = '';
 		})
 		.go();
+	return false;
 };

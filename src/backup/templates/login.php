@@ -26,7 +26,7 @@
 				<input id="password" name="password" type="password" class="form-control" />
 			</div>
 			<div class="line text-center">
-				<button type="button" class="btn btn-primary" onclick="authenticate()">connexion</button>
+				<button type="submit" class="btn btn-primary" onclick="return authenticate()">connexion</button>
 			</div>
 		</form>
 		<script src="/public/scripts/aja.min.js"></script>
