@@ -146,8 +146,7 @@ class services
 		$backup_id = strtolower($backup_id);
 		if (! backuppc::user_own(self::$username,$backup_id))
 		{
-			HTTP::text_message(403,'non autorisé');
-			echo json_encode(['error' => 'non autorisé']);
+			server::json(403,'forbidden');
 			return;
 		}
 		$data = backuppc::get_backup_status($backup_id);
@@ -178,7 +177,7 @@ class services
 		$backup_id = strtolower($backup_id);
 		if (! backuppc::user_own(self::$username,$backup_id))
 		{
-			HTTP::text_message(403,'non autorisé');
+			server::json(403,'forbidden');
 			return;
 		}
 		$status = backuppc::get_backup_status($backup_id);
@@ -223,15 +222,15 @@ class services
 	protected static function _service_download_archive(string $name)
 	{
 		if (($path = self::_verify_name($name)) === false)
-			HTTP::json_message(404,'not found.');
+			server::json(404,'not found.');
 		else
-			HTTP::send($path,'no-cache',null);
+			server::send($path,'no-cache',null);
 	}
 
 	protected static function _service_delete_archive(string $name)
 	{
 		if (($path = self::_verify_name($name)) === false)
-			HTTP::json_message(404,'not found.');
+			server::json(404,'not found.');
 		else
 			unlink($path);
 	}
@@ -412,8 +411,7 @@ class services
 	{
 		if (($identity = json_decode(file_get_contents('php://input'),true)) === null)
 		{
-			server::forbidden();
-			echo 'true';
+			server::json(403,'forbidden');
 			return;
 		}
 		if (($ldap = ldap_connect(conf::get('LDAP_URI'))) === false)
@@ -421,13 +419,12 @@ class services
 		if (($result = ldap_search($ldap,conf::get('LDAP_BASE'),
 			sprintf(conf::get('LDAP_REQUEST'),strtolower($identity['login'])),['dn'])) === false)
 		{
-			server::forbidden();
-			echo 'true';
+			server::json(403,'forbidden');
 			return;
 		}
 		if (($data = ldap_get_entries($ldap,$result)) === false)
 		{
-			server::forbidden();
+			server::json(403,'forbidden');
 			return;
 		}
 		ldap_set_option($ldap,LDAP_OPT_PROTOCOL_VERSION,3);
@@ -435,9 +432,10 @@ class services
 		{
 			self::$session->start();
 			self::$session['username'] = strtolower($identity['login']);
+			server::json(200,'success');
 		}
 		else
-			server::forbidden();
+			server::json(403,'forbidden');
 	}
 
 	protected static function _service_logout()
@@ -451,7 +449,7 @@ class services
 		// error_log(sprintf('%s %s %s',$protocol,$method,$uri).PHP_EOL,3,'/etc/BackupPC/debug.log');
 		if (strlen($uri) >= conf::get('URI_MAX_LEN'))
 		{
-			HTTP::html_message(400,'Requête illégale.');
+			server::message(400,'text/plain; charset=utf-8','Requête illégale.');
 			return;
 		}
 		$path = (parse_url($uri))['path'];
@@ -470,7 +468,7 @@ class services
 			self::$memcached->addServer('127.0.0.1',11211);
 			self::$session = new session(
 				new memcached(self::$memcached,7200,'BackupPC_session'),
-				new cookie('BackupPC_session',7200,'backup.osug.fr'));
+				new cookie('BackupPC_session',7200,conf::get('SERVER_NAME')));
 			if ($service[2])
 			{
 				self::$session->start();
