@@ -1,9 +1,5 @@
-$server_name = "<?= $this['SERVER_NAME'] ?>"
-$ps_path = "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"
-
 $code = {
 	# Installation OpenSSH
-	param($addr)
 	$capability = Get-WindowsCapability -Online -Name "OpenSSH.Server*"
 	if ($capability.State -ne "installed") {
 		Add-WindowsCapability -Online -Name $capability.Name
@@ -14,7 +10,7 @@ Subsystem sftp sftp-server.exe"
 		Set-Service -Name sshd -StartupType Automatic
 		Get-NetFirewallRule -Name *ssh*
 		New-NetFirewallRule -Name sshd -DisplayName "OpenSSH Server (sshd)" -Enabled True -Direction Inbound -Protocol TCP -Action Allow -LocalPort 22
-		New-ItemProperty -Path "HKLM:\SOFTWARE\OpenSSH" -Name DefaultShell -Value $ps_path -PropertyType String -Force
+		New-ItemProperty -Path "HKLM:\SOFTWARE\OpenSSH" -Name DefaultShell -Value "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -PropertyType String -Force
 	}
 	else {
 		echo "Server OpenSSH déjà installé."
@@ -27,9 +23,9 @@ Subsystem sftp sftp-server.exe"
 
 	New-Item -ItemType "directory" -Path "c:\cygwin"
 	if ([System.Environment]::Is64BitOperatingSystem) {
-		Invoke-WebRequest -OutFile "c:\cygwin\cygwin-setup.exe" -Uri "https://$addr/public/cygwin/setup-x86_64.exe"
+		Invoke-WebRequest -OutFile "c:\cygwin\cygwin-setup.exe" -Uri "https://<?= $this['SERVER_NAME'] ?>/public/cygwin/setup-x86_64.exe"
 	} else {
-		Invoke-WebRequest -OutFile "c:\cygwin\cygwin-setup.exe" -Uri "https://$addr/public/cygwin/setup-x86.exe"
+		Invoke-WebRequest -OutFile "c:\cygwin\cygwin-setup.exe" -Uri "https://<?= $this['SERVER_NAME'] ?>/public/cygwin/setup-x86.exe"
 	}
 
 	& c:\cygwin\cygwin-setup.exe -nOqYu -s "https://ftp.snt.utwente.nl/pub/software/cygwin/" -R "C:\cygwin" -P rsync -P openssl
@@ -51,4 +47,4 @@ Subsystem sftp sftp-server.exe"
 	netsh advfirewall firewall add rule name="ICMP" protocol=icmpv4:8,any dir=in action=allow
 }
 
-Start-Process "powershell.exe" -Verb Runas -Wait -ArgumentList "-Command & { $($code -replace '"', '\"') } -addr $server_name"
+Start-Process "powershell.exe" -Verb Runas -Wait -ArgumentList "-Command & { $($code -replace '"', '\"') }"
