@@ -66,9 +66,27 @@ class server
 		self::status(404);
 	}
 
+	public static function message(int $status, string $content_type, string $message, string ...$args)
+	{
+		self::status($status);
+		if (count($args) > 0)
+			$message = vsprintf($message,$args);
+		header('Content-Type: '.$content_type);
+		echo $message;
+	} 
+
+	public static function json(int $status, string $message, string ...$args)
+	{
+		if (count($args) > 0)
+			$message = vsprintf($message,$args);
+		self::message($status,'Content-Type: application/json; charset=utf-8',json_encode(['message' => $message]));
+	} 
+
 	public static function send($path,$cache = true)
 	{
-		if (is_file($path))
+		if (! is_readable($path))
+			self::status(403);
+		elseif (is_file($path))
 		{
 			if (self::modified_since(filemtime($path)))
 			{
