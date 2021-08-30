@@ -31,16 +31,14 @@ Subsystem sftp sftp-server.exe"
 	& c:\cygwin\cygwin-setup.exe -nOqYu -s "https://ftp.snt.utwente.nl/pub/software/cygwin/" -R "C:\cygwin" -P rsync -P openssl
 
 	# Ajout de la variable d'environnement définissant le répertoire de base cygwin
-	[System.Environment]::SetEnvironmentVariable("CYGWIN_HOME","C:\cygwin","Machine")
-	$env:CYGWIN_HOME = "C:\cygwin"
+	[System.Environment]::SetEnvironmentVariable("CYGWIN_HOME","C:\cygwin", [System.EnvironmentVariableTarget]::User)
 
 	# Mise à jour du chemin de recherche des exécutables PATH
 	if ($env:path.split(";") | where { $_ -eq "C:\cygwin\bin" }) {
 		echo "Chemin d'exécution cygwin déjà présent."
 	}
 	else {
-		[System.Environment]::SetEnvironmentVariable("PATH", $Env:Path + ";C:\cygwin\bin", "Machine")
-		$env:Path += ";C:\cygwin\bin"
+		[System.Environment]::SetEnvironmentVariable("PATH", $Env:Path + ";C:\cygwin\bin", [System.EnvironmentVariableTarget]::User)
 	}
 
 	# Autorisation de la response au ping pour backuppc
