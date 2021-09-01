@@ -12,6 +12,7 @@ use backup\backuppc,
 conf::load(require __DIR__.'/config.php');
 
 $commands = [
+	'list' => [2,'Liste des compte de sauvegarde','list'],
 	'remove' => [3,'Suppression de compte de sauvergarde','remove <identifiant de sauvegarde>']
 ];
 
@@ -37,15 +38,24 @@ function usage_command(string $name)
 function command_remove()
 {
 	global $argv;
-	if (backuppc::hosts_remove($argv[2]))
-	{
-		dynhosts::remove($argv[2]);
-		$root = conf::get('BACKUPPC_CONF_PATH').'/pc';
-		if (is_file($root.'/'.$argv[2].'.pl'))
-			unlink($root.'/'.$argv[2].'.pl');
-		if (is_file($root.'/'.$argv[2].'.pl.old'))
-			unlink($root.'/'.$argv[2].'.pl.old');
-	}
+	backuppc::hosts_remove($argv[2]);
+	dynhosts::remove($argv[2]);
+	$root = conf::get('BACKUPPC_CONF_PATH').'/pc';
+	if (is_file($root.'/'.$argv[2].'.pl'))
+		unlink($root.'/'.$argv[2].'.pl');
+	if (is_file($root.'/'.$argv[2].'.pl.old'))
+		unlink($root.'/'.$argv[2].'.pl.old');
+}
+
+function command_list()
+{
+	global $argv;
+	$hosts = backuppc::hosts_list();
+	$ips = dynhosts::hosts_list();
+	printf('% 40s % 15s % 15s % 30s'.PHP_EOL,'Identifiant','IP statique','IP dynamique','Utilisateur');
+	echo '-------------------------------------------------------------------------------------------------------'.PHP_EOL;
+	foreach ($hosts as $data)
+		printf('% 40s % 15s % 15s % 30s'.PHP_EOL,$data[1],$ips[$data[1]][0],$ips[$data[1]][1],$data[3]);
 }
 
 if ($argc === 1)

@@ -11,11 +11,11 @@ use backup\dynhosts,
 
 conf::load(require __DIR__.'/config.php');
 
-$hosts_list = backuppc::list_hosts();
+$hosts_list = backuppc::hosts_list();
 
 $used = [];
-foreach ($hosts_list as $backup_id)
-	$used[$backup_id] = 0;
+foreach ($hosts_list as $data)
+	$used[$data[1]] = 0;
 
 print_r($used);
 

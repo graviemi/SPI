@@ -104,7 +104,13 @@ class services
 
 	protected static function _report(string $ip)
 	{
-		$accounts = backuppc::list_user_backups(self::$username);
+		$accounts = [];
+		$hosts_list = backuppc::hosts_list();
+		foreach ($hosts_list as $data)
+		{
+			if (backuppc::user_own(self::$username,$data[1]))
+				$accounts[] = $data[1];
+		}
 		$report = [
 			'accounts' => $accounts,
 			'count' => count($accounts),
@@ -340,7 +346,7 @@ class services
 		dynhosts::record($backup_id,self::_get_ip(),$data['username']);
 
 		// Mise à jour du fichier des machines de backuppc "hosts"
-		backuppc::update(self::$session['username'],$data['hostname']);
+		backuppc::hosts_update(self::$session['username'],$data['hostname']);
 	}
 
 	protected static function _service_backuppc()

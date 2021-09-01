@@ -26,6 +26,10 @@ class dynhosts
 		return $ips[$ip];
 	}
 
+	public static function hosts_list()
+	{
+		return self::_hosts_db();
+	}
 	// retourne l'ip correspondante à l'identifiant backuppc en tenant compte de la dernière IP connue de la machine
 	// et de la date à laquelle elle a été enregistrée pour la dernière fois.
 	public static function ip(string $name)

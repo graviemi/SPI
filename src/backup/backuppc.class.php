@@ -299,32 +299,12 @@ share2path
 		return array_replace($default,$data);
 	}
 
-	// renvoie la liste des sauvegardes appartenant à l'utilisateur $login
-	public static function list_user_backups(string $login) : array
-	{
-		$list = [];
-		if (($fh = fopen(conf::hosts(),'r')) === false)
-			throw new exception(sprintf('impossible d\'ouvrir le fichier hosts de backuppc : \'%s\'',conf::hosts()));
-		// block until shared lock can be acquired
-		flock($fh,LOCK_SH);
-		while (($line = fgets($fh)) !== false)
-		{
-			$line = trim($line);
-			if (preg_match('|^\h*([^#\h][^\h]*)\h+[01]|',$line,$matches) && self::user_own($login,$matches[1]))
-				$list[] = $matches[1];
-		}
-		flock($fh,LOCK_UN);
-		fclose($fh);
-
-		return $list;
-	}
-
-	protected static function hosts_lock(bool $exclusive = false) : bool
+	protected static function hosts_lock(bool $exclusive = false)
 	{
 		$path = sprintf('%s/LOCK',conf::get('BACKUPPC_CONF_PATH'));
-		if ((self::$lock_handle = fopen($path,'r+')) !== false)
-			flock(self::$lock_handle,($exclusive)?LOCK_EX:LOCK_SH);
-		return self::$lock_handle !== false;
+		if (((self::$lock_handle = fopen($path,'r+')) === false)
+			|| (flock(self::$lock_handle,($exclusive)?LOCK_EX:LOCK_SH) === false))
+			throw new exception('impossible de vérouiller le fichier %s',$path);
 	}
 
 	protected static function hosts_unlock()
@@ -334,87 +314,60 @@ share2path
 		self::$lock_handle = null;
 	}
 
-	public static function list_hosts()
+	public static function hosts_list() : array
 	{
 		$path = sprintf('%s/hosts',conf::get('BACKUPPC_CONF_PATH'));
+		$list = [];
 		self::hosts_lock();
 		$lines = file($path,FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
 		self::hosts_unlock();
-		$list = [];
 		foreach ($lines as $line)
 		{
-			if (preg_match('|^\h*([^#\h][^\h]*)\h+([01])\h+([^\h]+)(?:\h+([^\h#]+))?\h*(?:#.*)?$|',$line,$matches))
-				$list[] = $matches[1];
+			if (preg_match(self::HOST_LINE_REGEX,$line,$matches))
+				$list[] = $matches;
 		}
 		return $list;
 	}
 
-	public static function hosts_remove(string $backup_id) : bool
-	{
-		$path = sprintf('%s/hosts',conf::get('BACKUPPC_CONF_PATH'));
-		if (self::hosts_lock(true))
-		{
-			$lines = file($path,FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-			$keep = [];
-			foreach ($lines as $line)
-			{
-				if (preg_match(self::HOST_LINE_REGEX,$line,$matches) && ($matches[1] === $backup_id))
-					continue;
-				$keep[] = $line;
-			}
-			file_put_contents($path,implode(PHP_EOL,$keep));
-			self::hosts_unlock();
-			return true;
-		}
-		throw new exception('impossible de vérouiller le fichier %s',$path);
-	}
-
-	public static function list_users() : array
-	{
-		$path = sprintf('%s/hosts',conf::get('BACKUPPC_CONF_PATH'));
-		if (self::hosts_lock())
-		{
-			$lines = file($path,FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-			self::hosts_unlock();
-			$list = [];
-			foreach ($lines as $line)
-			{
-				if (preg_match(self::HOST_LINE_REGEX,$line,$matches))
-					$list[] = $matches[3];
-			}
-			return $list;
-		}
-		throw new exception('impossible de vérouiller le fichier %s',$path);
-	}
-
 	// met à jour le fichier hosts de backuppc
-	public static function update(string $login, string $host)
+	public static function hosts_update(string $login, string $host)
 	{
 		$found = false;
 		$lines = [];
 		$backup_id = self::backup_id($login,$host);
-		if (($fh = fopen(conf::get('BACKUPPC_CONF_PATH').'/hosts','c+')) === false)
-			throw new exception('impossible d\'ouvrir le fichier hosts de backuppc : \'%s\'',conf::get('BACKUPPC_CONF_PATH').'/hosts');
-		// block until exclusive lock can be acquired
-		flock($fh,LOCK_EX);
-		while (($line = fgets($fh)) !== false)
+		$path = sprintf('%s/hosts',conf::get('BACKUPPC_CONF_PATH'));
+		self::hosts_lock(true);
+		$lines = file($path,FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+		$new = [];
+		foreach ($lines as $line)
 		{
-			$line = trim($line);
-			if (preg_match('|^\h*([^#\h][^\h]*)\h+([01])\h+([^\h]+)(?:\h+([^\h#]+))?\h*(?:#.*)?$|',$line,$matches) && ($matches[1] === $backup_id))
+			if (preg_match(self::HOST_LINE_REGEX,$line,$matches) && ($matches[1] === $backup_id))
 			{
-				$lines[] = sprintf('%s	0	%s%s',$backup_id,$login,isset($matches[4])?'	'.$matches[4]:'');
+				$new[] = sprintf('%-50s 0 %s%s',$backup_id,$login,isset($matches[4])?' '.$matches[4]:'');
 				$found = true;
 			}
 			else
-				$lines[] = $line;
+				$new[] = $line;
 		}
 		if (! $found)
-			$lines[] = sprintf('%s	0	%s%s',$backup_id,$login,isset($matches[4])?'	'.$matches[4]:'');
-		ftruncate($fh,0);
-		foreach ($lines as $line)
-			fwrite($fh,$line.PHP_EOL);
-		flock($fh,LOCK_UN);
-		fclose($fh);
+			$new[] = sprintf('%-50s 0 %s',$backup_id,$login);
+		file_put_contents($path,implode(PHP_EOL,$new).PHP_EOL);
+		self::hosts_unlock();
 	}
 
+	public static function hosts_remove(string $backup_id)
+	{
+		$path = sprintf('%s/hosts',conf::get('BACKUPPC_CONF_PATH'));
+		self::hosts_lock(true);
+		$lines = file($path,FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+		$keep = [];
+		foreach ($lines as $line)
+		{
+			if (preg_match(self::HOST_LINE_REGEX,$line,$matches) && ($matches[1] === $backup_id))
+				continue;
+			$keep[] = $line;
+		}
+		file_put_contents($path,implode(PHP_EOL,$keep).PHP_EOL);
+		self::hosts_unlock();
+	}
 }
