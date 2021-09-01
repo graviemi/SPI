@@ -107,14 +107,14 @@ Il y a deux types de requêtes traîtées par le serveurs apache :
 
 Dans les deux cas le même cookie de session obtenu à l'issue de l'authentification est utilisé.
 
-Le front-end est un page HTML unique. Javascript, les requêtes AJAX
+L'interface utilisateur frontale est un page HTML unique. Javascript, les requêtes AJAX
 et websocket approvisionnent le contenu de la page. Le template de la page principale est "/src/backup/templates/simple.php".
 Il y a deux autres pages : celle d'authentification "/src/backup/templates/login.php" et le rapport d'installation
 "/src/backup/templates/install.php".
 
 Les fichiers statiques (scripts JS, styles, images, polices) sont dans /http
 
-Le backend est constitué de classes PHP contenues dans /src chargées automatiquement via l'autoloader de la classe "\_bootstrap" dans "/bootstrap.php"
+Le code serveur est constitué de classes PHP contenues dans /src chargées automatiquement via l'autoloader de la classe "\_bootstrap" dans "/bootstrap.php"
 
 Les classes principales sont les suivantes :
 
