@@ -167,6 +167,7 @@ $files = [
 	'DumpPostUserCmd.php',
 	'lookup.php',
 	'update_quotas.php',
+	'bpc.php',
 	'clean.php',
 	'list.php',
 	'delete.php',

@@ -5,6 +5,7 @@ namespace backup;
 class backuppc
 {
 	const SIZE_NEW_INDEX = 9;
+	const HOST_LINE_REGEX = '|^\h*([^#\s][^\s]*)\h+([01])\h+([^\s]+)(?:\h+([^\s#]+))?\h*(?:#.*)?$|';
 
 	protected static $backups_keys = [
 		'num','type','startTime','endTime','nFiles','size','nFilesExist','sizeExist','nFilesNew','sizeNew','xferErrs',
@@ -217,6 +218,50 @@ share2path
 		return [];
 	}
 
+	// renvoi les informations BackupPC
+	public static function get_infos() : array
+	{
+
+		exec(sprintf('%s/BackupPC_serverMesg status info',conf::get('BACKUPPC_BIN_PATH')),$output,$code);
+		if (preg_match('|^Got reply: %[^ ]+ = (\([^)]*\));$|',$output[0],$matches))
+			return json_decode(str_replace('=>',':',strtr($matches[1],'()','{}')),true);
+		else
+			return [];
+	}
+
+	// renvoi le status d'une sauvegarde
+	public static function get_status(string $backup_id)
+	{
+		$data = [];
+		$default = [
+			'userReq' => null,
+			'CmdQueueOn' => null,
+			'reason' => 'Reason_nothing_to_do',
+			'aliveCnt' => null,
+			'endTime' => '',
+			'UserQueueOn' => null,
+			'activeJob' => 0,
+			'Job' => null,
+			'deadCnt' => 0,
+			'BgQueueOn' => 0,
+			'state' => 'Status_idle',
+			'type' => null,
+			'lastGoodBackupTime' => null,
+			'startTime' => null
+		];
+		exec(sprintf('%s/BackupPC_serverMesg status host\\(%s\\)',conf::get('BACKUPPC_BIN_PATH'),$backup_id),$output,$code);
+//		$data['output'] = $output[0];
+		if (preg_match('|^Got reply: %[^ ]+ = (\([^)]*\));$|',$output[0],$matches))
+		{
+//			echo $output[0].PHP_EOL;
+			$data = json_decode(str_replace(['=>','undef'],[':','null'],strtr($matches[1],'()','{}')),true);
+//			echo json_last_error_msg().PHP_EOL;
+			if ($data === null)
+				$data = ['error' => json_last_error_msg()];
+		}
+		return array_replace($default,$data);
+	}
+
 	// renvoi le status d'une sauvegarde
 	public static function get_backup_status(string $backup_id)
 	{
@@ -274,28 +319,27 @@ share2path
 		return $list;
 	}
 
-	protected static function lock_hosts()
+	protected static function hosts_lock(bool $exclusive = false) : bool
 	{
 		$path = sprintf('%s/LOCK',conf::get('BACKUPPC_CONF_PATH'));
-/*		if ( open($lockFd, ">", "$s->{ConfDir}/LOCK") ) {
-        flock($lockFd, LOCK_EX);
-        $locked = 1;*/
+		if ((self::$lock_handle = fopen($path,'r+')) !== false)
+			flock(self::$lock_handle,($exclusive)?LOCK_EX:LOCK_SH);
+		return self::$lock_handle !== false;
 	}
 
-	protected static function unlock_hosts()
+	protected static function hosts_unlock()
 	{
-		$path = sprintf('%s/LOCK',conf::get('BACKUPPC_CONF_PATH'));
-/*		if ( open($lockFd, ">", "$s->{ConfDir}/LOCK") ) {
-        flock($lockFd, LOCK_EX);
-        $locked = 1;*/
+		if (is_resource(self::$lock_handle))
+			fclose(self::$lock_handle);
+		self::$lock_handle = null;
 	}
 
 	public static function list_hosts()
 	{
 		$path = sprintf('%s/hosts',conf::get('BACKUPPC_CONF_PATH'));
-		self::lock_hosts();
+		self::hosts_lock();
 		$lines = file($path,FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-		self::unlock_hosts();
+		self::hosts_unlock();
 		$list = [];
 		foreach ($lines as $line)
 		{
@@ -305,19 +349,42 @@ share2path
 		return $list;
 	}
 
+	public static function hosts_remove(string $backup_id) : bool
+	{
+		$path = sprintf('%s/hosts',conf::get('BACKUPPC_CONF_PATH'));
+		if (self::hosts_lock(true))
+		{
+			$lines = file($path,FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+			$keep = [];
+			foreach ($lines as $line)
+			{
+				if (preg_match(self::HOST_LINE_REGEX,$line,$matches) && ($matches[1] === $backup_id))
+					continue;
+				$keep[] = $line;
+			}
+			file_put_contents($path,implode(PHP_EOL,$keep));
+			self::hosts_unlock();
+			return true;
+		}
+		throw new exception('impossible de vérouiller le fichier %s',$path);
+	}
+
 	public static function list_users() : array
 	{
 		$path = sprintf('%s/hosts',conf::get('BACKUPPC_CONF_PATH'));
-		self::lock_hosts();
-		$lines = file($path,FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-		self::unlock_hosts();
-		$list = [];
-		foreach ($lines as $line)
+		if (self::hosts_lock())
 		{
-			if (preg_match('|^\h*([^#\s][^\s]*)\h+([01])\h+([^\s]+)(?:\h+([^\s#]+))?\h*(?:#.*)?$|',$line,$matches))
-				$list[] = $matches[3];
+			$lines = file($path,FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+			self::hosts_unlock();
+			$list = [];
+			foreach ($lines as $line)
+			{
+				if (preg_match(self::HOST_LINE_REGEX,$line,$matches))
+					$list[] = $matches[3];
+			}
+			return $list;
 		}
-		return $list;
+		throw new exception('impossible de vérouiller le fichier %s',$path);
 	}
 
 	// met à jour le fichier hosts de backuppc

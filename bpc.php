@@ -1,0 +1,64 @@
+#!/usr/bin/php
+<?php
+
+require __DIR__.'/bootstrap.php';
+
+_bootstrap::init();
+
+use backup\backuppc,
+	backup\dynhosts,
+	backup\conf;
+
+conf::load(require __DIR__.'/config.php');
+
+$commands = [
+	'remove' => [3,'Suppression de compte de sauvergarde','remove <identifiant de sauvegarde>']
+];
+
+function usage()
+{
+	global $commands;
+	echo 'Programme de gestion pour BackupPC'.PHP_EOL;
+	printf('Usage : %s <commande>'.PHP_EOL,basename(__FILE__));
+	echo 'liste des commandes :'.PHP_EOL;
+	foreach ($commands as $name => $data)
+		printf('% 11s : %s'.PHP_EOL,$name,$data[1]);
+	exit(1);
+}
+
+function usage_command(string $name)
+{
+	global $commands;
+	printf('%s : %s'.PHP_EOL,$name,$commands[$name][1]);
+	printf('Usage : %s %s'.PHP_EOL,basename(__FILE__),$commands[$name][2]);
+	exit(1);
+}
+
+function command_remove()
+{
+	global $argv;
+	if (backuppc::hosts_remove($argv[2]))
+	{
+		dynhosts::remove($argv[2]);
+		$root = conf::get('BACKUPPC_CONF_PATH').'/pc';
+		if (is_file($root.'/'.$argv[2].'.pl'))
+			unlink($root.'/'.$argv[2].'.pl');
+		if (is_file($root.'/'.$argv[2].'.pl.old'))
+			unlink($root.'/'.$argv[2].'.pl.old');
+	}
+}
+
+if ($argc === 1)
+	usage();
+
+$command = $argv[1];
+if (isset($commands[$command]))
+{
+	if ($argc === $commands[$command][0])
+	{
+		$function = sprintf('command_%s',$command);
+		$function();
+	}
+	else
+		usage_command($command);
+}

@@ -110,4 +110,14 @@ class dynhosts
 			$ips[$hostip] = $hostname;
 		}
 	}
+
+	public static function remove(string $backup_id)
+	{
+		$hosts = self::_hosts_db(true);
+		$ips = self::_ips_db(true);
+		$data = $hosts[$backup_id];
+		unset($hosts[$backup_id]);
+		if ($data[0] !== null) unset($ips[$data[0]]);
+		if ($data[1] !== null) unset($ips[$data[1]]);
+	}
 }
