@@ -22,7 +22,7 @@ function record {
 	local host=$2
 	local code
 	local data=$(printf '{"system":"linux","username":"%s","hostname":"%s","shares":["%s"]}' $USERNAME $HOSTNAME $XDG_DOCUMENTS_DIR)
-	curl -X PUT --cookie "BackupPC_session=<?= $this['session_id'] ?>" --data-raw "$data" https://<?= $this['SERVER_NAME'] ?>/record || error 10 "curl error"
+	curl -k -X PUT --cookie "BackupPC_session=<?= $this['session_id'] ?>" --data-raw "$data" https://<?= $this['SERVER_NAME'] ?>/record || error 10 "curl error"
 }
 
 function sign {
@@ -34,8 +34,8 @@ function sign {
 
 	local CN="<?= $this['X509_ID_PREFIX'] ?>/CN=<?= $this['username'] ?>_${host}"
 	openssl req -new -key $FOLDER/key.pem -subj "$CN" -out $FOLDER/csr.pem || error 3 "échec de création de la requête de signature."
-	curl -s -S --cookie "BackupPC_session=<?= $this['session_id'] ?>" -T $FOLDER/csr.pem -o $FOLDER/crt.pem https://<?= $this['SERVER_NAME'] ?>/sign || error 10 "curl error"
-	openssl pkcs12 -export -in $FOLDER/crt.pem -inkey $FOLDER/key.pem -out $FOLDER/backup.pfx -nodes -passout pass:
+	curl -s -S --insecure --cookie "BackupPC_session=<?= $this['session_id'] ?>" -T $FOLDER/csr.pem -o $FOLDER/crt.pem https://<?= $this['SERVER_NAME'] ?>/sign || error 10 "curl error"
+	openssl pkcs12 -export -in $FOLDER/crt.pem -inkey $FOLDER/key.pem -out $FOLDER/<?= $this['SERVER_NAME'] ?>.pfx -nodes -passout pass:
 	rm $FOLDER/csr.pem $FOLDER/crt.pem $FOLDER/key.pem
 }
 

@@ -43,11 +43,11 @@ function SignCert {
 	}
 	Invoke-WebRequest -UseBasicParsing -Method PUT -WebSession $session -InFile "$PSScriptRoot\csr.pem" -OutFile "$PSScriptRoot\crt.pem" -Uri "https://$server_name/sign"
 	Remove-Item -Path "$PSScriptRoot\csr.pem"
-	openssl pkcs12 -export -in $PSScriptRoot\crt.pem -inkey $PSScriptRoot\key.pem -out $PSScriptRoot\backup.pfx -nodes -passout pass:
+	openssl pkcs12 -export -in $PSScriptRoot\crt.pem -inkey $PSScriptRoot\key.pem -out $PSScriptRoot\$server_name.pfx -nodes -passout pass:
 	if (! $?) {
 		throw "échec de l'export du certificat et de la clé au format PKCS12."
 	}
-	Import-PfxCertificate -FilePath $PSScriptRoot\backup.pfx -CertStoreLocation Cert:\CurrentUser\My
+	Import-PfxCertificate -FilePath $PSScriptRoot\$server_name.pfx -CertStoreLocation Cert:\CurrentUser\My
 	Remove-Item -Path "$PSScriptRoot\crt.pem"
 	Remove-Item -Path "$PSScriptRoot\key.pem"
 }
