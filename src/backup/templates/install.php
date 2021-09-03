@@ -70,7 +70,7 @@ else
 						<li>Cliquer sur <a href="/install/win10-user" download="Installation-sauvegarde-compte-windows10.ps1">le lien de téléchargement de "Installation-sauvegarde-compte-windows10.ps1"</a> le programme d'installation du compte utilisateur.</li>
 						<li>A l'aide de l'explorateur localisez le programme dans le dossier de téléchargement.</li>
 						<li>Faites un clique droit et choisissez "Exécuter avec PowerShell" (le programme vous est dédié et doit être exécuté dans le 10 minutes suivant son téléchargement).</li>
-						<li>Si vous utilisez Firefox ajoutez le certificat "backuppc.pfx" présent dans le dossier "téléchargements".</li>
+						<li>Si vous utilisez Firefox ajoutez le certificat "<?= conf::get('SERVER_NAME') ?>.pfx" présent dans le dossier "téléchargements".</li>
 					</ol>
 					<p class="text-danger">ATTENTION : Ce programme à une durée de validité fini de quelques heures. Au-delà il ne fonctionnera plus à moins d'être à nouveau téléchargé.</p>
 				</div>
@@ -87,8 +87,8 @@ else
 					<p>Phase 2 : installation du compte utilisateur.</p>
 					<ol>
 						<li>Cliquer sur <a href="/install/macos-user" download="Installation-sauvegarde-compte-macos.sh">le lien de téléchargement de "Installation-sauvegarde-compte-macos.sh"</a> le programme d'installation du compte utilisateur.</li>
-						<li>Ouvrir une fenêtre de terminal et exécuter le script (sans privilèges).</li>
-						<li>Si vous utilisez Firefox ajoutez le certificat "backuppc.pfx" qui a été créé dans le même répertoire que le script (Mot de passe 'toto').</li>
+						<li>Ouvrir une fenêtre de terminal et exécuter le script (sans privilèges). "bash Installation-sauvegarde-compte-macos.sh"</li>
+						<li>Si vous utilisez Firefox ajoutez le certificat "<?= conf::get('SERVER_NAME') ?>.pfx" qui a été créé dans le même répertoire que le script (Mot de passe 'toto').</li>
 					</ol>
 					<p class="text-danger">ATTENTION : Ce programme à une durée de validité fini de quelques heures. Au-delà il ne fonctionnera plus à moins d'être à nouveau téléchargé.</p>
 				</div>
@@ -104,7 +104,7 @@ else
 					<ol>
 						<li>Cliquer sur <a href="/install/linux-user" download="Installation-sauvegarde-compte-linux.sh">le lien de téléchargement de "Installation-sauvegarde-compte-linux.sh"</a> le programme d'installation du compte utilisateur.</li>
 						<li>Exécuter le script (sans privilèges).</li>
-						<li>Si vous utilisez Firefox ajoutez le certificat "backuppc.pfx" qui a été créé dans le même répertoire que le script (Sans mot de passe).</li>
+						<li>Si vous utilisez Firefox ajoutez le certificat "<?= conf::get('SERVER_NAME') ?>.pfx" qui a été créé dans le même répertoire que le script (Sans mot de passe).</li>
 					</ol>
 					<p class="text-danger">ATTENTION : Ce programme à une durée de validité fini de quelques heures. Au-delà il ne fonctionnera plus à moins d'être à nouveau téléchargé.</p>
 				</div>
