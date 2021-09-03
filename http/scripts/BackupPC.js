@@ -533,7 +533,7 @@ var BackupPC = (function () {
 		let path = obj.parentElement.parentElement.dataset.path;
 		if (! window.confirm('êtes-vous certain ?'))
 			return false;
-		let ws = new BackupPCWebSocket(`/websocket/delete:${btoa(path)}`);
+		let ws = new (BackupPCWebSocket())(`/websocket/delete:${btoa(path)}`);
 		ws.onopen = function () {
 //			document.getElementById('just-wait').classList.add('waiting');
 		}
