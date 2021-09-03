@@ -63,7 +63,7 @@
 			</div>
 			<div class="col">
 				<button id="full_save" type="button" class="btn btn-primary" disabled="" onclick="backuppc.start_backup('doFull')">sauvegarder</button>
-				<button id="stop_save" type="button" class="btn btn-danger" disabled="" onclick="backuppc.stop_backup()">arrêter</button>
+<!--				<button id="stop_save" type="button" class="btn btn-danger" disabled="" onclick="backuppc.stop_backup()">arrêter</button>-->
 			</div>
 		</div>
 	</div>
@@ -84,12 +84,7 @@ foreach ($tabs as $tab)
 		</li>'.PHP_EOL,($tab[2])?' active':'',$tab[0],$tab[0],$tab[0],($tab[2])?'true':'false',$tab[1]);
 }
 
-?><!--		<li class="nav-item" role="presentation">
-			<button class="nav-link active" id="status-tab" data-bs-toggle="tab" data-bs-target="#status" type="button" role="tab" aria-controls="sauvegarde" aria-selected="true">État</button>
-		</li>
-		<li class="nav-item" role="presentation">
-			<button class="nav-link" id="restauration-tab" data-bs-toggle="tab" data-bs-target="#restauration" type="button" role="tab" aria-controls="restauration" aria-selected="false">Restauration</button>
-		</li>-->
+?>
 	</ul>
 	<div class="tab-content" id="myTabContent">
 <?php
@@ -102,25 +97,6 @@ foreach ($tabs as $tab)
 }
 
 ?>
-	</div>
-<!--	<div id="just-wait" class="d-flex justify-content-center">
-		<div class="spinner-border text-primary text-center">
-			<span class="visually-hidden">Loading...</span>
-		</div>
-	</div>-->
-	<div id="important-message" class="modal fade" id="staticBackdrop" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
-		<div class="modal-dialog modal-dialog-centered">
-			<div class="modal-content">
-				<div class="modal-header">
-					<h5 id="modal-title" class="modal-title"></h5>
-					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-				</div>
-				<div id="modal-body" class="modal-body"></div>
-				<div class="modal-footer">
-					<button id="modal-confirm" type="button" class="btn btn-primary" data-bs-dismiss="modal"></button>
-				</div>
-			</div>
-		</div>
 	</div>
 	<script src="/public/scripts/bootstrap.bundle.min.js"></script>
 	<script src="/public/scripts/aja.min.js"></script>
