@@ -50,12 +50,12 @@ var BackupPC = (function () {
 		_status_ws;
 	var _can_save = false;
 	var _backup = false;
+	var _manual_backup = false;
 	var _idle = false;
 	var _backup_num = null;
 	var _share = null;
 	var _catalog = {};
 	var _cart = {};
-	var _in_loop = {};
 
 	// méthodes privées
 	var _human_size = function(size)
@@ -191,7 +191,7 @@ var BackupPC = (function () {
 		_idle = (data.state === 'Status_idle');
 		if (_idle)
 		{
-			_change_button('full_save',_can_save);
+			_change_button('full_save',_can_save && (! _manual_backup));
 			if ((_backup) && (_path === _backup_id))
 			{
 				_update_catalog(_path);
@@ -348,7 +348,7 @@ var BackupPC = (function () {
 			}));
 		}
 		_status_ws.onmessage = function (event) {
-//			console.log(event.data);
+			console.log(event.data);
 			let obj = JSON.parse(event.data);
 			if (obj.name === 'unauthorized')
 			{
@@ -467,7 +467,7 @@ var BackupPC = (function () {
 		let prefix_len = _backup_id.length + _backup_num.length + _share.length + 2;
 		for (path in _cart)
 			request.paths.push(path.substring(prefix_len));
-		let ws = new BackupPCWebSocket(`/websocket/zipCreate`);
+		let ws = new (BackupPCWebSocket())(`/websocket/zipCreate`);
 		ws.onopen = function () {
 			_blink('backup-create-zip');
 			this.send(JSON.stringify(request));
@@ -495,11 +495,12 @@ var BackupPC = (function () {
 	construct.prototype.start_backup = function()
 	{
 		var error = '';
-		_update_status();
+//		_update_status();
 		if (! _idle)
 			return false;
 		let ws = new (BackupPCWebSocket())(`/websocket/dump:${_backup_id}`);
 		ws.onopen = function () {
+			_manual_backup = true;
 			_blink('full_save');
 //			_change_button('stop_save',true);
 		}
@@ -518,7 +519,7 @@ var BackupPC = (function () {
 				if (_path === _backup_id)
 					_update_catalog(_path);			
 			}
-			_update_status();
+			_manual_backup = false;
 		}
 		ws.onmessage = function (event) {
 			if (event.data.length > 0)
