@@ -109,6 +109,11 @@ share2path
 		return implode('/f',explode('/',$path));
 	}
 
+	protected static function _perl_decode(string $string) : array
+	{
+		return json_decode(str_replace(['=>','undef','*::FH'],[':','null','null'],strtr($string,'()','{}')),true);
+	}
+
 	public static function backup_id(string $username, string $hostname) : string
 	{
 		return sprintf('%s_%s',strtolower($username),strtolower($hostname));
@@ -224,7 +229,7 @@ share2path
 
 		exec(sprintf('%s/BackupPC_serverMesg status info',conf::get('BACKUPPC_BIN_PATH')),$output,$code);
 		if (preg_match('|^Got reply: %[^ ]+ = (\([^)]*\));$|',$output[0],$matches))
-			return json_decode(str_replace('=>',':',strtr($matches[1],'()','{}')),true);
+			return self::_perl_decode($matches[1]);
 		else
 			return [];
 	}
@@ -250,14 +255,11 @@ share2path
 			'startTime' => null
 		];
 		exec(sprintf('%s/BackupPC_serverMesg status host\\(%s\\)',conf::get('BACKUPPC_BIN_PATH'),$backup_id),$output,$code);
-//		$data['output'] = $output[0];
 		if (preg_match('|^Got reply: %[^ ]+ = (\([^)]*\));$|',$output[0],$matches))
 		{
-//			echo $output[0].PHP_EOL;
-			$data = json_decode(str_replace(['=>','undef'],[':','null'],strtr($matches[1],'()','{}')),true);
-//			echo json_last_error_msg().PHP_EOL;
+			$data = self::_perl_decode($matches[1]);
 			if ($data === null)
-				$data = ['error' => json_last_error_msg()];
+				$data = ['json_error' => json_last_error_msg()];
 		}
 		return array_replace($default,$data);
 	}

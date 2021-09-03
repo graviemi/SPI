@@ -28,9 +28,7 @@ class services
 				'/backuppc/list' => ['_service_list','application/json',true],
 				'/backuppc/list_archives' => ['_service_list_archives','application/json',true],
 				'/backuppc/download_archive' => ['_service_download_archive',null,true],
-				'/backuppc/delete_archive' => ['_service_delete_archive','application/json',true],
-				'/backuppc/state' => ['_service_state','application/json',true],
-				'/backuppc/status' => ['_service_status','application/json',true]
+				'/backuppc/delete_archive' => ['_service_delete_archive','application/json',true]
 			],
 			'post' => [
 				'/backuppc/main' => ['_service_backuppc',null,true]
@@ -143,53 +141,14 @@ class services
 	// liste les machines de l'utilisateur
 	protected static function _service_list()
 	{
-		echo json_encode(backuppc::list_user_backups(self::$username));
-	}
-
-	// 
-	protected static function _service_status(string $backup_id)
-	{
-		$backup_id = strtolower($backup_id);
-		if (! backuppc::user_own(self::$username,$backup_id))
+		$list = [];
+		$hosts_list = backuppc::hosts_list();
+		foreach ($hosts_list as $data)
 		{
-			server::json(403,'forbidden');
-			return;
+			if (backuppc::user_own(self::$username,$data[1]))
+				$list[] = $data[1];
 		}
-		$data = backuppc::get_backup_status($backup_id);
-		$current = self::_get_ip();
-		$static = dynhosts::static_ip($backup_id);
-		$ip = (self::$backup_id === $backup_id)?$current:$static;
-		$data['static_ip'] = $static;
-		$data['current_ip'] = (self::$backup_id === $backup_id)?$current:'inconnue';
-		$data['ping'] = self::_check_ping($ip);
-		$data['tcp'] = self::_check_tcp($ip,22);
-		$data['quota'] = quota::get(self::$username);
-		$data['authorized'] = (int)conf::get('MAX_QUOTA');
-		if ($data['ping'] && $data['tcp'])
-		{
-			$report = self::_check_ssh_rsync($ip,$backup_id);
-			$data['ssh'] = $report['ssh'];
-			$data['rsync'] = $report['rsync'];
-//			$data['contents'] = $report['contents'];
-			$data['check'] = $report['ssh'] && ($report['rsync'] !== false);
-		}
-		else
-			$data['check'] = false;
-		echo json_encode($data);
-	}
-
-	protected static function _service_state(string $backup_id)
-	{
-		$backup_id = strtolower($backup_id);
-		if (! backuppc::user_own(self::$username,$backup_id))
-		{
-			server::json(403,'forbidden');
-			return;
-		}
-		$status = backuppc::get_backup_status($backup_id);
-		$status['quota'] = quota::get(self::$username);
-		$status['authorized'] = (int)conf::get('MAX_QUOTA');
-		echo json_encode($status);
+		echo json_encode($list);
 	}
 
 	protected static function _service_list_archives()

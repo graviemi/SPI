@@ -1,4 +1,4 @@
-var BackupPCWebSocket = (function () {
+var BackupPCWebSocket = function () {
 
 	var _ws = null;
 	var _url = '';
@@ -15,8 +15,20 @@ var BackupPCWebSocket = (function () {
 		_ws.onmessage = this.onmessage.bind(this);
 	}
 
+	construct.prototype.state = function() {
+		return _ws.readyState;
+	}
+
 	construct.prototype.send = function(string) {
-		_ws.send(string);
+		if (_ws.readyState === WebSocket.CONNECTING)
+			setTimeout(this.send,1000,string);
+		else if (_ws.readyState === WebSocket.OPEN)
+		{
+			_ws.send(string);
+//			console.log(`send:${string}`);
+		}
+		else
+			console.log(`can not send '${string}' websocket connection is closed.`);
 	}
 
 	construct.prototype.onopen = function(event) {}
@@ -30,4 +42,4 @@ var BackupPCWebSocket = (function () {
 	construct.prototype.onmessage = function(event) {}
 
 	return construct;
-}());
+}

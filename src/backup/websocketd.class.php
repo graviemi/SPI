@@ -12,13 +12,56 @@ class websocketd
 		'/dump' => '_service_dump',
 		'/delete' => '_service_delete',
 		'/zipCreate' => '_service_zipCreate',
+		'/status' => '_service_status',
 		'/infos' => '_service_infos'
 	];
 	protected static $stdin;
 	protected static $session;
+	protected static $certificate_id;
 	protected static $backup_id;
 	protected static $memcached;
 	protected static $username = null;
+
+	protected static function _send($data)
+	{
+		echo json_encode($data).PHP_EOL;
+	}
+
+	public static function _message(string $type, string $message, string ...$args)
+	{
+		if (count($args) === 0)
+			self::_send(['name' => $type, 'data' => $message]);
+		else
+			self::_send(['name' => $type, 'data' => vsprintf($message,$args)]);
+	}
+
+	protected static function _get_ip()
+	{
+		return $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'];
+	}
+
+	protected static function _check_ping(string $ip) : bool
+	{
+		return @exec(sprintf('ping -c 1 -n -W 1 %s',$ip),$output,$code) && ($code === 0);
+	}
+
+	protected static function _check_tcp(string $ip, string $port) : bool
+	{
+		return @fclose(fsockopen($ip, $port, $error_code, $error_message, 1));
+	}
+
+	protected static function _check_ssh_rsync(string $ip, string $backup_id = null) : bool
+	{
+		$output = [];
+		if ($backup_id === null)
+			$user = self::$username;
+		else
+			$user = dynhosts::user($backup_id);
+		return (@exec($com = sprintf('ssh -o StrictHostKeyChecking=no -o ConnectTimeout=1 %s@%s "rsync --version"',$user,$ip),$output,$code) !== false)
+			&& ($code !== 255)
+			&& (count($output) > 0)
+			&& preg_match('|^rsync\h+(version\h+[^\n\r]+)|',$output[0]);
+	}
 
 	protected static function _exec(string $command, callable $stdout, callable $stderr) : bool
 	{
@@ -60,16 +103,28 @@ class websocketd
 	protected static function _service_dump(string $backup_id)
 	{
 		if (! backuppc::user_own(self::$username,$backup_id))
-			return;
-		dynhosts::update(self::$backup_id,$_SERVER['HTTP_X_FORWARDED_FOR'],self::$username);
+		{
+			self::_message('message','sauvegarde impossible vous n\'êtes pas propriétaire du compte');
+			return false;
+		}
+		if ($backup_id !== self::$certificate_id)
+		{
+			self::_message('message','sauvegarde impossible l\'IP de ce compte ne peut être déterminée.');
+			return false;
+		}
+		dynhosts::update($backup_id,self::_get_ip());
 		$command = sprintf('%s/BackupPC_dump -i %s',conf::get('BACKUPPC_BIN_PATH'),$backup_id);
-		return self::_exec($command, function($stream) {
-			while (strlen($line = stream_get_line($stream,0,PHP_EOL)) > 0)
-			{
-				if (strncmp($line,'dump failed: DumpPreUserCmd returned error',42) === 0)
-					echo 'Votre quota est épuisé.'.PHP_EOL;
-			}
-		}, function($stream) { echo stream_get_contents($stream).PHP_EOL; });
+		self::_exec($command,
+			function($stream) {
+				while (strlen($line = stream_get_line($stream,0,PHP_EOL)) > 0)
+				{
+					if (strncmp($line,'dump failed: DumpPreUserCmd returned error',42) === 0)
+						websocketd::_message('message','Votre quota est épuisé.');
+				}
+			},
+			function($stream) { echo stream_get_contents($stream).PHP_EOL; }
+		);
+		quota::set(self::$username);
 	}
 
 	protected static function _service_delete(string $path)
@@ -84,54 +139,12 @@ class websocketd
 		else
 			return false;
 		self::_exec($command, function($stream) {}, function($stream) { echo stream_get_contents($stream); });
-		echo PHP_EOL;
 		quota::set(self::$username);
 	}
 
 	protected static function _service_restore(string $backup_id)
 	{
-		dynhosts::update($backup_id,$_SERVER['HTTP_X_FORWARDED_FOR'],'graviemi');
-		$descriptors = [['pipe','r'],['pipe','w'],['pipe','w']];
-		$command = sprintf('%s/BackupPC_dump -f %s',conf::get('BACKUPPC_BIN_PATH'),$backup_id);
-		if (is_resource($process = proc_open($command,$descriptors,$pipes)))
-		{
-			$status = proc_get_status($process);
-			while (($status !== false) && $status['running'])
-			{
-				$read = [$pipes[1],$pipes[2]];
-				$write = [];
-				$except = [];
-				$changed = stream_select($read,$write,$except,30);
-				if ($changed === false)
-					echo 'error : erreur stream select'.PHP_EOL;
-				elseif ($changed > 0)
-				{
-					foreach ($read as $stream)
-					{
-						echo "ligne : ".trim(stream_get_line($stream,0,PHP_EOL)).PHP_EOL;
-/*						if ($stream === $pipes[1])
-						elseif ($stream === $pipes[2])
-						{
-							$line = trim(fgets($pipes[2]));
-							if (strncmp($line,'cwd=',4) === 0)
-								$this->_json_output('prompt',substr($line,4).' # ');
-							else
-								$this->_json_output('error',$line);
-						}
-						else
-							break 2;*/
-//						$this->_json_output('error','fin foreach');
-					}
-				}
-				$status = proc_get_status($process);
-			}
-			proc_close($process);
-		}
-		else
-		{
-			echo 'échec proc_open'.PHP_EOL;
-			return false;
-		}
+		// TODO
 	}
 
 	protected static function _service_zipCreate()
@@ -173,8 +186,95 @@ class websocketd
 			throw new Exception('failed zipCreate proc_open');
 	}
 
+	protected static function _command_status($value)
+	{
+		self::$backup_id = strtolower($value);
+	}
+
+	protected static function _command_host($value)
+	{
+		if ($value === null)
+		{
+			self::_message('error','identifiant de sauvegarde manquant');
+			return false;
+		}
+		$backup_id = strtolower($value);
+		if (! backuppc::user_own(self::$username,$backup_id))
+		{
+			self::_message('error','non autorisé');
+			return false;
+		}
+		$ip = self::_get_ip();
+		self::_send([
+			'name' => 'host',
+			'data' => [
+				'current' => ($backup_id === self::$certificate_id)?$ip:'inconnue',
+				'static' => dynhosts::static_ip($backup_id),
+				'user' => dynhosts::user($backup_id),
+				'can_save' => self::_check_ping($ip)
+					&& self::_check_tcp($ip,22)
+					&& self::_check_ssh_rsync($ip,$backup_id)
+			]
+		]);
+	}
+
+	protected static function _service_status()
+	{
+		$next_wakeup = 0;
+		$backup_id = null;
+		$command = null;
+		while ($command !== 'exit')
+		{
+			if ($next_wakeup < time())
+			{
+				$infos = backuppc::get_infos();
+				$next_wakeup = (int)$infos['nextWakeup'];
+				self::_send(['name' => 'next_wakeup','data' => $next_wakeup]);
+			}
+			$wait = $next_wakeup - time() + 1;
+//			self::_message('log','J\'écoute (%d secondes).',$wait);
+			stream_set_blocking(STDIN,0);
+			$read = [STDIN];
+			$write = [];
+			$except = [];
+			$changed = @stream_select($read,$write,$except,$wait);
+			if ($changed === false)
+				throw new Exception('erreur stream select');
+			if ($changed > 0)
+			{
+				$content = stream_get_contents(STDIN);
+				$messages = explode(PHP_EOL,trim($content));
+				foreach ($messages as $message)
+				{
+					$data = json_decode($message,true);
+					if ($data === null)
+					{
+						self::_message('error','erreur de syntaxe JSON.');
+						continue;
+					}
+					if (! isset($data['command']))
+						self::_message('error','aucune commande.');
+					$method = sprintf('_command_%s',$data['command']);
+					if (method_exists(__CLASS__,$method))
+						self::$method($data['value'] ?? null);
+					else
+						self::_message('error','commande inconnue.');
+				}
+			}
+			if (self::$backup_id !== null)
+			{
+				$data = backuppc::get_status(self::$backup_id);
+				$data['quota'] = quota::get(self::$username);
+				$data['authorized'] = (int)conf::get('MAX_QUOTA');
+				self::_send(['name' => 'status','data' => $data]);
+			}
+		}
+		self::_message('log','Au revoir.');
+	}
+
 	protected static function _service_infos()
 	{
+		printf("backup_id:%s\n",self::$certificate_id);
 		printf("backup_id:%s\n",self::$backup_id);
 		printf("username:%s\n",self::$username);
 		print_r($_SERVER);
@@ -196,7 +296,7 @@ class websocketd
 				$_COOKIE['BackupPC_session'] = $matches[1];
 			else
 				return false;
-			self::$backup_id = $_SERVER['HTTP_BACKUP_ID'] ?? null;
+			self::$certificate_id = $_SERVER['HTTP_BACKUP_ID'] ?? null;
 			self::$memcached = new \Memcached();
 			self::$memcached->addServer('127.0.0.1',11211);
 			self::$session = new session(
@@ -204,7 +304,10 @@ class websocketd
 				new cookie('BackupPC_session',7200,'backup.osug.fr'));
 			self::$session->start();
 			if (! isset(self::$session['username']))
+			{
+				self::_message('unauthorized','accès refusé.');
 				return false;
+			}
 			self::$username = self::$session['username'];
 			$method = self::$services[$path];
 			$result = self::$method($data);
@@ -213,7 +316,7 @@ class websocketd
 		}
 		else
 		{
-			echo 'unknown service'.PHP_EOL;
+			self::_message('error','service non reconnu.');
 			return false;
 		}
 	}

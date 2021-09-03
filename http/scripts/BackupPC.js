@@ -46,8 +46,9 @@ var BackupPC = (function () {
 		_current_id,
 		_session_id,
 		_timeout,
-		_path;
-	var _check = false;
+		_path,
+		_status_ws;
+	var _can_save = false;
 	var _backup = false;
 	var _idle = false;
 	var _backup_num = null;
@@ -120,14 +121,6 @@ var BackupPC = (function () {
 		button.classList.remove('working');
 	}
 
-	var _loop = function()
-	{
-//		console.log(_in_loop);
-		for (let name in _in_loop)
-			_in_loop[name]();
-		_timeout = setTimeout(_loop,5000);	
-	}
-
 	var _get_backup_base = function(path)
 	{
 		let elements = path.split('/');
@@ -146,9 +139,6 @@ var BackupPC = (function () {
 			.url('/backuppc/list')
 			.on('200',function (list) {
 				_backup_id = (_current_id === null)?list[0]:_current_id;
-				_update_status(_backup_id);
-				_update_catalog(_backup_id);
-				_update_archives();
 				_display_list(list);
 			})
 			.go();
@@ -167,58 +157,59 @@ var BackupPC = (function () {
 		}
 	};
 	
-	var _check_state = function(status)
+	var _update_host = function(backup_id)
 	{
-		if (status === 'Status_idle')
+		_backup_id = backup_id;
+		_status_ws.send(JSON.stringify({
+			'command':'host',
+			'value':_backup_id
+		}));
+	}
+
+	var _display_host = function(data)
+	{
+//		console.log(data);
+		_can_save = data.can_save;
+		document.getElementById('host-current-ip').innerHTML = data.current;
+		document.getElementById('host-static-ip').innerHTML = data.static;
+		document.getElementById('host-user').innerHTML = data.user;
+		document.getElementById('can_save').innerHTML = (data.can_save)?'possible':'impossible';				
+		_update_status();
+	}
+
+	var _update_status = function(/*backup_id*/)
+	{
+		_status_ws.send(JSON.stringify({
+			'command':'status',
+			'value':_backup_id
+		}));
+	};
+
+	var _display_status = function(data)
+	{
+//		console.log(data);
+		_idle = (data.state === 'Status_idle');
+		if (_idle)
 		{
-			_idle = true;
-			if (_check)
-				_change_button('full_save',true);
+			_change_button('full_save',_can_save);
 			if ((_backup) && (_path === _backup_id))
 			{
 				_update_catalog(_path);
 				_backup = false;
 			}
-			_change_button('stop_save',false);
+//			_change_button('stop_save',false);
 		}
 		else
 		{
-			_idle = false;
-			_backup = ((status === 'Status_backup_starting') || (status === 'Status_backup_in_progress'));
+			_backup = ((data.state === 'Status_backup_starting') || (data.state === 'Status_backup_in_progress'));
 			_change_button('full_save',false);
-			_change_button('stop_save',true);
+//			_change_button('stop_save',true);
 		}
-	};
-
-	var _update_status = function(backup_id)
-	{
-		_backup_id = backup_id;
-		aja()
-			.url('/backuppc/status:'+backup_id)
-			.on('200',function (status) {
-				_check = status.check;
-				document.getElementById('host-current-ip').innerHTML = status.current_ip;
-				document.getElementById('host-static-ip').innerHTML = status.static_ip;
-				document.getElementById('check').innerHTML = (status.check)?'possible':'impossible';
-				document.getElementById('backup-status').innerHTML = `${_status_text[status.state]} (${(status.reason.length > 0)?_reason_text[status.reason]:''})`;
-				document.getElementById('lastGood').innerHTML = (status.lastGoodBackupTime === null)?'aucune':`${(new Date(status.lastGoodBackupTime * 1000)).toLocaleString()} (${_type_text[status.type]})`;
-				document.getElementById('user-quota').innerHTML = `${Math.round(status.quota * 10000 / status.authorized) / 100}%`;
-				_check_state(status.state);
-			})
-			.go();
-	};
-
-	var _update_state = function()
-	{
-		aja()
-			.url('/backuppc/state:'+_backup_id)
-			.on('200',function (status) {
-				document.getElementById('backup-status').innerHTML = `${_status_text[status.state]} (${(status.reason.length > 0)?_reason_text[status.reason]:''})`;
-				document.getElementById('lastGood').innerHTML = (status.lastGoodBackupTime === null)?'aucune':`${(new Date(status.lastGoodBackupTime * 1000)).toLocaleString()} (${_type_text[status.type]})`;
-				document.getElementById('user-quota').innerHTML = `${Math.round(status.quota * 10000 / status.authorized) / 100}%`;
-				_check_state(status.state);
-			})
-			.go();
+		document.getElementById('backup-status').innerHTML = `${_status_text[data.state]}`;
+		document.getElementById('backup-reason').innerHTML = `${(data.reason.length > 0)?_reason_text[data.reason]:''}`;
+		document.getElementById('backup-dead-count').innerHTML = data.deadCnt;
+		document.getElementById('lastGood').innerHTML = (data.lastGoodBackupTime === null)?'aucune':`${_local_date(data.lastGoodBackupTime)} (${_type_text[data.type]})`;
+		document.getElementById('user-quota').innerHTML = `${Math.round(data.quota * 10000 / data.authorized) / 100}%`;
 	};
 
 	var _update_catalog = function(path)
@@ -344,16 +335,49 @@ var BackupPC = (function () {
 		_backup_id = backup_id;
 		_session_id = session_id;
 		if (backup_id === null)
-		{
-			let modal = new bootstrap.Modal(document.getElementById('important-message'));
-			_print_in('modal-title','Attention !');
-			_print_in('modal-confirm','vu');
-			_print_in('modal-body','Aucun certificat permettant d\'identifier votre compte n\'a été présenté. Veuillez-vous reporter à la page \'rapport d\'installation\' pour obtenir les informations nécessaires.');
-			modal.show();
+			window.alert('Aucun certificat permettant d\'identifier votre compte n\'a été présenté. Veuillez-vous reporter à la page \'rapport d\'installation\' pour obtenir les informations nécessaires.');
+		_status_ws = new (BackupPCWebSocket())('/websocket/status');
+		_status_ws.onopen = function (event) {
+			this.send(JSON.stringify({
+				'command':'host',
+				'value':_backup_id
+			}));
+			this.send(JSON.stringify({
+				'command':'status',
+				'value':_backup_id
+			}));
 		}
-		_in_loop = [_update_state];
-		_loop();
+		_status_ws.onmessage = function (event) {
+//			console.log(event.data);
+			let obj = JSON.parse(event.data);
+			if (obj.name === 'unauthorized')
+			{
+				console.log(obj);
+				location.reload();
+			}
+			else if (obj.name === 'log')
+				console.log(obj.data);
+			else if (obj.name === 'error')
+				console.log(`erreur : ${obj.data}`);
+			else if (obj.name === 'message')
+				window.alert(obj.data);
+			else if (obj.name === 'next_wakeup')
+				document.getElementById('next-wakeup').innerHTML = (new Date(obj.data * 1000)).toLocaleString();
+			else if (obj.name === 'host')
+				_display_host(obj.data);
+			else if (obj.name === 'status')
+				_display_status(obj.data);
+			else
+				console.log(obj);
+		}
+		_status_ws.onclose = function (event) {
+			window.alert('connexion perdue');
+			location.reload();
+		}
+		_status_ws.connect();
 		_update_list();
+		_update_catalog(_backup_id);
+		_update_archives();
 	}
 
 	// méthodes publiques
@@ -372,15 +396,9 @@ var BackupPC = (function () {
 	// met à jour les données lorsque l'identifiant de sauvegarde choisi change
 	construct.prototype.update_all = function(backup_id)
 	{
-		_backup_id = backup_id;
-		_update_status(backup_id);
+		_update_host(backup_id);
 		_update_catalog(backup_id);
 		_update_archives();
-	}
-
-	construct.prototype.update_state = function()
-	{
-		_update_state();
 	}
 
 	construct.prototype.update_catalog = function(obj)
@@ -477,28 +495,30 @@ var BackupPC = (function () {
 	construct.prototype.start_backup = function()
 	{
 		var error = '';
-		_update_state();
+		_update_status();
 		if (! _idle)
 			return false;
-		let ws = new BackupPCWebSocket(`/websocket/dump:${_backup_id}`);
+		let ws = new (BackupPCWebSocket())(`/websocket/dump:${_backup_id}`);
 		ws.onopen = function () {
 			_blink('full_save');
-			_change_button('stop_save',true);
-			_in_loop = [];
+//			_change_button('stop_save',true);
 		}
 		ws.onclose = function () {
 			_unblink('full_save');
 			_change_button('full_save',true);
-			_change_button('stop_save',false);
+//			_change_button('stop_save',false);
 			if (error.length > 0)
 				window.alert(error);
 			else
 			{
-				_update_state();
+				_status_ws.send(JSON.stringify({
+					'command':'status',
+					'value':_backup_id
+				}));
 				if (_path === _backup_id)
 					_update_catalog(_path);			
 			}
-			_in_loop = [_update_state];
+			_update_status();
 		}
 		ws.onmessage = function (event) {
 			if (event.data.length > 0)
@@ -520,6 +540,7 @@ var BackupPC = (function () {
 		ws.onclose = function () {
 //			document.getElementById('just-wait').classList.remove('waiting');
 			_update_catalog(_path);
+			_update_status();
 		}
 		ws.connect();
 	};
