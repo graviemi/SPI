@@ -55,7 +55,7 @@ function command_list()
 	printf('% 40s % 15s % 15s % 30s'.PHP_EOL,'Identifiant','IP statique','IP dynamique','Utilisateur');
 	echo '-------------------------------------------------------------------------------------------------------'.PHP_EOL;
 	foreach ($hosts as $data)
-		printf('% 40s % 15s % 15s % 30s'.PHP_EOL,$data[1],$ips[$data[1]][0],$ips[$data[1]][1],$data[3]);
+		printf('% 40s % 15s % 15s % 30s'.PHP_EOL,$data[1],$ips[$data[1]][0],$ips[$data[1]][1],$ips[$data[1]][3]);
 }
 
 if ($argc === 1)
