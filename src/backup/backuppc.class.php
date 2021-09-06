@@ -222,7 +222,7 @@ share2path
 		$full = sprintf('%s/pc/%s/%d/f%s%s',conf::get('BACKUPPC_TOP_PATH'),$backup_id,$backup_num,$share,self::_to_fs_path($path));
 		while (is_dir($full) && (($hash = self::_find_hash($full)) === null))
 			$full = sprintf('%s/pc/%s/%d/f%s%s',conf::get('BACKUPPC_TOP_PATH'),$backup_id,++$backup_num,$share,self::_to_fs_path($path));
-		if (! is_dir($full))
+		if ($hash === null)
 			throw new exception('répertoire \'%s\' introuvable ou non lisible.',$full);
 		$dir = new directory($hash);
 		return $dir->catalog();
