@@ -121,6 +121,9 @@ var BackupPC = (function () {
 		button.classList.remove('working');
 	}
 
+	var _log = function(data)
+	{}
+
 	var _get_backup_base = function(path)
 	{
 		let elements = path.split('/');
@@ -473,11 +476,15 @@ var BackupPC = (function () {
 			this.send(JSON.stringify(request));
 		}
 		ws.onclose = function () {
-			document.getElementById('backup-create-zip').classList.remove('working');
+			_unblink('backup-create-zip');
 			_update_archives();
 			_empty_cart();
 		}
 		ws.onmessage = function (event) {
+			console.log(event.data);
+			let obj = JSON.parse(event.data);
+			if (obj.name === 'log')
+				console.log(obj.data);
 		}
 		ws.connect();
 	};

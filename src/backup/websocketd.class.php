@@ -150,14 +150,16 @@ class websocketd
 	protected static function _service_zipCreate()
 	{
 		$data = json_decode(fgets(self::$stdin),true);
+		self::_send($data);
 		if (! backuppc::user_own(self::$username,$data['backup_id']))
 		{
-			echo 'unauthorized'.PHP_EOL;
+			self::_message('error','unauthorized');
 			return false;
 		}
 		$command = sprintf('%s/BackupPC_zipCreate -h %s -n %s -s \'%s\'',conf::get('BACKUPPC_BIN_PATH'),$data['backup_id'],$data['backup_num'],urldecode($data['share']));
 		foreach ($data['paths'] as $path)
-			$command .= sprintf(' \'%s\'',$path);
+			$command .= sprintf(' \'%s\'',str_replace('\'','\'"\'"\'',$path));
+		self::_message('log',$command);
 		$path = sprintf('%s/tmp/%s-%s%s-%s.zip',conf::get('BACKUPPC_TOP_PATH'),$data['backup_id'],$data['backup_num'],strtr(urldecode($data['share']),'/','-'),date('YmdHis'));
 		if (! is_dir(dirname($path)))
 			mkdir(dirname($path));
@@ -174,7 +176,7 @@ class websocketd
 				if ($changed === false)
 					throw new Exception('erreur stream select');
 				if ($changed > 0)
-					printf('{"error":"%s"}%s',addcslashes(stream_get_contents($read[0]),'"'),PHP_EOL);
+					self::_message('log',stream_get_contents($read[0]));
 				$status = proc_get_status($process);
 			}
 			foreach ($pipes as $pipe)
@@ -223,7 +225,9 @@ class websocketd
 		$next_wakeup = 0;
 		$backup_id = null;
 		$command = null;
-		while ($command !== 'exit')
+		$job_backup_id = null;
+		$job = false;
+		while (true)
 		{
 			if ($next_wakeup < time())
 			{
@@ -231,8 +235,8 @@ class websocketd
 				$next_wakeup = (int)$infos['nextWakeup'];
 				self::_send(['name' => 'next_wakeup','data' => $next_wakeup]);
 			}
-			$wait = $next_wakeup - time() + 1;
-//			self::_message('log','J\'écoute (%d secondes).',$wait);
+			$wait = ($job === false)?$next_wakeup - time() + 1:1;
+			self::_message('log','J\'écoute (%d secondes).',$wait);
 			stream_set_blocking(STDIN,0);
 			$read = [STDIN];
 			$write = [];
@@ -263,10 +267,38 @@ class websocketd
 			}
 			if (self::$backup_id !== null)
 			{
-				$data = backuppc::get_status(self::$backup_id);
-				$data['quota'] = quota::get(self::$username);
-				$data['authorized'] = (int)conf::get('MAX_QUOTA');
-				self::_send(['name' => 'status','data' => $data]);
+				if (($job !== false) && ($job_backup_id === self::$backup_id))
+				{
+					$job = posix_getpgid($pid);
+					if ($job === false)
+					{
+						$status = backuppc::get_status(self::$backup_id);
+						$status['quota'] = quota::get(self::$username);
+						$status['authorized'] = (int)conf::get('MAX_QUOTA');
+						self::_send(['name' => 'status','data' => $status]);
+					}
+					elseif ($status['state'] === 'Status_backup_starting')
+					{
+						$status['state'] = 'Status_backup_in_progress';
+						self::_send(['name' => 'status','data' => $status]);
+					}
+				}
+				else
+				{
+					$status = backuppc::get_status(self::$backup_id);
+					$status['quota'] = quota::get(self::$username);
+					$status['authorized'] = (int)conf::get('MAX_QUOTA');
+					self::_send(['name' => 'status','data' => $status]);
+					if ($status['Job'] !== null)
+					{
+						$pid = $data['Job']['pid'];
+						self::_message('log','pid:%s',$pid);
+						$job = posix_getpgid($pid);
+						$job_backup_id = self::$backup_id;
+					}
+					else
+						$job = false;
+				}
 			}
 		}
 		self::_message('log','Au revoir.');
