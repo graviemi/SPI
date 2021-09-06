@@ -117,7 +117,7 @@ class server
 	public static function modified_since($time,$cache = 'public')
 	{
 		$last_modified = gmdate("D, d M Y H:i:s",$time)." GMT";
-		$if_modified_since = arr::get($_SERVER,"HTTP_IF_MODIFIED_SINCE");
+		$if_modified_since = $_SERVER['HTTP_IF_MODIFIED_SINCE'] ?? '';
 		if (strcasecmp($if_modified_since,$last_modified) === 0)
 		{
 			self::status(304);
