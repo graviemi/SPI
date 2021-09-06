@@ -219,9 +219,10 @@ share2path
 
 	public static function list_directory(string $backup_id, string $backup_num, string $share, string $path)
 	{
-		$full = sprintf('%s/pc/%s/%d/f%s%s',conf::get('BACKUPPC_TOP_PATH'),$backup_id,$backup_num,$share,self::_to_fs_path($path));
-		while (is_dir($full) && (($hash = self::_find_hash($full)) === null))
-			$full = sprintf('%s/pc/%s/%d/f%s%s',conf::get('BACKUPPC_TOP_PATH'),$backup_id,++$backup_num,$share,self::_to_fs_path($path));
+		$backup_path = sprintf('%s/pc/%s/%d',conf::get('BACKUPPC_TOP_PATH'),$backup_id,$backup_num);
+		while (is_dir($backup_path)
+			&& (($hash = self::_find_hash(sprintf('%s/f%s%s',$backup_path,$share,self::_to_fs_path($path)))) === null))
+			$backup_path = sprintf('%s/pc/%s/%d',conf::get('BACKUPPC_TOP_PATH'),$backup_id,++$backup_num);
 		if ($hash === null)
 			throw new exception('répertoire \'%s\' introuvable ou non lisible.',$full);
 		$dir = new directory($hash);
