@@ -220,12 +220,10 @@ share2path
 	public static function list_directory(string $backup_id, string $backup_num, string $share, string $path)
 	{
 		$full = sprintf('%s/pc/%s/%d/f%s%s',conf::get('BACKUPPC_TOP_PATH'),$backup_id,$backup_num,$share,self::_to_fs_path($path));
-		if (! is_dir($full))
-			throw new exception('répertoire \'%s\' introuvable ou non lisible.',$full);
 		while (is_dir($full) && (($hash = self::_find_hash($full)) === null))
 			$full = sprintf('%s/pc/%s/%d/f%s%s',conf::get('BACKUPPC_TOP_PATH'),$backup_id,++$backup_num,$share,self::_to_fs_path($path));
 		if (! is_dir($full))
-			throw new exception('fichier attrib introuvable ou non listable.');
+			throw new exception('répertoire \'%s\' introuvable ou non lisible.',$full);
 		$dir = new directory($hash);
 		return $dir->catalog();
 	}
