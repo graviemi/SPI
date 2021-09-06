@@ -206,21 +206,28 @@ share2path
 		return $quota;
 	}
 
+	protected static function _find_hash(string $path)
+	{
+		$list = scandir($path);
+		foreach ($list as $name)
+		{
+			if (preg_match('|^attrib_([0-9a-f]+)$|i',$name,$matches))
+				return $matches[1];
+		}
+		return null;
+	}
+
 	public static function list_directory(string $backup_id, string $backup_num, string $share, string $path)
 	{
 		$full = sprintf('%s/pc/%s/%d/f%s%s',conf::get('BACKUPPC_TOP_PATH'),$backup_id,$backup_num,$share,self::_to_fs_path($path));
 		if (! is_dir($full))
 			throw new exception('répertoire \'%s\' introuvable ou non lisible.',$full);
-		$list = scandir($full);
-		foreach ($list as $name)
-		{
-			if (preg_match('|^attrib_([0-9a-f]+)$|i',$name,$matches))
-			{
-				$dir = new directory($matches[1]);
-				return $dir->catalog();
-			}
-		}
-		return [];
+		while (is_dir($full) && (($hash = self::_find_hash($full)) === null))
+			$full = sprintf('%s/pc/%s/%d/f%s%s',conf::get('BACKUPPC_TOP_PATH'),$backup_id,++$backup_num,$share,self::_to_fs_path($path));
+		if (! is_dir($full))
+			throw new exception('fichier attrib introuvable ou non listable.');
+		$dir = new directory($hash);
+		return $dir->catalog();
 	}
 
 	// renvoi les informations BackupPC
