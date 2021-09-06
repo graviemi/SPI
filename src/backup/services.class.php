@@ -6,7 +6,9 @@ use tools\session,
 	tools\session\cookie,
 	tools\session\memcached,
 	tools\template,
-	tools\http\server;
+	tools\http\server,
+	tools\type,
+	tools\shell;
 
 class services
 {
@@ -27,6 +29,7 @@ class services
 				'/backuppc/simple' => ['_service_simple',null,true],
 				'/backuppc/list' => ['_service_list','application/json',true],
 				'/backuppc/list_archives' => ['_service_list_archives','application/json',true],
+				'/backuppc/download' => ['_service_download',null,true],
 				'/backuppc/download_archive' => ['_service_download_archive',null,true],
 				'/backuppc/delete_archive' => ['_service_delete_archive','application/json',true]
 			],
@@ -269,6 +272,23 @@ class services
 		}
 		else
 			throw new exception('erreur de syntaxe \'%s\'',$path);
+	}
+
+	protected static function _service_download(string $path)
+	{
+
+		if (preg_match('|^([^/]+)/(\d+)/([^/]+)/(.*)$|',urldecode($path),$matches))
+		{
+			header(sprintf("Content-Type: %s",type::mime($matches[4])));
+			passthru(sprintf('%s/BackupPC_zcat -h %s -n %s -s \'%s\' \'/%s\'',
+				conf::get('BACKUPPC_BIN_PATH'),
+				$matches[1],
+				$matches[2],
+				shell::escape_single_quoted(urldecode($matches[3])),
+				shell::escape_single_quoted($matches[4])));
+		}
+		else
+			server::not_found();
 	}
 
 	// signe une certificat à partir d'une requête de signature.

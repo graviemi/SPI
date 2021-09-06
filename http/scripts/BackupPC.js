@@ -85,19 +85,18 @@ var BackupPC = (function () {
 		arr[1] = decodeURIComponent(arr[1]);
 
 		return arr;
-	};
+	}
 
 	var _print_in = function(id,html)
 	{
 		let element = document.getElementById(id);
 		element.innerHTML = html;
-	};
+	}
 
 	var _print_text_in = function(id,text)
 	{
-		let element = document.getElementById(id);
-		element.innerText = (typeof text === 'string')?text:'';
-	};
+		document.getElementById(id).innerText = text;
+	}
 
 	var _change_button = function(id, enable)
 	{
@@ -106,7 +105,7 @@ var BackupPC = (function () {
 			button.removeAttribute('disabled');
 		else
 			button.setAttribute('disabled','');
-	};
+	}
 
 	var _blink = function(id)
 	{
@@ -173,10 +172,10 @@ var BackupPC = (function () {
 	{
 //		console.log(data);
 		_can_save = data.can_save;
-		document.getElementById('host-current-ip').innerHTML = data.current;
-		document.getElementById('host-static-ip').innerHTML = data.static;
-		document.getElementById('host-user').innerHTML = data.user;
-		document.getElementById('can_save').innerHTML = (data.can_save)?'possible':'impossible';				
+		_print_text_in('host-current-ip',data.current);
+		_print_text_in('host-static-ip',data.static);
+		_print_text_in('host-user',data.user);
+		_print_text_in('can_save',(data.can_save)?'possible':'impossible');				
 		_update_status();
 	}
 
@@ -208,11 +207,11 @@ var BackupPC = (function () {
 			_change_button('full_save',false);
 //			_change_button('stop_save',true);
 		}
-		document.getElementById('backup-status').innerHTML = `${_status_text[data.state]}`;
-		document.getElementById('backup-reason').innerHTML = `${(data.reason.length > 0)?_reason_text[data.reason]:''}`;
-		document.getElementById('backup-dead-count').innerHTML = data.deadCnt;
-		document.getElementById('lastGood').innerHTML = (data.lastGoodBackupTime === null)?'aucune':`${_local_date(data.lastGoodBackupTime)} (${_type_text[data.type]})`;
-		document.getElementById('user-quota').innerHTML = `${Math.round(data.quota * 10000 / data.authorized) / 100}%`;
+		_print_text_in('backup-status',`${_status_text[data.state]}`);
+		_print_text_in('backup-reason',`${(data.reason.length > 0)?_reason_text[data.reason]:''}`);
+		_print_text_in('backup-dead-count',data.deadCnt);
+		_print_text_in('lastGood',(data.lastGoodBackupTime === null)?'aucune':`${_local_date(data.lastGoodBackupTime)} (${_type_text[data.type]})`);
+		_print_text_in('user-quota',`${Math.round(data.quota * 10000 / data.authorized) / 100}%`);
 	};
 
 	var _update_catalog = function(path)
@@ -261,7 +260,7 @@ var BackupPC = (function () {
 			let data = _catalog[path];
 			let child = document.createElement('tr');
 			child.dataset.path = path;
-			child.innerHTML =  `<td><a class="${(data.is_dir)?'bi-folder2':'bi-file-earmark'}" onclick="${(data.is_dir)?'backuppc.update_catalog':'backuppc.download_file'}(this)"> ${data.label.escapeHTML()}</a></td>
+			child.innerHTML = `<td><a class="${(data.is_dir)?'bi-folder2':'bi-file-earmark'}" onclick="${(data.is_dir)?'backuppc.update_catalog':'backuppc.download_file'}(this)"> ${data.label.escapeHTML()}</a></td>
 			<td>${_human_size(data.size)}</td>
 			<td>${_local_date(data.date)}</td>
 			<td>
@@ -275,9 +274,9 @@ var BackupPC = (function () {
 	var _update_cart = function()
 	{
 		if (Object.keys(_cart).length === 0)
-			document.getElementById('backup-share').innerHTML = '';
+			_print_text_in('backup-share','');
 		else
-			document.getElementById('backup-share').innerHTML = `sauvegarde n°${_backup_num}:${decodeURIComponent(_share)} (${Object.keys(_cart).length} objet(s))`;
+			_print_text_in('backup-share',`sauvegarde n°${_backup_num}:${decodeURIComponent(_share)} (${Object.keys(_cart).length} objet(s))`);
 		var backup_cart = document.getElementById('backup-cart');
 		backup_cart.innerHTML = '';
 		for (path in _cart)
@@ -351,7 +350,7 @@ var BackupPC = (function () {
 			}));
 		}
 		_status_ws.onmessage = function (event) {
-			console.log(event.data);
+//			console.log(event.data);
 			let obj = JSON.parse(event.data);
 			if (obj.name === 'unauthorized')
 			{
@@ -365,7 +364,7 @@ var BackupPC = (function () {
 			else if (obj.name === 'message')
 				window.alert(obj.data);
 			else if (obj.name === 'next_wakeup')
-				document.getElementById('next-wakeup').innerHTML = (new Date(obj.data * 1000)).toLocaleString();
+				_print_text_in('next-wakeup',(new Date(obj.data * 1000)).toLocaleString());
 			else if (obj.name === 'host')
 				_display_host(obj.data);
 			else if (obj.name === 'status')
@@ -552,6 +551,11 @@ var BackupPC = (function () {
 		}
 		ws.connect();
 	};
+
+	construct.prototype.download_file = function(obj)
+	{
+		window.open(`/backuppc/download:${encodeURI(obj.parentElement.parentElement.dataset.path)}`);
+	}
 
 	return construct;
 }());
