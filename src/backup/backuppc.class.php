@@ -208,11 +208,13 @@ share2path
 
 	protected static function _find_hash(string $path)
 	{
+		IF (! is_dir($path))
+			return null;
 		$list = scandir($path);
 		foreach ($list as $name)
 		{
-			if (preg_match('|^attrib_([0-9a-f]+)$|i',$name,$matches))
-				return $matches[1];
+			if (strncmp('attrib_',$name,7) === 0)
+				return substr($name,7);
 		}
 		return null;
 	}
@@ -266,43 +268,6 @@ share2path
 			$data = self::_perl_decode($matches[1]);
 			if ($data === null)
 				$data = ['json_error' => json_last_error_msg()];
-		}
-		return array_replace($default,$data);
-	}
-
-	// renvoi le status d'une sauvegarde
-	public static function get_backup_status(string $backup_id)
-	{
-		$data = [];
-		$default = [
-			'userReq' => null,
-			'CmdQueueOn' => null,
-			'reason' => 'Reason_nothing_to_do',
-			'aliveCnt' => null,
-			'endTime' => '',
-			'UserQueueOn' => null,
-			'activeJob' => 0,
-			'Job' => null,
-			'deadCnt' => 0,
-			'BgQueueOn' => 0,
-			'state' => 'Status_idle',
-			'type' => null,
-			'lastGoodBackupTime' => null,
-			'startTime' => null
-		];
-		exec(sprintf('%s/BackupPC_serverMesg status host\\(%s\\)',conf::get('BACKUPPC_BIN_PATH'),$backup_id),$output,$code);
-//		$data['output'] = $output[0];
-		if (preg_match('|^Got reply: %([^ ]+) = (\([^)]*\));$|',$output[0],$matches))
-		{
-			$parser = new perl_parser();
-			try {
-				$data = $parser->parse($matches[2]);
-			}
-			catch (exception $e) {
-				$data['exception'] = $e->getMessage();
-			}
-//			$data['output'] = $output[0];
-//			$data['match'] = $matches[2];
 		}
 		return array_replace($default,$data);
 	}
