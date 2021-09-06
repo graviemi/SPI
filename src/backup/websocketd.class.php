@@ -150,7 +150,6 @@ class websocketd
 	protected static function _service_zipCreate()
 	{
 		$data = json_decode(fgets(self::$stdin),true);
-		self::_send($data);
 		if (! backuppc::user_own(self::$username,$data['backup_id']))
 		{
 			self::_message('error','unauthorized');
@@ -159,7 +158,6 @@ class websocketd
 		$command = sprintf('%s/BackupPC_zipCreate -h %s -n %s -s \'%s\'',conf::get('BACKUPPC_BIN_PATH'),$data['backup_id'],$data['backup_num'],urldecode($data['share']));
 		foreach ($data['paths'] as $path)
 			$command .= sprintf(' \'%s\'',str_replace('\'','\'"\'"\'',$path));
-		self::_message('log',$command);
 		$path = sprintf('%s/tmp/%s-%s%s-%s.zip',conf::get('BACKUPPC_TOP_PATH'),$data['backup_id'],$data['backup_num'],strtr(urldecode($data['share']),'/','-'),date('YmdHis'));
 		if (! is_dir(dirname($path)))
 			mkdir(dirname($path));
@@ -291,7 +289,7 @@ class websocketd
 					self::_send(['name' => 'status','data' => $status]);
 					if ($status['Job'] !== null)
 					{
-						$pid = $data['Job']['pid'];
+						$pid = $status['Job']['pid'] ?? null;
 						self::_message('log','pid:%s',$pid);
 						$job = posix_getpgid($pid);
 						$job_backup_id = self::$backup_id;
