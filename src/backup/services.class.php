@@ -271,7 +271,7 @@ class services
 			echo json_encode($catalog);
 		}
 		else
-			throw new exception('erreur de syntaxe \'%s\'',$path);
+			throw new exception('erreur de syntaxe \'%s\'',$dir_path);
 	}
 
 	protected static function _service_download(string $path)
