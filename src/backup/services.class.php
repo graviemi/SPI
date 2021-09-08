@@ -218,7 +218,10 @@ class services
 
 	protected static function _service_catalog()
 	{
-		$dir_path = json_decode(file_get_contents('php://input'),true)['path'];
+		$input = file_get_contents('php://input');
+		$dir_path = @json_decode($input,true)['path'];
+		if (json_last_error() !== JSON_ERROR_NONE)
+			throw new exception('erreur json %s : %s',json_last_error_msg(),$input);
 		if (preg_match('|^([^/]+)$|',$dir_path,$matches))
 		{
 			$catalog = [];
