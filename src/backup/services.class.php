@@ -138,6 +138,7 @@ class services
 
 	protected static function _service_infos()
 	{
+		throw new exception('test exception');
 		phpinfo();
 	}
 
@@ -467,16 +468,9 @@ class services
 			}
 			if ($service[1] !== null)
 				header('Content-Type: '.$service[1]);
-			try
-			{
-				$method = $service[0];
-				// error_log(sprintf('service : %s',$method).PHP_EOL.PHP_EOL,3,'/etc/BackupPC/debug.log');
-				self::$method($data);
-			}
-			catch (exception $e)
-			{
-				echo $e->getMessage();
-			}
+			$method = $service[0];
+			// error_log(sprintf('service : %s',$method).PHP_EOL.PHP_EOL,3,'/etc/BackupPC/debug.log');
+			self::$method($data);
 		}
 		elseif (self::$backup_id === null)
 			server::temporary_redirect('/install');

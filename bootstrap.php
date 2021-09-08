@@ -11,9 +11,11 @@ class _bootstrap
 
 	public static function exception($exception)
 	{
-		echo $exception->getMessage().PHP_EOL;
-		printf('%s (%s)%s',$exception->getFile(),$exception->getLine(),PHP_EOL);
-		print_r($exception->getTrace());
+		$message = $exception->getMessage();
+		$message .= sprintf(', %s (%s)',$exception->getFile(),$exception->getLine());
+		foreach ($exception->getTrace() as $trace)
+			$message .= sprintf(', %s (%s)',$trace['file'],$trace['line']);
+		error_log($message);
 	}
 
 	public static function init()
