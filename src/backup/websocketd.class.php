@@ -35,34 +35,6 @@ class websocketd
 			self::_send(['name' => $type, 'data' => vsprintf($message,$args)]);
 	}
 
-	protected static function _get_ip()
-	{
-		return $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'];
-	}
-
-	protected static function _check_ping(string $ip) : bool
-	{
-		return @exec(sprintf('ping -c 1 -n -W 1 %s',$ip),$output,$code) && ($code === 0);
-	}
-
-	protected static function _check_tcp(string $ip, string $port) : bool
-	{
-		return @fclose(fsockopen($ip, $port, $error_code, $error_message, 1));
-	}
-
-	protected static function _check_ssh_rsync(string $ip, string $backup_id = null) : bool
-	{
-		$output = [];
-		if ($backup_id === null)
-			$user = self::$username;
-		else
-			$user = dynhosts::user($backup_id);
-		return (@exec($com = sprintf('ssh -o StrictHostKeyChecking=no -o ConnectTimeout=1 %s@%s "rsync --version"',$user,$ip),$output,$code) !== false)
-			&& ($code !== 255)
-			&& (count($output) > 0)
-			&& preg_match('|^rsync\h+(version\h+[^\n\r]+)|',$output[0]);
-	}
-
 	protected static function _exec(string $command, callable $stdout, callable $stderr) : bool
 	{
 		$descriptors = [['pipe','r'],['pipe','w'],['pipe','w']];
@@ -112,7 +84,7 @@ class websocketd
 			self::_message('message','sauvegarde impossible l\'IP de ce compte ne peut être déterminée.');
 			return false;
 		}
-		dynhosts::update($backup_id,self::_get_ip());
+		dynhosts::update($backup_id,network::get_ip());
 		$command = sprintf('%s/BackupPC_dump -i %s',conf::get('BACKUPPC_BIN_PATH'),$backup_id);
 		self::_exec($command,
 			function($stream) {
@@ -120,9 +92,11 @@ class websocketd
 				{
 					if (strncmp($line,'dump failed: DumpPreUserCmd returned error',42) === 0)
 						websocketd::_message('message','Votre quota est épuisé.');
+					elseif ($line === 'incr backup complete')
+						websocketd::_message('message','Sauvegarde terminée.');
 				}
 			},
-			function($stream) { echo stream_get_contents($stream).PHP_EOL; }
+			function($stream) { websocketd::_message('log',stream_get_contents($stream)); }
 		);
 		quota::set(self::$username);
 	}
@@ -204,16 +178,18 @@ class websocketd
 			self::_message('error','non autorisé');
 			return false;
 		}
-		$ip = self::_get_ip();
+		$ip = network::get_ip();
+		$user = dynhosts::user($backup_id);
 		self::_send([
 			'name' => 'host',
 			'data' => [
 				'current' => ($backup_id === self::$certificate_id)?$ip:'inconnue',
 				'static' => dynhosts::static_ip($backup_id),
-				'user' => dynhosts::user($backup_id),
-				'can_save' => self::_check_ping($ip)
-					&& self::_check_tcp($ip,22)
-					&& self::_check_ssh_rsync($ip,$backup_id)
+				'user' => $user ?? 'inconnu.',
+				'can_save' => network::check_ping($ip)
+					&& network::check_tcp($ip,22)
+					&& ($user !== null)
+					&& (network::check_ssh_rsync($ip,$user,$rsync_version) === 0)
 			]
 		]);
 	}
@@ -234,14 +210,14 @@ class websocketd
 				self::_send(['name' => 'next_wakeup','data' => $next_wakeup]);
 			}
 			$wait = ($job === false)?$next_wakeup - time() + 1:1;
-			self::_message('log','J\'écoute (%d secondes).',$wait);
+//			self::_message('log','J\'écoute (%d secondes).',$wait);
 			stream_set_blocking(STDIN,0);
 			$read = [STDIN];
 			$write = [];
 			$except = [];
 			$changed = @stream_select($read,$write,$except,$wait);
 			if ($changed === false)
-				throw new Exception('erreur stream select');
+				throw new exception('erreur stream select');
 			if ($changed > 0)
 			{
 				$content = stream_get_contents(STDIN);
@@ -249,7 +225,7 @@ class websocketd
 				foreach ($messages as $message)
 				{
 					$data = json_decode($message,true);
-					if ($data === null)
+					if (json_last_error() !== JSON_ERROR_NONE)
 					{
 						self::_message('error','erreur de syntaxe JSON.');
 						continue;

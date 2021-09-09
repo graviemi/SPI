@@ -480,7 +480,7 @@ var BackupPC = (function () {
 			_empty_cart();
 		}
 		ws.onmessage = function (event) {
-			console.log(event.data);
+//			console.log(event.data);
 			let obj = JSON.parse(event.data);
 			if (obj.name === 'log')
 				console.log(obj.data);
@@ -514,23 +514,17 @@ var BackupPC = (function () {
 			_unblink('full_save');
 			_change_button('full_save',true);
 //			_change_button('stop_save',false);
-			if (error.length > 0)
-				window.alert(error);
-			else
-			{
-				_status_ws.send(JSON.stringify({
-					'command':'status',
-					'value':_backup_id
-				}));
-				if (_path === _backup_id)
-					_update_catalog(_path);			
-			}
+			_update_status();
+			if (_path === _backup_id)
+				_update_catalog(_path);			
 			_manual_backup = false;
 		}
 		ws.onmessage = function (event) {
-			if (event.data.length > 0)
-				error = event.data;
-			console.log(event.data);
+			let obj = JSON.parse(event.data);
+			if (obj.name === 'log')
+				console.log(obj.data);
+			else if (obj.name === 'message')
+				window.alert(obj.data);
 		}
 		ws.connect();
 	};

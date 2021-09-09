@@ -54,91 +54,14 @@ class services
 	protected static $username = null;
 	protected static $backup_id = null;
 
-	protected static function _uniq_id()
-	{
-		return md5(dechex(time()).file_get_contents('/dev/random',false,null,0,11));
-	}
-
-	protected static function _get_ip()
-	{
-		return $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'];
-	}
-
-	protected static function _get_static_ip(string $backup_id)
-	{
-		if (($ip = dynhosts::static_ip($backup_id)) === null)
-			return 'inconnue';
-		return $ip;
-	}
-
-	protected static function _check_ping(string $ip) : bool
-	{
-		return @exec(sprintf('ping -c 1 -n -W 1 %s',$ip),$output,$code) && ($code === 0);
-	}
-
-	protected static function _check_tcp(string $ip, string $port) : bool
-	{
-		return @fclose(fsockopen($ip, $port, $error_code, $error_message, 1));
-	}
-
-	protected static function _check_ssh_rsync(string $ip, string $backup_id = null) : array
-	{
-		$report = [
-			'ssh' => false,
-			'rsync' => false
-		];
-		$output = [];
-		if ($backup_id === null)
-			$user = self::$username;
-		else
-			$user = dynhosts::user($backup_id);
-		error_log($backup_id.' '.$user.PHP_EOL,3,'/etc/BackupPC/debug.log');
-		if (@exec($com = sprintf('ssh -o StrictHostKeyChecking=no -o ConnectTimeout=1 %s@%s "rsync --version"',$user,$ip),$output,$code) !== false)
-		{
-			error_log($com.PHP_EOL,3,'/etc/BackupPC/debug.log');
-			$report['ssh'] = ($code !== 255);
-			if ((count($output) > 0) && preg_match('|^rsync\h+(version\h+[^\n\r]+)|',$output[0],$matches))
-				$report['rsync'] = $matches[1];
-		}
-		return $report;
-	}
-
-	protected static function _report(string $ip)
-	{
-		$accounts = [];
-		$hosts_list = backuppc::hosts_list();
-		foreach ($hosts_list as $data)
-		{
-			if (backuppc::user_own(self::$username,$data[1]))
-				$accounts[] = $data[1];
-		}
-		$report = [
-			'accounts' => $accounts,
-			'count' => count($accounts),
-			'ping' => self::_check_ping($ip),
-			'tcp' => $tcp = self::_check_tcp($ip,'22'),
-			'ssh' => false,
-			'rsync' => false,
-			'cert' => (self::$backup_id !== null)
-		];
-		if ($report['tcp'])
-		{
-			$data = self::_check_ssh_rsync($ip,self::$backup_id);
-			$report['ssh'] = $data['ssh'];
-			$report['rsync'] = $data['rsync'];
-		}
-		return $report;
-	}
-
 	protected static function _service_ip()
 	{
 		header('Content-Type: text/plain');
-		echo self::_get_ip();
+		echo network::get_ip();
 	}
 
 	protected static function _service_infos()
 	{
-		throw new exception('test exception');
 		phpinfo();
 	}
 
@@ -220,11 +143,11 @@ class services
 	{
 		$input = file_get_contents('php://input');
 		$dir_path = @json_decode($input,true)['path'];
+		$catalog = [];
 		if (json_last_error() !== JSON_ERROR_NONE)
-			throw new exception('erreur json %s : %s',json_last_error_msg(),$input);
-		if (preg_match('|^([^/]+)$|',$dir_path,$matches))
+			error_log(sprintf('erreur json %s : %s',json_last_error_msg(),$input));
+		elseif (preg_match('|^([^/]+)$|',$dir_path,$matches))
 		{
-			$catalog = [];
 			$list = backuppc::read_backups($matches[1]);
 			foreach ($list as $data)
 			{
@@ -237,11 +160,9 @@ class services
 				];
 			}
 			uasort($catalog,['self','_sort_backups']);
-			echo json_encode($catalog);
 		}
 		elseif (preg_match('|^([^/]+)/([0-9]+)$|',$dir_path,$matches))
 		{
-			$catalog = [];
 			$list = backuppc::read_shares($matches[1],$matches[2]);
 			foreach ($list as $name)
 			{
@@ -254,13 +175,11 @@ class services
 				];
 			}
 			uasort($catalog,['self','_sort_catalog']);
-			echo json_encode($catalog);
 		}
 		elseif (preg_match('|^([^/]+)/([0-9]+)/([^/]+)(.*)$|',$dir_path,$matches))
 		{
 			[,$backup_id,$backup_num,$share,$path] = $matches;
 			$list = backuppc::list_directory($backup_id,$backup_num,$share,$path);
-			$catalog = [];
 			foreach ($list as $data)
 			{
 				$catalog[$dir_path.'/'.$data['name']] = [
@@ -272,10 +191,10 @@ class services
 				];
 			}
 			uasort($catalog,['self','_sort_catalog']);
-			echo json_encode($catalog);
 		}
 		else
-			throw new exception('erreur de syntaxe \'%s\'',$dir_path);
+			error_log(sprintf('erreur de syntaxe \'%s\'',$dir_path));
+		echo json_encode($catalog);
 	}
 
 	protected static function _service_download(string $path)
@@ -326,7 +245,7 @@ class services
 		file_put_contents(sprintf('%s/pc/%s.pl',conf::get('BACKUPPC_CONF_PATH'),$backup_id),$configuration);
 
 		// Ajout de la machine à la listes des adresses IP.
-		dynhosts::record($backup_id,self::_get_ip(),$data['username']);
+		dynhosts::record($backup_id,network::get_ip(),$data['username']);
 
 		// Mise à jour du fichier des machines de backuppc "hosts"
 		backuppc::hosts_update(self::$session['username'],$data['hostname']);
@@ -335,7 +254,7 @@ class services
 	protected static function _service_backuppc()
 	{
 		if ((self::$backup_id !== null) && backuppc::user_own(self::$username,self::$backup_id))
-			dynhosts::update(self::$backup_id,self::_get_ip());
+			dynhosts::update(self::$backup_id,network::get_ip());
 		foreach ($_SERVER as $key => $value)
 			putenv(sprintf('%s=%s',$key,$value));
 		putenv(sprintf('REMOTE_USER=%s',self::$username));
@@ -356,7 +275,32 @@ class services
 
 	protected static function _service_install(string $data = null)
 	{
-		require __DIR__.'/templates/install.php';
+		$accounts = [];
+		$hosts_list = backuppc::hosts_list();
+		foreach ($hosts_list as $data)
+		{
+			if (backuppc::user_own(self::$username,$data[1]))
+				$accounts[] = $data[1];
+		}
+		$code = -1;
+		$version = 'inconnue';
+		$html = new template(__DIR__.'/templates/install.php',[
+			'username' => self::$username,
+			'server_name' => conf::get('SERVER_NAME'),
+			'ip' => $ip = network::get_ip(),
+			'accounts' => $accounts,
+			'count' => count($accounts),
+			'ping' => network::check_ping($ip),
+			'tcp' => $tcp = network::check_tcp($ip,'22'),
+			'cert' => ($cert = (self::$backup_id !== null)),
+			'ssh' => $tcp
+				&& $cert
+				&& (($user = dynhosts::user(self::$backup_id)) !== null)
+				&& (($code = network::check_ssh_rsync($ip,$user,$version)) !== 255),
+			'rsync' => $code === 0,
+			'rsync_version' => $version
+		]);
+		echo $html;
 	}
 
 	protected static function _service_win10_host()
