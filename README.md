@@ -118,16 +118,16 @@ Le code serveur est constitué de classes PHP contenues dans /src chargées auto
 
 Les classes principales sont les suivantes :
 
+- /src/backup/backuppc.class.php : interaction avec les fichiers de backuppc.
+- /src/backup/CA.class.php : signature des certificats de comptes de sauvegarde.
+- /src/backup/conf.class.php : encapsulation des paramètres de configuration.
+- /src/backup/directory.class.php : lecture des fichiers de répertoire BackupPC via le hash du fichier "attrib_..."
+- /src/backup/dynhosts.class.php : gestion de la base clé valeur db4 pour la résolution des noms de compte de sauvegarde (identifiant de sauvegarde => IP statique, IP dynamique, date de récupération de l'IP dynamique, nom de login ssh).
+- /src/backup/exception.class.php : classe des exceptions programme.
+- /src/backup/network.class.php : classe utilitaire pour les tests de connexion au compte utilisateur.
+- /src/backup/quota.class.php : gestion de la base clé valeur db4 contenant les quotas utilisateur (nom d'utilisateur => espace disque utilisé).
 - /src/backup/services.class.php : prise en charge des requêtes HTTP. Chaque URL d'un service correspond à une méthode
 de la classe. Des données peuvent être passées dans l'URL aprés un ":".
 - /src/backup/websocketd.class.php : prise en charge des connexions websocket. Chaque URL d'un service correspond à une
 méthode de la classe.
-- /src/backup/backuppc.class.php : interaction avec backuppc. Lecture / écriture des fichiers backuppc.
-- /src/backup/conf.class.php : encapsulation des paramètres de configuration.
-- /src/backup/directory.class.php : lecture des fichiers de répertoire BackupPC
-- /src/backup/dynhosts.class.php : gestion de la base db4 pour la résolution des noms.
-- /src/backup/exception.class.php : classe des exceptions programme.
-- /src/backup/perl_parser.class.php : parseur partiel pour les retours au format perl.
-- /src/backup/quota.class.php : gestion de la base db4 contenant les quotas utilisateur.
-- /src/backup/tokenizer.class.php : classe d'analyse lexicale simple.
-- /src/tools contient des classes utilitaires.
+- /src/tools : contient des classes utilitaires.
