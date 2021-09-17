@@ -70,7 +70,10 @@ class directory
 			throw new exception('prefixe du fichier catalogue \'%s\' incorrecte',$this->path);
 		$this->index = 4;
 		while ($this->index < strlen($this->contents))
-			$catalog[] = $this->_read_entry();
+		{
+			$entry = $this->_read_entry();
+			$catalog[$entry['name']] = $entry;
+		}
 		return $catalog;
 	}
 }

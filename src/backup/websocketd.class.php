@@ -203,13 +203,14 @@ class websocketd
 		$job = false;
 		while (true)
 		{
-			if ($next_wakeup < time())
+			$time = time();
+			if ($next_wakeup < $time)
 			{
 				$infos = backuppc::get_infos();
 				$next_wakeup = (int)$infos['nextWakeup'];
 				self::_send(['name' => 'next_wakeup','data' => $next_wakeup]);
 			}
-			$wait = ($job === false)?$next_wakeup - time() + 1:1;
+			$wait = ($job === false)?$next_wakeup - $time + 1:1;
 //			self::_message('log','J\'écoute (%d secondes).',$wait);
 			stream_set_blocking(STDIN,0);
 			$read = [STDIN];
@@ -284,6 +285,8 @@ class websocketd
 		printf("backup_id:%s\n",self::$backup_id);
 		printf("username:%s\n",self::$username);
 		print_r($_SERVER);
+		echo PHP_EOL;
+		toto();
 		echo PHP_EOL;
 	}
 

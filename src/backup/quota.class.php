@@ -26,4 +26,11 @@ class quota
 		$db = self::_db(true);
 		$db[$username] = backuppc::quota($username);
 	}
+
+	// mettre à jour le quota d'un utilisateur
+	public static function remove(string $username)
+	{
+		$db = self::_db(true);
+		unset($db[$username]);
+	}
 }

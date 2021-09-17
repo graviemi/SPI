@@ -41,11 +41,7 @@ var BackupPC = (function () {
 		'partial': 'partielle'
 	};
 
-	var _username,
-		_backup_id,
-		_current_id,
-		_session_id,
-		_timeout,
+	var _backup_id,
 		_path,
 		_status_ws;
 	var _can_save = false;
@@ -134,34 +130,10 @@ var BackupPC = (function () {
 		};	
 	};
 
-	// mise à jour de la liste des comptes sauvegardés pour l'utilisateur courant
-	var _update_list = function()
+	var _update_host = function()
 	{
-		aja()
-			.url('/backuppc/list')
-			.on('200',function (list) {
-				_backup_id = (_current_id === null)?list[0]:_current_id;
-				_display_list(list);
-			})
-			.go();
-	}
-
-	var _display_list = function(list)
-	{
-		var select = document.getElementById('user-backups-list');
-		for (backup_id of list)
-		{
-			let option = document.createElement('option');
-			option.value = backup_id;
-			option.text = backup_id + ((backup_id === _current_id)?' (courante)':'');
-			option.selected = (backup_id === _backup_id);
-			select.add(option);
-		}
-	};
-	
-	var _update_host = function(backup_id)
-	{
-		_backup_id = backup_id;
+		if (_backup_id === null)
+			return ;
 		_status_ws.send(JSON.stringify({
 			'command':'host',
 			'value':_backup_id
@@ -179,8 +151,10 @@ var BackupPC = (function () {
 		_update_status();
 	}
 
-	var _update_status = function(/*backup_id*/)
+	var _update_status = function()
 	{
+		if (_backup_id === null)
+			return ;
 		_status_ws.send(JSON.stringify({
 			'command':'status',
 			'value':_backup_id
@@ -216,7 +190,10 @@ var BackupPC = (function () {
 
 	var _update_catalog = function(path)
 	{
+		if (path === null)
+			return ;
 		_path = path;
+//		console.log(`path:${path}`);
 		aja()
 			.method('put')
 			.url('/backuppc/catalog')
@@ -330,31 +307,20 @@ var BackupPC = (function () {
 	}
 
 	// constructeur
-	function construct(username, backup_id, session_id)
+	function construct(host_backup_id)
 	{
-		_username = username;
-		_current_id = backup_id;
-		_backup_id = backup_id;
-		_session_id = session_id;
-		if (backup_id === null)
+		if (host_backup_id === null)
 			window.alert('Aucun certificat permettant d\'identifier votre compte n\'a été présenté. Veuillez-vous reporter à la page \'rapport d\'installation\' pour obtenir les informations nécessaires.');
 		_status_ws = new (BackupPCWebSocket())('/websocket/status');
 		_status_ws.onopen = function (event) {
-			this.send(JSON.stringify({
-				'command':'host',
-				'value':_backup_id
-			}));
-			this.send(JSON.stringify({
-				'command':'status',
-				'value':_backup_id
-			}));
+			_update_host();
 		}
 		_status_ws.onmessage = function (event) {
 //			console.log(event.data);
 			let obj = JSON.parse(event.data);
 			if (obj.name === 'unauthorized')
 			{
-				console.log(obj);
+				console.log(obj.data);
 				location.reload();
 			}
 			else if (obj.name === 'log')
@@ -373,13 +339,41 @@ var BackupPC = (function () {
 				console.log(obj);
 		}
 		_status_ws.onclose = function (event) {
-			window.alert('connexion perdue');
-			location.reload();
+			if (window.confirm('Connexion perdue. Recharger la page ?'))
+				location.reload();
 		}
-		_status_ws.connect();
-		_update_list();
-		_update_catalog(_backup_id);
-		_update_archives();
+		aja()
+			.url('/backuppc/list')
+			.on('200',function (list) {
+				if (list.length === 0)
+				{
+					_backup_id = null;
+					return ;
+				}
+				_backup_id = list[0];
+				for (backup_id of list)
+				{
+					if (backup_id === host_backup_id)
+					{
+						_backup_id = backup_id;
+						break;
+					}
+				}
+				console.log(`current_id:${_backup_id}`);
+				var select = document.getElementById('user-backups-list');
+				for (backup_id of list)
+				{
+					let option = document.createElement('option');
+					option.value = backup_id;
+					option.text = backup_id + ((backup_id === _backup_id)?' (courante)':'');
+					option.selected = (backup_id === _backup_id);
+					select.add(option);
+				}
+				_update_catalog(_backup_id);
+				_update_archives();
+				_status_ws.connect();
+			})
+			.go();
 	}
 
 	// méthodes publiques
@@ -398,7 +392,8 @@ var BackupPC = (function () {
 	// met à jour les données lorsque l'identifiant de sauvegarde choisi change
 	construct.prototype.update_all = function(backup_id)
 	{
-		_update_host(backup_id);
+		_backup_id = backup_id;
+		_update_host();
 		_update_catalog(backup_id);
 		_update_archives();
 	}

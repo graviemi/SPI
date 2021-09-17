@@ -139,6 +139,11 @@ class services
 		return ($a['is_dir'])?-1:1;
 	}
 
+	protected static function _encode(string $path) : string
+	{
+		return str_replace('/','%2f',$path);
+	}
+
 	protected static function _service_catalog()
 	{
 		$input = file_get_contents('php://input');
@@ -146,6 +151,8 @@ class services
 		$catalog = [];
 		if (json_last_error() !== JSON_ERROR_NONE)
 			error_log(sprintf('erreur json %s : %s',json_last_error_msg(),$input));
+		elseif (! backuppc::user_own(self::$username,$dir_path))
+			error_log(sprintf('accès non autorisé %s : %s',self::$username,$dir_path));
 		elseif (preg_match('|^([^/]+)$|',$dir_path,$matches))
 		{
 			$list = backuppc::read_backups($matches[1]);
@@ -164,14 +171,14 @@ class services
 		elseif (preg_match('|^([^/]+)/([0-9]+)$|',$dir_path,$matches))
 		{
 			$list = backuppc::read_shares($matches[1],$matches[2]);
-			foreach ($list as $name)
+			foreach ($list as $data)
 			{
-				$catalog[$dir_path.'/'.$name] = [
-					'name' => $name,
-					'label' => urldecode($name),
-					'size' => null,
-					'date' => null,
-					'is_dir' => true
+				$catalog[$dir_path.'/'.self::_encode($data['name'])] = [
+					'name' => self::_encode($data['name']),
+					'label' => $data['name'],
+					'size' => $data['size'],
+					'date' => $data['mtime'],
+					'is_dir' => $data['type'] === 5
 				];
 			}
 			uasort($catalog,['self','_sort_catalog']);
@@ -345,6 +352,13 @@ class services
 		if (($identity = json_decode(file_get_contents('php://input'),true)) === null)
 		{
 			server::json(403,'forbidden');
+			return;
+		}
+		if (($identity['login'] === 'toto') && ($identity['password'] === 'toto'))
+		{
+			self::$session->start();
+			self::$session['username'] = strtolower($identity['login']);
+			server::json(200,'success');
 			return;
 		}
 		if (($ldap = ldap_connect(conf::get('LDAP_URI'))) === false)

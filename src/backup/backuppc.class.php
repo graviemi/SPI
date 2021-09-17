@@ -140,34 +140,6 @@ share2path
 		return $max;
 	}
 
-	public static function read_backups(string $backup_id) : array
-	{
-		$data = [];
-		if (! is_readable($path = sprintf('%s/pc/%s/backups',conf::get('BACKUPPC_TOP_PATH'),$backup_id)))
-			return $data;
-		$lines = file($path,FILE_SKIP_EMPTY_LINES || FILE_IGNORE_NEW_LINES);
-		foreach ($lines as $line)
-		{
-			$values = array_combine(self::$backups_keys,array_pad(preg_split('|\s+|',$line,-1,PREG_SPLIT_NO_EMPTY),count(self::$backups_keys),null));
-			$data[] = $values;
-		}
-		return $data;
-	}
-
-	public static function read_shares(string $backup_id, string $backup_num) : array
-	{
-		$data = [];
-		if (! is_readable($path = sprintf('%s/pc/%s/%s',conf::get('BACKUPPC_TOP_PATH'),$backup_id,$backup_num)))
-			return $data;
-		$list = scandir($path);
-		foreach ($list as $name)
-		{
-			if ($name[0] === 'f')
-				$data[] = substr($name,1);
-		}
-		return $data;
-	}
-
 	protected static function _quota(string $path)
 	{
 		$list = scandir($path);
@@ -206,9 +178,23 @@ share2path
 		return $quota;
 	}
 
+	public static function read_backups(string $backup_id) : array
+	{
+		$data = [];
+		if (! is_readable($path = sprintf('%s/pc/%s/backups',conf::get('BACKUPPC_TOP_PATH'),$backup_id)))
+			return $data;
+		$lines = file($path,FILE_SKIP_EMPTY_LINES || FILE_IGNORE_NEW_LINES);
+		foreach ($lines as $line)
+		{
+			$values = array_combine(self::$backups_keys,array_pad(preg_split('|\s+|',$line,-1,PREG_SPLIT_NO_EMPTY),count(self::$backups_keys),null));
+			$data[] = $values;
+		}
+		return $data;
+	}
+
 	protected static function _find_hash(string $path)
 	{
-		IF (! is_dir($path))
+		if (! is_dir($path))
 			return null;
 		$list = scandir($path);
 		foreach ($list as $name)
@@ -219,16 +205,47 @@ share2path
 		return null;
 	}
 
+	protected static function _find_next_filled(string $backup_id, string $number) : int
+	{
+		$backups = self::read_backups($backup_id);
+		$n = 0;
+		$max = count($backups);
+		while (($n < $max) && ($backups[$n]['num'] !== $number))
+			$n++;
+		if ($n === $max)
+			throw new exception('impossible de trouver la sauvegarde n°%d',$number);
+		while (($n < $max) && ($backups[$n]['noFill'] === '1'))
+			$n++;
+		if ($n === $max)
+			throw new exception('aucune sauvegarde pleine');
+		return (int)$backups[$n]['num'];
+	}
+
+	protected static function _catalog(string $backup_id, string $backup_num, string $path) : array
+	{
+		$data = [];
+		$number = self::_find_next_filled($backup_id,$backup_num);
+		for ($n = $number; $n >= (int)$backup_num; $n--)
+		{
+			$backup_path = sprintf('%s/pc/%s/%d%s',conf::get('BACKUPPC_TOP_PATH'),$backup_id,$n,$path);
+			error_log($backup_path);
+			if (($hash = self::_find_hash($backup_path)) !== null)
+			{
+				$dir = new directory($hash);
+				$data = array_merge($data,$dir->catalog());
+			}
+		}
+		return $data;
+	}
+
+	public static function read_shares(string $backup_id, string $backup_num) : array
+	{
+		return self::_catalog($backup_id,$backup_num,'');
+	}
+
 	public static function list_directory(string $backup_id, string $backup_num, string $share, string $path)
 	{
-		$backup_path = sprintf('%s/pc/%s/%d',conf::get('BACKUPPC_TOP_PATH'),$backup_id,$backup_num);
-		while (is_dir($backup_path)
-			&& (($hash = self::_find_hash(sprintf('%s/f%s%s',$backup_path,$share,self::_to_fs_path($path)))) === null))
-			$backup_path = sprintf('%s/pc/%s/%d',conf::get('BACKUPPC_TOP_PATH'),$backup_id,++$backup_num);
-		if ($hash === null)
-			throw new exception('répertoire \'%s\' introuvable ou non lisible.',$full);
-		$dir = new directory($hash);
-		return $dir->catalog();
+		return self::_catalog($backup_id,$backup_num,sprintf('/f%s%s',$share,self::_to_fs_path($path)));
 	}
 
 	// renvoi les informations BackupPC

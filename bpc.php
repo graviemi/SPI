@@ -7,13 +7,15 @@ _bootstrap::init();
 
 use backup\backuppc,
 	backup\dynhosts,
-	backup\conf;
+	backup\conf,
+	tools\fs;
 
 conf::load(require __DIR__.'/config.php');
 
 $commands = [
 	'list' => [2,'Liste des compte de sauvegarde','list'],
-	'remove' => [3,'Suppression de compte de sauvergarde','remove <identifiant de sauvegarde>']
+	'remove' => [3,'Suppression de compte de sauvergarde','remove <identifiant de sauvegarde>'],
+	'status' => [3,'Statut de la sauvegarde automatique du compte','status <identifiant de sauvegarde>'],
 ];
 
 function usage()
@@ -35,6 +37,15 @@ function usage_command(string $name)
 	exit(1);
 }
 
+function command_status()
+{
+	global $argv;
+	$status = backuppc::get_status($argv[2]);
+	printf('                     statut : %s'.PHP_EOL,$status['state']);
+	printf('dernière sauvegarde réussie : %s'.PHP_EOL,(isset($status['lastGoodBackupTime']))?strftime('%A %e %B %Y à %kh%M',$status['lastGoodBackupTime']):'jamais.');
+	printf('             nombre d\'échec : %s'.PHP_EOL,$status['deadCnt']);
+}
+
 function command_remove()
 {
 	global $argv;
@@ -45,6 +56,7 @@ function command_remove()
 		unlink($root.'/'.$argv[2].'.pl');
 	if (is_file($root.'/'.$argv[2].'.pl.old'))
 		unlink($root.'/'.$argv[2].'.pl.old');
+	fs::remove(conf::get('BACKUPPC_TOP_PATH').'/pc/'.$argv[2]);
 }
 
 function command_list()
