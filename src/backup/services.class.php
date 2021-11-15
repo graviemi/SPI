@@ -354,13 +354,6 @@ class services
 			server::json(403,'forbidden');
 			return;
 		}
-		if (($identity['login'] === 'toto') && ($identity['password'] === 'toto'))
-		{
-			self::$session->start();
-			self::$session['username'] = strtolower($identity['login']);
-			server::json(200,'success');
-			return;
-		}
 		if (($ldap = ldap_connect(conf::get('LDAP_URI'))) === false)
 			throw new exception('connexion serveur ldap impossible');
 		if (($result = ldap_search($ldap,conf::get('LDAP_BASE'),
