@@ -88,7 +88,7 @@ $warning = 'ATTENTION : Ce programme à une durée de validité finie de quelque
 					<p>Phase 2 : installation du compte utilisateur.</p>
 					<ol>
 						<li>Cliquer sur <a href="/install/macos-user" download="Installation-sauvegarde-compte-macos.sh">le lien de téléchargement de "Installation-sauvegarde-compte-macos.sh"</a> le programme d'installation du compte utilisateur.</li>
-						<li>Ouvrir une fenêtre de terminal et exécuter le script (sans privilèges). "bash Installation-sauvegarde-compte-macos.sh"</li>
+						<li>Ouvrir une fenêtre de terminal et exécuter le programme avec l'interpréteur "bash" (sans privilèges) : "bash Installation-sauvegarde-compte-macos.sh"</li>
 						<li><?= $firefox ?></li>
 					</ol>
 					<p class="text-danger"><?= $warning ?></p>
@@ -106,7 +106,7 @@ $warning = 'ATTENTION : Ce programme à une durée de validité finie de quelque
 					<p>Phase 2 : installation du compte utilisateur.</p>
 					<ol>
 						<li>Cliquer sur <a href="/install/linux-user" download="Installation-sauvegarde-compte-linux.sh">le lien de téléchargement de "Installation-sauvegarde-compte-linux.sh"</a> le programme d'installation du compte utilisateur.</li>
-						<li>Exécuter le script (sans privilèges).</li>
+						<li>Ouvrir une fenêtre de terminal et exécuter le programme avec l'interpréteur "bash" (sans privilèges) : "bash Installation-sauvegarde-compte-linux.sh"</li>
 						<li><?= $firefox ?></li>
 					</ol>
 					<p class="text-danger"><?= $warning ?></p>
