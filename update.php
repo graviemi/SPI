@@ -61,7 +61,7 @@ require __DIR__.'/bootstrap.php';
 _bootstrap::init();
 conf::load(require __DIR__.'/config.php');
 
-$http_key_path = sprintf('/etc/apache2/ssl/%s.key.pem',conf::get('SERVER_NAME')); 
+/*$http_key_path = sprintf('/etc/apache2/ssl/%s.key.pem',conf::get('SERVER_NAME')); 
 $http_crt_path = sprintf('/etc/apache2/ssl/%s.crt.pem',conf::get('SERVER_NAME'));
 if (! is_file($http_crt_path))
 {
@@ -82,7 +82,7 @@ if (! is_file($http_crt_path))
 	}
 }
 change($http_key_path,0640,'root','www-data');
-change($http_crt_path,0644,'root','root');
+change($http_crt_path,0644,'root','root');*/
 
 if ((($data = posix_getpwnam('backuppc')) !== false) && (! is_file($data['dir'].'/.ssh/id_rsa')))
 {
@@ -164,6 +164,7 @@ if (! is_file(conf::get('HTTP_ROOT').'/config.php'))
 $files = [
 	'bootstrap.php',
 	'check.php',
+	'message-quota-epuise.php',
 	'DumpPostUserCmd.php',
 	'lookup.php',
 	'update_quotas.php',

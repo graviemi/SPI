@@ -1924,7 +1924,7 @@ $Conf{EMailNotifyMinDays} = 2.5;
 # handler this is either a plain name (eg: "admin") or a fully-qualified
 # name (eg: "admin@mydomain.com").
 #
-$Conf{EMailFromUserName} = 'backuppc';
+$Conf{EMailFromUserName} = '<?= $this['EMAIL_FROM'] ?>';
 
 #
 # Destination address to an administrative user who will receive a
@@ -1933,7 +1933,7 @@ $Conf{EMailFromUserName} = 'backuppc';
 # handler this is either a plain name (eg: "admin") or a fully-qualified
 # name (eg: "admin@mydomain.com").
 #
-$Conf{EMailAdminUserName} = 'backuppc';
+$Conf{EMailAdminUserName} = '<?= $this['EMAIL_ADMIN'] ?>';
 
 #
 # Subject for admin emails.  If empty, defaults to pre-4.2.2 values.
@@ -1949,7 +1949,7 @@ $Conf{EMailAdminSubject} = '';
 #
 # With this setting user email will be set to 'user@mydomain.com'.
 #
-$Conf{EMailUserDestDomain} = '';
+$Conf{EMailUserDestDomain} = '<?= $this['EMAIL_DOMAIN'] ?>';
 
 #
 # This subject and message is sent to a user if their PC has never been
