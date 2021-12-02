@@ -17,14 +17,28 @@ class quota
 	public static function get(string $username)
 	{
 		$db = self::_db();
-		return $db[$username] ?? 0;
+		$data = $db[$username] ?? [0,null];
+		if (is_array($data))
+			return $data;
+		return [$data,null];
+	}
+
+	public static function set_last(string $username,int $timestamp = null)
+	{
+		$db = self::_db(true);
+		$data = $db[$username];
+		if (is_array($data))
+			$data[1] = $timestamp ?? time();
+		else
+			$data = [$data,$timestamp ?? time()];
+		$db[$username] = $data;
 	}
 
 	// mettre à jour le quota d'un utilisateur
 	public static function set(string $username)
 	{
 		$db = self::_db(true);
-		$db[$username] = backuppc::quota($username);
+		$db[$username] = [backuppc::quota($username),null];
 	}
 
 	// mettre à jour le quota d'un utilisateur

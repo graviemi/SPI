@@ -142,8 +142,22 @@ if (template_update(__DIR__.'/installation/websocketd.service.php','/etc/systemd
 	exec('systemctl status websocketd.service');
 }
 
-if (template_update(__DIR__.'/installation/config.pl.php',conf::get('BACKUPPC_CONF_PATH').'/config.pl'))
-{}
+if (must_update(__DIR__.'/config.php',conf::get('HTTP_ROOT').'/config.php'))
+{
+	printf('Mise à jour "%s".'.PHP_EOL,conf::get('HTTP_ROOT').'/config.php');
+	if (is_file(conf::get('HTTP_ROOT').'/config.php'))
+		rename(conf::get('HTTP_ROOT').'/config.php',conf::get('HTTP_ROOT').'/config.php.bak');
+	copy(__DIR__.'/config.php',conf::get('HTTP_ROOT').'/config.php');
+	change(conf::get('HTTP_ROOT').'/config.php',0640,'backuppc','backuppc');
+	printf('Mise à jour "%s".'.PHP_EOL,conf::get('BACKUPPC_CONF_PATH').'/config.pl');
+	if (is_file(conf::get('BACKUPPC_CONF_PATH').'/config.pl'))
+		rename(conf::get('BACKUPPC_CONF_PATH').'/config.pl',conf::get('BACKUPPC_CONF_PATH').'/config.pl.bak');
+	$template = new template(__DIR__.'/installation/config.pl.php',conf::data());
+	if (file_put_contents(conf::get('BACKUPPC_CONF_PATH').'/config.pl',$template) === false)
+		throw new Exception("Echec mise à jour.",1);
+	change(conf::get('BACKUPPC_CONF_PATH').'/config.pl',0640,'backuppc','backuppc');
+}
+
 
 if (template_update(__DIR__.'/installation/backuppc.service.php','/etc/systemd/system/backuppc.service'))
 {
@@ -154,12 +168,6 @@ if (template_update(__DIR__.'/installation/backuppc.service.php','/etc/systemd/s
 
 if (template_update(__DIR__.'/installation/cron.php','/etc/cron.d/backuppc'))
 {}
-
-if (! is_file(conf::get('HTTP_ROOT').'/config.php'))
-{
-	copy(__DIR__.'/config.php',conf::get('HTTP_ROOT').'/config.php');
-	change(conf::get('HTTP_ROOT').'/config.php',0640,'backuppc','backuppc');
-}
 
 $files = [
 	'bootstrap.php',

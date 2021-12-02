@@ -248,7 +248,7 @@ class websocketd
 					if ($job === false)
 					{
 						$status = backuppc::get_status(self::$backup_id);
-						$status['quota'] = quota::get(self::$username);
+						$status['quota'] = quota::get(self::$username)[0];
 						$status['authorized'] = (int)conf::get('MAX_QUOTA');
 						self::_send(['name' => 'status','data' => $status]);
 					}
@@ -261,7 +261,7 @@ class websocketd
 				else
 				{
 					$status = backuppc::get_status(self::$backup_id);
-					$status['quota'] = quota::get(self::$username);
+					$status['quota'] = quota::get(self::$username)[0];
 					$status['authorized'] = (int)conf::get('MAX_QUOTA');
 					self::_send(['name' => 'status','data' => $status]);
 					if ($status['Job'] !== null)
