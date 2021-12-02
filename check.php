@@ -44,9 +44,7 @@ if (($size = backuppc::quota($argv[1])) > conf::get('MAX_QUOTA'))
 	$headers[] = 'MIME-Version: 1.0';
 	$headers[] = 'Content-type: text/plain; charset=utf-8';
 	$headers[] = 'Content-Transfer-Encoding: 8bit';
-//	$headers[] = 'Content-Transfer-Encoding: quoted-printable';
-//	$headers[] = 'From: Ne pas répondre <ne-pas-repondre@univ-grenoble-alpes.fr>';
-	$headers[] = 'From: Michel Gravier <michel.gravier@univ-grenoble-alpes.fr>';
+	$headers[] = sprintf('From: %s%s',conf::get('EMAIL_FROM'),conf::get('EMAIL_DOMAIN'));
 	$headers[] = 'Bcc: Michel Gravier <michel.gravier@univ-grenoble-alpes.fr>';
 	$message = new template(__DIR__.'/message-quota-epuise.php',conf::data());
 	$message['max'] = str::human_size(conf::get('MAX_QUOTA'));

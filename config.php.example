@@ -25,7 +25,7 @@ return [
 		'16.50', '16.75', '17.00', '17.25', '17.50', '17.75', '18.00', '18.25', '18.50', '18.75', '19.00', '19.25', '19.50',
 		'19.75', '20.00', '20.25', '20.50', '20.75', '21.00'], // horraires de réveil de BackupPC
 	'SSH_FROM' => "backup*.osug.fr" // modèle des noms autorisés à se connecter via la clé ssh
-	'EMAIL_DOMAIN' => '@**CHANGER**',
-	'EMAIL_FROM' => '**CHANGER**',
-	'EMAIL_ADMIN' => '**CHANGER**'
+	'EMAIL_DOMAIN' => '@**CHANGER**', // domaine de toutes les adresses emails
+	'EMAIL_FROM' => '**CHANGER**', // adresse de réponse EMAIL_FROM@EMAIL_DOMAIN
+	'EMAIL_ADMIN' => '**CHANGER**' // adresse de l'administrateur du serveur EMAIL_ADMIN@EMAIL_DOMAIN
 ];
