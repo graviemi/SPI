@@ -17,6 +17,13 @@ function pubkey {
 		|| echo "$pubkey" >> $HOME/.ssh/authorized_keys	
 }
 
+function cacert {
+	# téléchargement certificat CA BackupPC
+	curl -s -o $FOLDER/ca.crt.pem https://backup-dev.osug.fr/cacert
+	security add-trusted-cert -k $HOME/Library/Keychains/login.keychain-db $FOLDER/ca.crt.pem
+	rm $FOLDER/ca.crt.pem
+}
+
 function record {
 	local user=$1
 	local host=$2
@@ -35,8 +42,8 @@ function sign {
 	local CN="<?= $this['X509_ID_PREFIX'] ?>/CN=<?= $this['username'] ?>_${host}"
 	openssl req -new -key $FOLDER/key.pem -subj "$CN" -out $FOLDER/csr.pem || error 3 "échec de création de la requête de signature."
 	curl -s -S --cookie "BackupPC_session=<?= $this['session_id'] ?>" -T $FOLDER/csr.pem -o $FOLDER/crt.pem https://<?= $this['SERVER_NAME'] ?>/sign || error 10 "curl error"
-	openssl pkcs12 -export -in $FOLDER/crt.pem -inkey $FOLDER/key.pem -out $FOLDER/<?= $this['SERVER_NAME'] ?>.pfx -nodes -passout pass:toto
-	security import $FOLDER/<?= $this['SERVER_NAME'] ?>.pfx -P toto
+	openssl pkcs12 -export -in $FOLDER/crt.pem -inkey $FOLDER/key.pem -out $FOLDER/<?= $this['SERVER_NAME'] ?>.pfx -nodes -passout pass:backup
+	security import $FOLDER/<?= $this['SERVER_NAME'] ?>.pfx -k $HOME/Library/Keychains/login.keychain-db -P backup
 	rm $FOLDER/csr.pem $FOLDER/crt.pem $FOLDER/key.pem
 }
 
@@ -51,7 +58,7 @@ USERNAME=$(id -un)
 HOSTNAME=$(hostname)
 XDG_DOCUMENTS_DIR="$HOME/Documents"
 pubkey
-echo "username : $USERNAME"
+cacert
 record $USERNAME $HOSTNAME
 sign $HOSTNAME
 rm $0
