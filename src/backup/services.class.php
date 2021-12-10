@@ -24,6 +24,7 @@ class services
 				'/ip' => ['_service_ip','text/plain',false],
 				'/infos' => ['_service_infos',null,false],
 				'/pubkey' => ['_service_pubkey','text/plain; charset=us-ascii',false],
+				'/cacert' => ['_service_cacert','text/plain; charset=us-ascii',false],
 				'/logout' => ['_service_logout','application/json',true],
 				'/backuppc/main' => ['_service_backuppc',null,true],
 				'/backuppc/simple' => ['_service_simple',null,true],
@@ -236,6 +237,15 @@ class services
 	{
 		if (is_readable($_SERVER['HOME'].'/.ssh/id_rsa.pub'))
 			echo file_get_contents($_SERVER['HOME'].'/.ssh/id_rsa.pub');
+		else
+			throw new exception('Impossible de trouver la clé publique du compte backuppc \'%s\'.',$_SERVER['HOME'].'/.ssh/id_rsa.pub');
+	}
+
+	// renvoie le certificat de l'autorité de certification au format PEM
+	protected static function _service_cacert()
+	{
+		if (is_readable(conf::get('CA_ROOT').'/crt.pem'))
+			echo file_get_contents(conf::get('CA_ROOT').'/crt.pem');
 		else
 			throw new exception('Impossible de trouver la clé publique du compte backuppc \'%s\'.',$_SERVER['HOME'].'/.ssh/id_rsa.pub');
 	}
