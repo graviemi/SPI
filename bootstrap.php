@@ -2,7 +2,12 @@
 
 class _bootstrap
 {
+	protected static $accept = [
+		'|^fr-?|' => 'fr_FR',
+		'|^en-?|' => 'en_US'
+	];
 	public static $root;
+	public static $lang;
 
 	public static function load(string $class)
 	{
@@ -26,6 +31,22 @@ class _bootstrap
 		spl_autoload_register('_bootstrap::load',true,true);
 		set_exception_handler('_bootstrap::exception');
 		date_default_timezone_set('Europe/Paris');
-		setlocale(LC_ALL,'fr_FR.UTF-8');
+		self::$lang = 'en_US';
+		if (isset($_SERVER['HTTP_ACCEPT_LANGUAGE']))
+		{
+			$prefs = explode(',',$_SERVER['HTTP_ACCEPT_LANGUAGE']);
+			foreach ($prefs as $lang)
+			{
+				foreach (self::$accept as $regex => $value)
+				{
+					if (preg_match($regex,$lang))
+					{
+						self::$lang = $value;
+						break 2;
+					}
+				}
+			}
+		}
+		setlocale(LC_ALL,self::$lang.'.UTF-8');
 	}
 }

@@ -53,14 +53,17 @@ class services
 	protected static $session;
 	protected static $memcached;
 	protected static $username = null;
-	protected static $backup_id = null;
+	protected static $language = 'en';
+	protected static $certificate_cn = null;
 
+	// renvoi l'IP de connexion
 	protected static function _service_ip()
 	{
 		header('Content-Type: text/plain');
 		echo network::get_ip();
 	}
 
+	// renvoi les informations PHP
 	protected static function _service_infos()
 	{
 		phpinfo();
@@ -99,6 +102,7 @@ class services
 		echo json_encode($list);
 	}
 
+	// vérifie que $name est le nom d'une archive existante.
 	protected static function _verify_name(string $name)
 	{
 		if (! is_dir($dirpath = sprintf('%s/tmp',conf::get('BACKUPPC_TOP_PATH'))))
@@ -112,6 +116,7 @@ class services
 		return $path;
 	}
 
+	// télécharge une archive précédemment créée 
 	protected static function _service_download_archive(string $name)
 	{
 		if (($path = self::_verify_name($name)) === false)
@@ -120,6 +125,7 @@ class services
 			server::send($path,'no-cache',null);
 	}
 
+	// supprime une archive précédemment créée 
 	protected static function _service_delete_archive(string $name)
 	{
 		if (($path = self::_verify_name($name)) === false)
@@ -268,10 +274,11 @@ class services
 		backuppc::hosts_update(self::$session['username'],$data['hostname']);
 	}
 
+	// encapsulation de l'accès à l'interface complète de BackupPC
 	protected static function _service_backuppc()
 	{
-		if ((self::$backup_id !== null) && backuppc::user_own(self::$username,self::$backup_id))
-			dynhosts::update(self::$backup_id,network::get_ip());
+		if ((self::$certificate_cn !== null) && backuppc::user_own(self::$username,self::$certificate_cn))
+			dynhosts::update(self::$certificate_cn,network::get_ip());
 		foreach ($_SERVER as $key => $value)
 			putenv(sprintf('%s=%s',$key,$value));
 		putenv(sprintf('REMOTE_USER=%s',self::$username));
@@ -309,10 +316,10 @@ class services
 			'count' => count($accounts),
 			'ping' => network::check_ping($ip),
 			'tcp' => $tcp = network::check_tcp($ip,'22'),
-			'cert' => ($cert = (self::$backup_id !== null)),
+			'cert' => ($cert = (self::$certificate_cn !== null)),
 			'ssh' => $tcp
 				&& $cert
-				&& (($user = dynhosts::user(self::$backup_id)) !== null)
+				&& (($user = dynhosts::user(self::$certificate_cn)) !== null)
 				&& (($code = network::check_ssh_rsync($ip,$user,$version)) !== 255),
 			'rsync' => $code === 0,
 			'rsync_version' => $version
@@ -350,6 +357,7 @@ class services
 		echo $script;
 	}
 
+	// interface simplifiée
 	protected static function _service_simple()
 	{
 		if (self::$username === null)
@@ -388,6 +396,7 @@ class services
 			server::json(403,'forbidden');
 	}
 
+	// déconnexion
 	protected static function _service_logout()
 	{
 		self::$session->destroy();
@@ -405,7 +414,7 @@ class services
 		$path = (parse_url($uri))['path'];
 		$data = null;
 		self::$username = null;
-		self::$backup_id = (isset($_SERVER['SSL_CLIENT_S_DN_CN']))?strtolower($_SERVER['SSL_CLIENT_S_DN_CN']):null;
+		self::$certificate_cn = (isset($_SERVER['SSL_CLIENT_S_DN_CN']))?strtolower($_SERVER['SSL_CLIENT_S_DN_CN']):null;
 		if (preg_match('|^(/[^:]+):(.*)$|',$path,$matches))
 		{
 			$path = $matches[1];
@@ -436,7 +445,7 @@ class services
 			// error_log(sprintf('service : %s',$method).PHP_EOL.PHP_EOL,3,'/etc/BackupPC/debug.log');
 			self::$method($data);
 		}
-		elseif (self::$backup_id === null)
+		elseif (self::$certificate_cn === null)
 			server::temporary_redirect('/install');
 		else
 			server::temporary_redirect('/backuppc/simple');

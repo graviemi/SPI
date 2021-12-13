@@ -17,7 +17,7 @@ class websocketd
 	];
 	protected static $stdin;
 	protected static $session;
-	protected static $certificate_id;
+	protected static $certificate_cn;
 	protected static $backup_id;
 	protected static $memcached;
 	protected static $username = null;
@@ -79,7 +79,7 @@ class websocketd
 			self::_message('message','sauvegarde impossible vous n\'êtes pas propriétaire du compte');
 			return false;
 		}
-		if ($backup_id !== self::$certificate_id)
+		if ($backup_id !== self::$certificate_cn)
 		{
 			self::_message('message','sauvegarde impossible l\'IP de ce compte ne peut être déterminée.');
 			return false;
@@ -178,18 +178,22 @@ class websocketd
 			self::_message('error','non autorisé');
 			return false;
 		}
-		$ip = network::get_ip();
-		$user = dynhosts::user($backup_id);
 		self::_send([
 			'name' => 'host',
 			'data' => [
-				'current' => ($backup_id === self::$certificate_id)?$ip:'inconnue',
-				'static' => dynhosts::static_ip($backup_id),
-				'user' => $user ?? 'inconnu.',
-				'can_save' => network::check_ping($ip)
-					&& network::check_tcp($ip,22)
-					&& ($user !== null)
-					&& (network::check_ssh_rsync($ip,$user,$rsync_version) === 0)
+				'connected_user' => self::$username,
+				'is_current' => $is_current = ($backup_id === self::$certificate_cn),
+				'current_ip' => $current_ip = network::get_ip(),
+				'static_ip' => $static_ip = dynhosts::static_ip($backup_id) ?? 'inconnue',
+				'backup_ip' => $backup_ip = ($is_current)?$current_ip:$static_ip,
+				'user' => ($user = dynhosts::user($backup_id)) ?? 'inconnu',
+				'cert_cn' => self::$certificate_cn ?? 'aucun certificat reçu',
+				'backup_id' => $backup_id,
+				'ping' => $ping = network::check_ping($backup_ip),
+				'tcp' => $tcp = network::check_tcp($backup_ip,22),
+				'ssh' => $ssh = ($tcp && ($user !== null) && (($code = network::check_ssh_rsync($backup_ip,$user,$version)) !== 255)),
+				'rsync' => ($ssh && ($rsync = ($code === 0)))?$version:'manquant',
+				'can_save' => $ping && $ssh && $rsync
 			]
 		]);
 	}
@@ -281,12 +285,10 @@ class websocketd
 
 	protected static function _service_infos()
 	{
-		printf("backup_id:%s\n",self::$certificate_id);
+		printf("backup_id:%s\n",self::$certificate_cn);
 		printf("backup_id:%s\n",self::$backup_id);
 		printf("username:%s\n",self::$username);
 		print_r($_SERVER);
-		echo PHP_EOL;
-		toto();
 		echo PHP_EOL;
 	}
 
@@ -305,7 +307,7 @@ class websocketd
 				$_COOKIE['BackupPC_session'] = $matches[1];
 			else
 				return false;
-			self::$certificate_id = $_SERVER['HTTP_BACKUP_ID'] ?? null;
+			self::$certificate_cn = $_SERVER['HTTP_BACKUP_ID'] ?? null;
 			self::$memcached = new \Memcached();
 			self::$memcached->addServer('127.0.0.1',11211);
 			self::$session = new session(

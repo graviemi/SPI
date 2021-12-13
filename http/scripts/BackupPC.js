@@ -41,6 +41,38 @@ var BackupPC = (function () {
 		'partial': 'partielle'
 	};
 
+/*	var _status_text = {
+		'Status_idle': 'idle',
+		'Status_backup_starting': 'backup starting',
+		'Status_backup_in_progress': 'backup in progress',
+		'Status_restore_starting': 'restore starting',
+		'Status_restore_in_progress': 'restauration en cours',
+		'Status_link_pending': 'en attente de l\'édition de liens',
+		'Status_link_running': 'édition de liens en cours'
+	};
+
+	var _reason_text = {
+		'Reason_backup_done': 'backup done',
+		'Reason_restore_done': 'restore done',
+		'Reason_archive_done': 'archivage terminé',
+		'Reason_nothing_to_do': 'nothing to do',
+		'Reason_backup_failed': 'backup failed',
+		'Reason_restore_failed': 'la restauration a échoué',
+		'Reason_archive_failed': 'l\'archivage a échoué',
+		'Reason_no_ping': 'no ping',
+		'Reason_backup_canceled_by_user': 'backup canceled by user',
+		'Reason_restore_canceled_by_user': 'restauration annulée par l\'utilisateur',
+		'Reason_archive_canceled_by_user': 'archivage annulé par l\'utilisateur',
+		'Disabled_OnlyManualBackups': 'auto désactivé',  
+		'Disabled_AllBackupsDisabled': 'backups disabled'	
+	};
+
+	var _type_text = {
+		'full': 'full',
+		'incr': 'incremental',
+		'partial': 'partial'
+	};*/
+
 	var _backup_id,
 		_path,
 		_status_ws;
@@ -144,10 +176,15 @@ var BackupPC = (function () {
 	{
 //		console.log(data);
 		_can_save = data.can_save;
-		_print_text_in('host-current-ip',data.current);
-		_print_text_in('host-static-ip',data.static);
+		_print_text_in('host-current-ip',data.backup_ip);
+		_print_text_in('host-static-ip',data.static_ip);
 		_print_text_in('host-user',data.user);
-		_print_text_in('can_save',(data.can_save)?'possible':'impossible');				
+		_print_text_in('can_save',(data.can_save)?'possible':'impossible');			
+		_print_text_in('certificate-cn',data.cert_cn);			
+		_print_text_in('status-ping',(data.ping)?'reçue':'aucune');			
+		_print_text_in('status-tcp',(data.tcp)?'réussie':'échouée');			
+		_print_text_in('status-ssh',(data.ssh)?'réussie':'échouée');			
+		_print_text_in('status-rsync',data.rsync);			
 		_update_status();
 	}
 
@@ -318,6 +355,7 @@ var BackupPC = (function () {
 		_status_ws.onmessage = function (event) {
 //			console.log(event.data);
 			let obj = JSON.parse(event.data);
+//			console.log(obj.data);
 			if (obj.name === 'unauthorized')
 			{
 				console.log(obj.data);
@@ -359,7 +397,7 @@ var BackupPC = (function () {
 						break;
 					}
 				}
-				console.log(`current_id:${_backup_id}`);
+//				console.log(`current_id:${_backup_id}`);
 				var select = document.getElementById('user-backups-list');
 				for (backup_id of list)
 				{

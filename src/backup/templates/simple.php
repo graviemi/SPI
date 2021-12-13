@@ -103,7 +103,7 @@ foreach ($tabs as $tab)
     <script src="/public/scripts/BackupPC.js"></script>
     <script src="/public/scripts/Websocket.js"></script>
 	<script type="text/javascript">
-		var backuppc = new BackupPC(<?= (self::$backup_id === null)?'null':'\''.self::$backup_id.'\'' ?>);
+		var backuppc = new BackupPC(<?= (self::$certificate_cn === null)?'null':'\''.self::$certificate_cn.'\'' ?>);
 	</script>
   </body>
 </html>
