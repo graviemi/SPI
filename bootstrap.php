@@ -3,8 +3,8 @@
 class _bootstrap
 {
 	protected static $accept = [
-		'|^fr-?|' => 'fr_FR',
-		'|^en-?|' => 'en_US'
+		'|^fr|i' => 'fr_FR',
+		'|^en|i' => 'en_US'
 	];
 	public static $root;
 	public static $lang;

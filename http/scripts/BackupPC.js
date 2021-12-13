@@ -9,73 +9,73 @@ String.prototype.escapeHTML = function() {
 var BackupPC = (function () {
 
 	// membres privés
-	var _status_text = {
-		'Status_idle': 'oisif',
-		'Status_backup_starting': 'début de la sauvegarde',
-		'Status_backup_in_progress': 'sauvegarde en cours',
-		'Status_restore_starting': 'début de la restauration',
-		'Status_restore_in_progress': 'restauration en cours',
-		'Status_link_pending': 'en attente de l\'édition de liens',
-		'Status_link_running': 'édition de liens en cours'
+	var _text = {
+		'fr_FR': {
+			'Status_idle': 'oisif',
+			'Status_backup_starting': 'début de la sauvegarde',
+			'Status_backup_in_progress': 'sauvegarde en cours',
+			'Status_restore_starting': 'début de la restauration',
+			'Status_restore_in_progress': 'restauration en cours',
+			'Status_link_pending': 'en attente de l\'édition de liens',
+			'Status_link_running': 'édition de liens en cours',
+			'Reason_backup_done': 'sauvegarde terminée',
+			'Reason_restore_done': 'restauration terminée',
+			'Reason_archive_done': 'archivage terminé',
+			'Reason_nothing_to_do': 'rien à faire',
+			'Reason_backup_failed': 'la sauvegarde a échoué',
+			'Reason_restore_failed': 'la restauration a échoué',
+			'Reason_archive_failed': 'l\'archivage a échoué',
+			'Reason_no_ping': 'pas de ping',
+			'Reason_backup_canceled_by_user': 'sauvegarde annulée par l\'utilisateur',
+			'Reason_restore_canceled_by_user': 'restauration annulée par l\'utilisateur',
+			'Reason_archive_canceled_by_user': 'archivage annulé par l\'utilisateur',
+			'Disabled_OnlyManualBackups': 'auto désactivé',  
+			'Disabled_AllBackupsDisabled': 'désactivé',
+			'full': 'complète',
+			'incr': 'incrémentielle',
+			'partial': 'partielle',
+			'ping_nok': 'aucune',
+			'ping_ok': 'reçue',
+			'con_success': 'réussie',
+			'con_failed': 'a échouée',
+			'back': 'en arrière'
+		},
+		'en_US': {
+			'Status_idle': 'idle',
+			'Status_backup_starting': 'backup starting',
+			'Status_backup_in_progress': 'backup in progress',
+			'Status_restore_starting': 'restore starting',
+			'Status_restore_in_progress': 'restore in progress',
+			'Status_link_pending': 'link pending',
+			'Status_link_running': 'link running',
+			'Reason_backup_done': 'backup done',
+			'Reason_restore_done': 'restore done',
+			'Reason_archive_done': 'archive done',
+			'Reason_nothing_to_do': 'nothing to do',
+			'Reason_backup_failed': 'backup failed',
+			'Reason_restore_failed': 'restore failed',
+			'Reason_archive_failed': 'archive failed',
+			'Reason_no_ping': 'no ping',
+			'Reason_backup_canceled_by_user': 'backup canceled by user',
+			'Reason_restore_canceled_by_user': 'restore canceled by user',
+			'Reason_archive_canceled_by_user': 'archive canceled by user',
+			'Disabled_OnlyManualBackups': 'auto disabled',  
+			'Disabled_AllBackupsDisabled': 'backups disabled',
+			'full': 'full',
+			'incr': 'incremental',
+			'partial': 'partial',
+			'ping_nok': 'none',
+			'ping_ok': 'recieved',
+			'con_success': 'successful',
+			'con_failed': 'failed',
+			'back': 'back'
+		}	
 	};
-
-	var _reason_text = {
-		'Reason_backup_done': 'sauvegarde terminée',
-		'Reason_restore_done': 'restauration terminée',
-		'Reason_archive_done': 'archivage terminé',
-		'Reason_nothing_to_do': 'rien à faire',
-		'Reason_backup_failed': 'la sauvegarde a échoué',
-		'Reason_restore_failed': 'la restauration a échoué',
-		'Reason_archive_failed': 'l\'archivage a échoué',
-		'Reason_no_ping': 'pas de ping',
-		'Reason_backup_canceled_by_user': 'sauvegarde annulée par l\'utilisateur',
-		'Reason_restore_canceled_by_user': 'restauration annulée par l\'utilisateur',
-		'Reason_archive_canceled_by_user': 'archivage annulé par l\'utilisateur',
-		'Disabled_OnlyManualBackups': 'auto désactivé',  
-		'Disabled_AllBackupsDisabled': 'désactivé'	
-	};
-
-	var _type_text = {
-		'full': 'complète',
-		'incr': 'incrémentielle',
-		'partial': 'partielle'
-	};
-
-/*	var _status_text = {
-		'Status_idle': 'idle',
-		'Status_backup_starting': 'backup starting',
-		'Status_backup_in_progress': 'backup in progress',
-		'Status_restore_starting': 'restore starting',
-		'Status_restore_in_progress': 'restauration en cours',
-		'Status_link_pending': 'en attente de l\'édition de liens',
-		'Status_link_running': 'édition de liens en cours'
-	};
-
-	var _reason_text = {
-		'Reason_backup_done': 'backup done',
-		'Reason_restore_done': 'restore done',
-		'Reason_archive_done': 'archivage terminé',
-		'Reason_nothing_to_do': 'nothing to do',
-		'Reason_backup_failed': 'backup failed',
-		'Reason_restore_failed': 'la restauration a échoué',
-		'Reason_archive_failed': 'l\'archivage a échoué',
-		'Reason_no_ping': 'no ping',
-		'Reason_backup_canceled_by_user': 'backup canceled by user',
-		'Reason_restore_canceled_by_user': 'restauration annulée par l\'utilisateur',
-		'Reason_archive_canceled_by_user': 'archivage annulé par l\'utilisateur',
-		'Disabled_OnlyManualBackups': 'auto désactivé',  
-		'Disabled_AllBackupsDisabled': 'backups disabled'	
-	};
-
-	var _type_text = {
-		'full': 'full',
-		'incr': 'incremental',
-		'partial': 'partial'
-	};*/
 
 	var _backup_id,
 		_path,
 		_status_ws;
+	var	_language = 'en_US';
 	var _can_save = false;
 	var _backup = false;
 	var _manual_backup = false;
@@ -86,6 +86,13 @@ var BackupPC = (function () {
 	var _cart = {};
 
 	// méthodes privées
+	var _ = function(text)
+	{
+		if (_language in _text)
+			return (text in _text[_language])?_text[_language][text]:text;
+		return (text in _text.en_US)?_text.en_US[text]:text;
+	}
+
 	var _human_size = function(size)
 	{
 		if (size === null)
@@ -181,9 +188,9 @@ var BackupPC = (function () {
 		_print_text_in('host-user',data.user);
 		_print_text_in('can_save',(data.can_save)?'possible':'impossible');			
 		_print_text_in('certificate-cn',data.cert_cn);			
-		_print_text_in('status-ping',(data.ping)?'reçue':'aucune');			
-		_print_text_in('status-tcp',(data.tcp)?'réussie':'échouée');			
-		_print_text_in('status-ssh',(data.ssh)?'réussie':'échouée');			
+		_print_text_in('status-ping',(data.ping)?_('ping_ok'):_('ping_nok'));			
+		_print_text_in('status-tcp',(data.tcp)?_('con_success'):_('con_failed'));			
+		_print_text_in('status-ssh',(data.ssh)?_('con_success'):_('con_failed'));			
 		_print_text_in('status-rsync',data.rsync);			
 		_update_status();
 	}
@@ -218,10 +225,10 @@ var BackupPC = (function () {
 			_change_button('full_save',false);
 //			_change_button('stop_save',true);
 		}
-		_print_text_in('backup-status',`${_status_text[data.state]}`);
-		_print_text_in('backup-reason',`${(data.reason.length > 0)?_reason_text[data.reason]:''}`);
+		_print_text_in('backup-status',`${_(data.state)}`);
+		_print_text_in('backup-reason',`${(data.reason.length > 0)?_(data.reason):''}`);
 		_print_text_in('backup-dead-count',data.deadCnt);
-		_print_text_in('lastGood',(data.lastGoodBackupTime === null)?'aucune':`${_local_date(data.lastGoodBackupTime)} (${_type_text[data.type]})`);
+		_print_text_in('lastGood',(data.lastGoodBackupTime === null)?'aucune':`${_local_date(data.lastGoodBackupTime)} (${_(data.type)})`);
 		_print_text_in('user-quota',`${Math.round(data.quota * 10000 / data.authorized) / 100}%`);
 	};
 
@@ -266,7 +273,7 @@ var BackupPC = (function () {
 		{
 			let child = document.createElement('tr');
 			child.dataset.path = root;
-			child.innerHTML = `<td><a class="bi-arrow-bar-left" onclick="backuppc.update_catalog(this)"> en arrière</a></td><td></td><td></td><td></td>`;
+			child.innerHTML = `<td><a class="bi-arrow-bar-left" onclick="backuppc.update_catalog(this)"> ${_('back')}</a></td><td></td><td></td><td></td>`;
 			backup_catalog.appendChild(child);
 		}
 		for (path in _catalog)
@@ -344,9 +351,10 @@ var BackupPC = (function () {
 	}
 
 	// constructeur
-	function construct(host_backup_id)
+	function construct(certificate_cn,language)
 	{
-		if (host_backup_id === null)
+		_language = language;
+		if (certificate_cn === null)
 			window.alert('Aucun certificat permettant d\'identifier votre compte n\'a été présenté. Veuillez-vous reporter à la page \'rapport d\'installation\' pour obtenir les informations nécessaires.');
 		_status_ws = new (BackupPCWebSocket())('/websocket/status');
 		_status_ws.onopen = function (event) {
@@ -391,7 +399,7 @@ var BackupPC = (function () {
 				_backup_id = list[0];
 				for (backup_id of list)
 				{
-					if (backup_id === host_backup_id)
+					if (backup_id === certificate_cn)
 					{
 						_backup_id = backup_id;
 						break;

@@ -53,8 +53,17 @@ class services
 	protected static $session;
 	protected static $memcached;
 	protected static $username = null;
-	protected static $language = 'en';
+	protected static $language = 'en_US';
 	protected static $certificate_cn = null;
+
+	protected static function _get_language_path(string $path) : string
+	{
+		if (($pos = strrpos($path,'.')) === false)
+			$test = $path.self::$language;
+		else
+			$test = sprintf('%s.%s%s',substr($path,0,$pos),self::$language,substr($path,$pos));
+		return (is_file($test))?$test:$path;
+	}
 
 	// renvoi l'IP de connexion
 	protected static function _service_ip()
@@ -167,7 +176,7 @@ class services
 			{
 				$catalog[$dir_path.'/'.$data['num']] = [
 					'name' => $data['num'],
-					'label' => sprintf('sauvegarde n°%s',$data['num']),
+					'label' => sprintf('n°%s',$data['num']),
 					'size' => $data['size'],
 					'date' => (int)$data['endTime'],
 					'is_dir' => true
@@ -308,7 +317,7 @@ class services
 		}
 		$code = -1;
 		$version = 'inconnue';
-		$html = new template(__DIR__.'/templates/install.php',[
+		$html = new template(self::_get_language_path(__DIR__.'/templates/install.php'),[
 			'username' => self::$username,
 			'server_name' => conf::get('SERVER_NAME'),
 			'ip' => $ip = network::get_ip(),
@@ -362,7 +371,7 @@ class services
 	{
 		if (self::$username === null)
 			throw new exception('aucun utilisateur.');
-		require __DIR__.'/templates/simple.php';
+		require self::_get_language_path(__DIR__.'/templates/simple.php');
 	}
 
 	protected static function _service_login()
@@ -403,7 +412,7 @@ class services
 		return 'true';
 	}
 
-	public static function response(string $protocol, string $method, string $uri)
+	public static function response(string $protocol, string $method, string $uri, string $language)
 	{
 		// error_log(sprintf('%s %s %s',$protocol,$method,$uri).PHP_EOL,3,'/etc/BackupPC/debug.log');
 		if (strlen($uri) >= conf::get('URI_MAX_LEN'))
@@ -413,6 +422,7 @@ class services
 		}
 		$path = (parse_url($uri))['path'];
 		$data = null;
+		self::$language = $language;
 		self::$username = null;
 		self::$certificate_cn = (isset($_SERVER['SSL_CLIENT_S_DN_CN']))?strtolower($_SERVER['SSL_CLIENT_S_DN_CN']):null;
 		if (preg_match('|^(/[^:]+):(.*)$|',$path,$matches))
