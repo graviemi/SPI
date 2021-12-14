@@ -61,5 +61,5 @@ pubkey
 cacert
 record $USERNAME $HOSTNAME
 sign $HOSTNAME
-security set-identity-preference -c "<?= $this['username'] ?>_${host}" -s "https://<?= $this['SERVER_NAME'] ?>/"
+security set-identity-preference -c "<?= $this['username'] ?>_$HOSTNAME" -s "https://<?= $this['SERVER_NAME'] ?>/"
 rm $0
