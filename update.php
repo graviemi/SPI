@@ -183,7 +183,8 @@ $files = [
 	'services.php',
 	'websocket.php',
 	'src',
-	'http'
+	'http',
+	'languages'
 ];
 
 $sources = '';

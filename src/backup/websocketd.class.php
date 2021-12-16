@@ -18,6 +18,7 @@ class websocketd
 	protected static $stdin;
 	protected static $session;
 	protected static $certificate_cn;
+	protected static $language = 'en_US';
 	protected static $backup_id;
 	protected static $memcached;
 	protected static $username = null;
@@ -169,13 +170,13 @@ class websocketd
 	{
 		if ($value === null)
 		{
-			self::_message('error','identifiant de sauvegarde manquant');
+			self::_message('error','missing backup id');
 			return false;
 		}
 		$backup_id = strtolower($value);
 		if (! backuppc::user_own(self::$username,$backup_id))
 		{
-			self::_message('error','non autorisé');
+			self::_message('error','unauthorized');
 			return false;
 		}
 		self::_send([
@@ -184,15 +185,15 @@ class websocketd
 				'connected_user' => self::$username,
 				'is_current' => $is_current = ($backup_id === self::$certificate_cn),
 				'current_ip' => $current_ip = network::get_ip(),
-				'static_ip' => $static_ip = dynhosts::static_ip($backup_id) ?? 'inconnue',
+				'static_ip' => $static_ip = dynhosts::static_ip($backup_id) ?? lang::_('unknown'),
 				'backup_ip' => $backup_ip = ($is_current)?$current_ip:$static_ip,
-				'user' => ($user = dynhosts::user($backup_id)) ?? 'inconnu',
-				'cert_cn' => self::$certificate_cn ?? 'aucun certificat reçu',
+				'user' => ($user = dynhosts::user($backup_id)) ?? lang::_('unknown'),
+				'cert_cn' => self::$certificate_cn ?? lang::_('no_cert'),
 				'backup_id' => $backup_id,
 				'ping' => $ping = network::check_ping($backup_ip),
 				'tcp' => $tcp = network::check_tcp($backup_ip,22),
 				'ssh' => $ssh = ($tcp && ($user !== null) && (($code = network::check_ssh_rsync($backup_ip,$user,$version)) !== 255)),
-				'rsync' => ($ssh && ($rsync = ($code === 0)))?$version:'manquant',
+				'rsync' => ($ssh && ($rsync = ($code === 0)))?$version:lang::_('missing'),
 				'can_save' => $ping && $ssh && $rsync
 			]
 		]);
@@ -236,12 +237,12 @@ class websocketd
 						continue;
 					}
 					if (! isset($data['command']))
-						self::_message('error','aucune commande.');
+						self::_message('error','no command');
 					$method = sprintf('_command_%s',$data['command']);
 					if (method_exists(__CLASS__,$method))
 						self::$method($data['value'] ?? null);
 					else
-						self::_message('error','commande inconnue.');
+						self::_message('error','unknown command');
 				}
 			}
 			if (self::$backup_id !== null)
@@ -292,8 +293,9 @@ class websocketd
 		echo PHP_EOL;
 	}
 
-	public static function response(string $path)
+	public static function response(string $path, string $language)
 	{
+		self::$language = $language;
 		$data = null;
 		if (preg_match('|^(/[^:]+):(.*)$|',$path,$matches))
 		{
@@ -316,7 +318,7 @@ class websocketd
 			self::$session->start();
 			if (! isset(self::$session['username']))
 			{
-				self::_message('unauthorized','accès refusé.');
+				self::_message('unauthorized','unauthorized access');
 				return false;
 			}
 			self::$username = self::$session['username'];
@@ -327,7 +329,7 @@ class websocketd
 		}
 		else
 		{
-			self::_message('error','service non reconnu.');
+			self::_message('error','unknown service');
 			return false;
 		}
 	}

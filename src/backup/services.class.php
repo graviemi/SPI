@@ -59,10 +59,9 @@ class services
 	protected static function _get_language_path(string $path) : string
 	{
 		if (($pos = strrpos($path,'.')) === false)
-			$test = $path.self::$language;
-		else
-			$test = sprintf('%s.%s%s',substr($path,0,$pos),self::$language,substr($path,$pos));
-		return (is_file($test))?$test:$path;
+			return $path;
+		$test = sprintf('%s.%s%s',substr($path,0,$pos),self::$language,substr($path,$pos));
+		return (is_file($test))?$test:sprintf('%s.en_US%s',substr($path,0,$pos),substr($path,$pos));
 	}
 
 	// renvoi l'IP de connexion
@@ -308,31 +307,11 @@ class services
 
 	protected static function _service_install(string $data = null)
 	{
-		$accounts = [];
-		$hosts_list = backuppc::hosts_list();
-		foreach ($hosts_list as $data)
-		{
-			if (backuppc::user_own(self::$username,$data[1]))
-				$accounts[] = $data[1];
-		}
-		$code = -1;
-		$version = 'inconnue';
-		$html = new template(self::_get_language_path(__DIR__.'/templates/install.php'),[
-			'username' => self::$username,
-			'server_name' => conf::get('SERVER_NAME'),
-			'ip' => $ip = network::get_ip(),
-			'accounts' => $accounts,
-			'count' => count($accounts),
-			'ping' => network::check_ping($ip),
-			'tcp' => $tcp = network::check_tcp($ip,'22'),
-			'cert' => ($cert = (self::$certificate_cn !== null)),
-			'ssh' => $tcp
-				&& $cert
-				&& (($user = dynhosts::user(self::$certificate_cn)) !== null)
-				&& (($code = network::check_ssh_rsync($ip,$user,$version)) !== 255),
-			'rsync' => $code === 0,
-			'rsync_version' => $version
-		]);
+		$html = new template(__DIR__.'/templates/install.php',conf::data());
+		$html['win'] = self::_get_language_path(__DIR__.'/templates/install/win.php');
+		$html['mac'] = self::_get_language_path(__DIR__.'/templates/install/mac.php');
+		$html['lin'] = self::_get_language_path(__DIR__.'/templates/install/linux.php');
+		$html['warning'] = lang::_('script_warning');
 		echo $html;
 	}
 
@@ -371,12 +350,17 @@ class services
 	{
 		if (self::$username === null)
 			throw new exception('aucun utilisateur.');
-		require self::_get_language_path(__DIR__.'/templates/simple.php');
+		require __DIR__.'/templates/simple.php';
 	}
 
 	protected static function _service_login()
 	{
 		if (($identity = json_decode(file_get_contents('php://input'),true)) === null)
+		{
+			server::json(403,'forbidden');
+			return;
+		}
+		if ($identity['login'] === '')
 		{
 			server::json(403,'forbidden');
 			return;
@@ -389,7 +373,9 @@ class services
 			server::json(403,'forbidden');
 			return;
 		}
-		if (($data = ldap_get_entries($ldap,$result)) === false)
+		$data = ldap_get_entries($ldap,$result);
+		echo json_encode($data).PHP_EOL;
+		if ((! is_array($data)) || ($data['count'] !== 1))
 		{
 			server::json(403,'forbidden');
 			return;
@@ -455,8 +441,8 @@ class services
 			// error_log(sprintf('service : %s',$method).PHP_EOL.PHP_EOL,3,'/etc/BackupPC/debug.log');
 			self::$method($data);
 		}
-		elseif (self::$certificate_cn === null)
-			server::temporary_redirect('/install');
+/*		elseif (self::$certificate_cn === null)
+			server::temporary_redirect('/install');*/
 		else
 			server::temporary_redirect('/backuppc/simple');
 	}

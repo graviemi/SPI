@@ -1,4 +1,8 @@
-<!doctype html>
+<?php
+
+namespace backup;
+
+?><!doctype html>
 <html lang="fr">
 	<head>
 		<meta charset="utf-8">
@@ -11,22 +15,22 @@
 		<link href="/public/styles/bootstrap.min.css" rel="stylesheet">
 		<link href="/public/styles/bootstrap-icons.css" rel="stylesheet">
 		<link href="/public/styles/login.css" rel="stylesheet">
-		<title>Authentification</title>
+		<title><?= lang::uf('auth') ?></title>
 	</head>
 	<body>
 		<form id="login-form" method="post" action="/login">
-			<h2 class="text-center">Service de sauvegarde BackupPC</h2>
-			<h2 class="text-center">Authentification requise</h2>
+			<h2 class="text-center"><?= lang::uf('auth_title') ?></h2>
+			<h2 class="text-center"><?= lang::uf('auth_require') ?></h2>
 			<div class="line">
-				<label for="login" class="form-label">identifiant AGALAN</label>
+				<label for="login" class="form-label"><?= lang::uf('auth_login') ?></label>
 				<input id="login" name="login" type="text" class="form-control" />
 			</div>
 			<div class="line">
-				<label for="password" class="form-label">mot de passe</label>
+				<label for="password" class="form-label"><?= lang::uf('password') ?></label>
 				<input id="password" name="password" type="password" class="form-control" />
 			</div>
 			<div class="line text-center">
-				<button type="submit" class="btn btn-primary" onclick="return authenticate()">connexion</button>
+				<button type="submit" class="btn btn-primary" onclick="return authenticate()"><?= lang::uf('connect') ?></button>
 			</div>
 		</form>
 		<script src="/public/scripts/aja.min.js"></script>

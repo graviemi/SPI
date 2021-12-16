@@ -11,6 +11,8 @@ var BackupPC = (function () {
 	// membres privés
 	var _text = {
 		'fr_FR': {
+			'no_cert': 'Aucun certificat permettant d\'identifier votre compte n\'a été présenté. Veuillez cliquer sur le bouton \'instruction d\'installation\' pour obtenir les informations nécessaires.',
+			'lost_con': 'Connexion perdue. Recharger la page ?',
 			'Status_idle': 'oisif',
 			'Status_backup_starting': 'début de la sauvegarde',
 			'Status_backup_in_progress': 'sauvegarde en cours',
@@ -41,6 +43,8 @@ var BackupPC = (function () {
 			'back': 'en arrière'
 		},
 		'en_US': {
+			'no_cert': 'No certificate have been recieved to identify your account. Please clic on the \'installation instructions\' button to obtain necessary informations.',
+			'lost_con': 'Connection lost. Reload page ?',
 			'Status_idle': 'idle',
 			'Status_backup_starting': 'backup starting',
 			'Status_backup_in_progress': 'backup in progress',
@@ -98,13 +102,16 @@ var BackupPC = (function () {
 		if (size === null)
 			return '?';
 		let i = 0;
-		let units = ['octets','Ko','Mo','Go','To','Po'];
+		let units = {
+			'fr_FR': ['octets','Ko','Mo','Go','To','Po'],
+			'en_US': ['bytes','Kb','Mb','Gb','Tb','Pb']
+		};
 		while ((size > 1024) && (i <= 6))
 		{
 			size >>= 10;
 			i++;
 		}
-		return `${size} ${units[i]}`;
+		return `${size} ${units[_language][i]}`;
 	};
 
 	var _local_date = function(date)
@@ -297,7 +304,7 @@ var BackupPC = (function () {
 		if (Object.keys(_cart).length === 0)
 			_print_text_in('backup-share','');
 		else
-			_print_text_in('backup-share',`sauvegarde n°${_backup_num}:${decodeURIComponent(_share)} (${Object.keys(_cart).length} objet(s))`);
+			_print_text_in('backup-share',`n°${_backup_num}:${decodeURIComponent(_share)} (${Object.keys(_cart).length})`);
 		var backup_cart = document.getElementById('backup-cart');
 		backup_cart.innerHTML = '';
 		for (path in _cart)
@@ -355,7 +362,7 @@ var BackupPC = (function () {
 	{
 		_language = language;
 		if (certificate_cn === null)
-			window.alert('Aucun certificat permettant d\'identifier votre compte n\'a été présenté. Veuillez-vous reporter à la page \'rapport d\'installation\' pour obtenir les informations nécessaires.');
+			window.alert(_('no_cert'));
 		_status_ws = new (BackupPCWebSocket())('/websocket/status');
 		_status_ws.onopen = function (event) {
 			_update_host();
@@ -366,7 +373,7 @@ var BackupPC = (function () {
 //			console.log(obj.data);
 			if (obj.name === 'unauthorized')
 			{
-				console.log(obj.data);
+//				console.log(obj.data);
 				location.reload();
 			}
 			else if (obj.name === 'log')
@@ -385,7 +392,7 @@ var BackupPC = (function () {
 				console.log(obj);
 		}
 		_status_ws.onclose = function (event) {
-			if (window.confirm('Connexion perdue. Recharger la page ?'))
+			if (window.confirm(_('lost_con')))
 				location.reload();
 		}
 		aja()

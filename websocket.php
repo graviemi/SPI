@@ -2,10 +2,12 @@
 <?php
 
 use backup\websocketd,
-	backup\conf;
+	backup\conf,
+	backup\lang;
 
 require __DIR__.'/bootstrap.php';
 
 _bootstrap::init();
 conf::load(require __DIR__.'/config.php');
-websocketd::response(trim($_SERVER['REQUEST_URI']));
+lang::load(require __DIR__.'/languages/'._bootstrap::$lang.'.php');
+websocketd::response(trim($_SERVER['REQUEST_URI']),_bootstrap::$lang);

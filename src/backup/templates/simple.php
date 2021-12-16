@@ -1,4 +1,8 @@
-<!doctype html>
+<?php
+
+namespace backup;
+
+?><!doctype html>
 <html lang="fr">
 	<head>
 		<meta charset="utf-8">
@@ -43,18 +47,18 @@
 			top: 0;
 		}
 	</style>
-    <title>Sauvegarde</title>
+    <title><?= lang::uf('site_title') ?></title>
   </head>
   <body>
   	<div class="container-fluid p-2">
 		<div class="row">
 			<div class="col">
-				<label for="user-backups-list">Selectionnez la source</label>
+				<label for="user-backups-list"><?= lang::uf('select_source') ?></label>
 			</div>
 			<div class="col text-end">
-				<button class="btn btn-dark btn-sm" onclick="backuppc.logout()">deconnexion (<?= self::$username ?>)</button>
-				<a href="/install" class="btn btn-warning btn-sm" role="button">rapport d'installation.</a>
-				<a href="/backuppc/main" class="btn btn-primary btn-sm" role="button">interface complète</a>
+				<button class="btn btn-dark btn-sm" onclick="backuppc.logout()"><?= lang::_('disconnect') ?> (<?= self::$username ?>)</button>
+				<a href="/install" class="btn btn-warning btn-sm" role="button" target="_blank"><?= lang::_('install') ?></a>
+				<a href="/backuppc/main" class="btn btn-primary btn-sm" role="button"><?= lang::_('full_ui') ?></a>
 			</div>
 		</div>
 		<div class="row">
@@ -62,7 +66,7 @@
 				<select id="user-backups-list" class="form-select" onchange="backuppc.update_all(this.value)"></select>
 			</div>
 			<div class="col">
-				<button id="full_save" type="button" class="btn btn-primary" disabled="" onclick="backuppc.start_backup('doFull')">sauvegarder</button>
+				<button id="full_save" type="button" class="btn btn-primary" disabled="" onclick="backuppc.start_backup('doFull')"><?= lang::uf('do_backup') ?></button>
 <!--				<button id="stop_save" type="button" class="btn btn-danger" disabled="" onclick="backuppc.stop_backup()">arrêter</button>-->
 			</div>
 		</div>
@@ -71,8 +75,8 @@
 <?php
 
 $tabs = [
-	['status','État',true],
-	['restore','Restauration',false]/*,
+	['status','status',true],
+	['restore','manage',false]/*,
 	['source','Source',false],
 	['config','Configuration',false]*/
 ];
@@ -81,7 +85,7 @@ foreach ($tabs as $tab)
 {
 	printf('		<li class="nav-item">
 			<button class="nav-link%s" id="%s-tab" data-bs-toggle="tab" data-bs-target="#%s" type="button" role="tab" aria-controls="%s" aria-selected="%s">%s</button>
-		</li>'.PHP_EOL,($tab[2])?' active':'',$tab[0],$tab[0],$tab[0],($tab[2])?'true':'false',$tab[1]);
+		</li>'.PHP_EOL,($tab[2])?' active':'',$tab[0],$tab[0],$tab[0],($tab[2])?'true':'false',lang::uf($tab[1]));
 }
 
 ?>
@@ -103,7 +107,7 @@ foreach ($tabs as $tab)
     <script src="/public/scripts/BackupPC.js"></script>
     <script src="/public/scripts/Websocket.js"></script>
 	<script type="text/javascript">
-		var backuppc = new BackupPC(<?= (self::$certificate_cn === null)?'null':'\''.self::$certificate_cn.'\'' ?>,<?= self::$language ?>);
+		var backuppc = new BackupPC(<?= (self::$certificate_cn === null)?'null':'\''.self::$certificate_cn.'\'' ?>,'<?= self::$language ?>');
 	</script>
   </body>
 </html>
