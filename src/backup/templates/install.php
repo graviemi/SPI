@@ -13,12 +13,19 @@
 		<title>Installation</title>
 	</head>
 	<body style="background-color: #eee;">
+	  	<div class="container-fluid p-2">
+			<div class="row">
+				<div class="col">
+					<p class="text-danger"><?= $this['vpn_warning'] ?></p>
+				</div>
+			</div>
 <?php require $this['win'] ?>
 <?php require $this['mac'] ?>
 <?php require $this['lin'] ?>
-		<div class="row" style="display: none" id="Win">
-			<div class="col">
-				<p class="text-danger"><?= $this['warning'] ?></p>
+			<div class="row">
+				<div class="col">
+					<p class="text-danger"><?= $this['warning'] ?></p>
+				</div>
 			</div>
 		</div>
 		<script type="text/javascript">
