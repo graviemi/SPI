@@ -311,6 +311,7 @@ class services
 		$html['win'] = self::_get_language_path(__DIR__.'/templates/install/win.php');
 		$html['mac'] = self::_get_language_path(__DIR__.'/templates/install/mac.php');
 		$html['lin'] = self::_get_language_path(__DIR__.'/templates/install/linux.php');
+		$html['vpn_warning'] = lang::_('vpn_warning');
 		$html['warning'] = lang::_('script_warning');
 		echo $html;
 	}
