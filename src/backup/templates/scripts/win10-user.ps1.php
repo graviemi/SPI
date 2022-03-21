@@ -52,6 +52,17 @@ function SignCert {
 	Remove-Item -Path "$PSScriptRoot\key.pem"
 }
 
+# Ajout de la variable d'environnement définissant le répertoire de base cygwin
+[System.Environment]::SetEnvironmentVariable("CYGWIN_HOME","C:\cygwin", [System.EnvironmentVariableTarget]::User)
+
+# Mise à jour du chemin de recherche des exécutables PATH
+if ($env:path.split(";") | where { $_ -eq "C:\cygwin\bin" }) {
+	echo "Chemin d'exécution cygwin déjà présent."
+}
+else {
+	[System.Environment]::SetEnvironmentVariable("PATH", $Env:Path + ";C:\cygwin\bin", [System.EnvironmentVariableTarget]::User)
+}
+
 UpdatePubKey
 RecordHost
 SignCert
