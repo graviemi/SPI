@@ -7,13 +7,16 @@ _bootstrap::init();
 
 use backup\backuppc,
 	backup\dynhosts,
+	backup\quota,
 	backup\conf,
+	backup\network,
 	tools\fs;
 
 conf::load(require __DIR__.'/config.php');
 
 $commands = [
-	'list' => [2,'Liste des compte de sauvegarde','list'],
+	'list' => [2,'Liste des comptes de sauvegarde','list'],
+	'ping' => [2,'Vérification des comptes de sauvegarde par ping','ping'],
 	'remove' => [3,'Suppression de compte de sauvergarde','remove <identifiant de sauvegarde>'],
 	'status' => [3,'Statut de la sauvegarde automatique du compte','status <identifiant de sauvegarde>'],
 ];
@@ -68,6 +71,17 @@ function command_list()
 	echo '-------------------------------------------------------------------------------------------------------'.PHP_EOL;
 	foreach ($hosts as $data)
 		printf('% 40s % 15s % 15s % 30s'.PHP_EOL,$data[1],$ips[$data[1]][0],$ips[$data[1]][1],$ips[$data[1]][3]);
+}
+
+function command_ping()
+{
+	global $argv;
+	$hosts = backuppc::hosts_list();
+	$ips = dynhosts::hosts_list();
+	printf('% 40s % 15s % 10s'.PHP_EOL,'Identifiant','IP','Ping');
+	echo '-------------------------------------------------------------------------------------------------------'.PHP_EOL;
+	foreach ($hosts as $data)
+		printf('% 40s % 15s % 10s'.PHP_EOL,$data[1],$ips[$data[1]][0],(network::check_ping($ips[$data[1]][0]))?'oui':'non');
 }
 
 if ($argc === 1)
