@@ -9,3 +9,4 @@ foreach ($this['shares'] as $path)
 }
 
 ?>];
+$Conf{RsyncArgsExtra} = ['--exclude-from','<?= $this['exclude_path']  ?>'];

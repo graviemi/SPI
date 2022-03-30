@@ -47,6 +47,43 @@ return [
 	'recover_files' => 'fichiers à récupérer',
 	'archives' => 'archives téléchargeables',
 	'no_cert' => 'aucun certificat reçu',
+	'saved_path' => 'chemin sauvegardé',
+	'excluded_paths' => 'chemins exclus (un par ligne)',
+	'apply_config' => 'appliquer',
+	'config_applied' => 'configuration appliquée',
+	'example' => 'exemple',
+	'exclude_help' => [
+		[
+			'si la chaine ne commence pas par "/" elle correspond à un nom de fichier ou de répertoire n\'importe où dans la hiérarchie des fichiers',
+			'tmp',
+			'exclu tous les fichiers ou répertoires nommés "tmp"'
+		],
+		[
+			'si la chaine commence par "/" alors elle est accolée au chemin sauvegardé.',
+			'/tmp',
+			'exclu un fichier ou répertoire nommé "tmp" du répertoire sauvegardé.'
+		],
+		[
+			'si la chaine se termine par "/" allors elle correspond à un nom de répertoire.',
+			'tmp/',
+			'exclu tous répertoires nommés "tmp".'
+		],
+		[
+			'un "*" correspond à n\'importe quelle suite de caractères sans "/".',
+			'*.txt',
+			'exclu tous les fichiers dont le nom fini par ".txt"'
+		],
+		[
+			'un ’?’ correspond à n\'importe quel caractère sauf "/".',
+			'tmp??',
+			'exclu tous fichiers ou répertoires dont le nom est "tmp" suivit de deux caractères.'
+		],
+		[
+			'un ’[’ introduit une classe de caractères, comme [a-z] ou [[:alpha:]].',
+			'tmp[0-9][0-9]',
+			'exclu tous les fichiers ou répertoires dont le nom est "tmp" suivit de deux chiffres.'
+		]
+	],
 	'vpn_warning' => 'ATTENTION : L\'installation doit ce faire depuis le bureau. N\'essayez pas d\'installer depuis le VPN.',
 	'script_warning' => 'ATTENTION : Ce programme à une durée de validité finie de quelques heures. Au-delà il ne fonctionnera plus à moins d\'être à nouveau téléchargé.'
 ];

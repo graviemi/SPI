@@ -188,7 +188,7 @@ var BackupPC = (function () {
 
 	var _display_host = function(data)
 	{
-//		console.log(data);
+		console.log(data);
 		_can_save = data.can_save;
 		_print_text_in('host-current-ip',data.backup_ip);
 		_print_text_in('host-static-ip',data.static_ip);
@@ -357,6 +357,21 @@ var BackupPC = (function () {
 			.go();
 	}
 
+	var _update_config = function()
+	{
+		console.log(`conf:${_backup_id}`);
+		aja()
+			.method('get')
+			.url(`/backuppc/read_configuration:${_backup_id}`)
+			.body({'path':_path})
+			.on('200',function (config) {
+				console.log(config);
+				document.getElementById('saved-path').value = config.conf.RsyncShareName;
+				document.getElementById('excluded-paths').value = config.excluded;
+			})
+			.go();
+	};
+
 	// constructeur
 	function construct(certificate_cn,language)
 	{
@@ -424,6 +439,7 @@ var BackupPC = (function () {
 				}
 				_update_catalog(_backup_id);
 				_update_archives();
+				_update_config(_backup_id);
 				_status_ws.connect();
 			})
 			.go();
@@ -449,6 +465,7 @@ var BackupPC = (function () {
 		_update_host();
 		_update_catalog(backup_id);
 		_update_archives();
+		_update_config();
 	}
 
 	construct.prototype.update_catalog = function(obj)
@@ -597,6 +614,21 @@ var BackupPC = (function () {
 	construct.prototype.download_file = function(obj)
 	{
 		window.open(`/backuppc/download:${encodeURI(obj.parentElement.parentElement.dataset.path)}`);
+	}
+
+	construct.prototype.write_config = function()
+	{
+		aja()
+			.method('put')
+			.url(`/backuppc/write_configuration:${_backup_id}`)
+			.body({
+				'path':document.getElementById('saved-path').value,
+				'excluded':document.getElementById('excluded-paths').value
+			})
+			.on('200',function (obj) {
+				window.alert(obj.message);
+			})
+			.go();		
 	}
 
 	return construct;

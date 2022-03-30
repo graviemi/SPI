@@ -21,4 +21,8 @@ class lang
 		return ucfirst(self::$data[$key] ?? '');
 	}
 
+	public static function get(string $key)
+	{
+		return self::$data[$key] ?? null;
+	}
 }

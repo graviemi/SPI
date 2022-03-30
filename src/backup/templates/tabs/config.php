@@ -1,0 +1,26 @@
+<?php
+
+namespace backup;
+
+?><div class="container">
+	<label for="saved-path" class="form-label"><?= lang::uf('saved_path') ?> :</label>
+	<div class="input-group">
+	  <input type="text" class="form-control" id="saved-path" aria-describedby="saved-path">
+	</div>
+	<label for="excluded-paths" class="form-label"><?= lang::uf('excluded_paths') ?> :</label>
+	<div class="input-group">
+	  <textarea class="form-control" rows="8" id="excluded-paths" aria-describedby="excluded-paths"></textarea>
+	</div>
+	<div>
+		<ul><?php
+
+$ex = lang::uf('example');
+foreach (lang::get('exclude_help') as $help)
+	printf('<li>%s<br>%s : <strong>%s</strong> (<i>%s</i>)</li>',$help[0],$ex,$help[1],$help[2]);
+
+	?></ul>
+	</div>
+	<div class="input-group">
+		<button id="apply-config" type="button" class="btn btn-primary" onclick="backuppc.write_config()"><?= lang::uf('apply_config') ?></button>
+	</div>
+</div>

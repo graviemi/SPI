@@ -76,9 +76,9 @@ namespace backup;
 
 $tabs = [
 	['status','status',true],
-	['restore','manage',false]/*,
-	['source','Source',false],
-	['config','Configuration',false]*/
+	['restore','manage',false],
+//	['source','Source',false],
+	['config','configure',false]
 ];
 
 foreach ($tabs as $tab)

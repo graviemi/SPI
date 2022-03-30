@@ -32,4 +32,16 @@ class network
 		return $code;
 	}
 
+	public static function ssh_catalog(string $ip, string $user) : array
+	{
+		$output = [];
+		if (@exec(sprintf('ssh -o StrictHostKeyChecking=no -o ConnectTimeout=1 %s@%s "rsync --version"',$user,$ip),$output,$code) !== false)
+		{
+			if (($code !== 255)
+				&& (count($output) > 0)
+				&& preg_match('|^rsync\h+(version\h+[^\n\r]+)|',$output[0],$matches))
+				$rsync_version = $matches[1];
+		}
+		return $code;
+	}
 }
