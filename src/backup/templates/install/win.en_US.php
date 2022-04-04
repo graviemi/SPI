@@ -11,7 +11,7 @@
 		</ol>
 		<p>Step 2 : Backuped account installation.</p>
 		<ol>
-			<li>Download <a href="/install/win10-user" download="Backup-account-installation-macos.sh">"Backup-account-installation-macos.sh"</a> the account installation script.</li>
+			<li>Download <a href="/install/win10-user" download="Backup-account-installation-windows10.ps1">"Backup-account-installation-windows10.ps1"</a> the account installation script.</li>
 			<li>A l'aide de l'explorateur localisez le programme dans le dossier de téléchargement.</li>
 			<li>Right clic on the script name and choose "Run with PowerShell".</li>
 			<li><?= $this['warning'] ?></li>
