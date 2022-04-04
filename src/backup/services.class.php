@@ -299,7 +299,8 @@ class services
 		$data = [];
 		$excluded_path = sprintf('%s/pc/%s.excludes.txt',conf::get('BACKUPPC_CONF_PATH'),$backup_id);
 		$data['excluded'] = (is_readable($excluded_path))?file_get_contents($excluded_path):'';
-		$data['conf'] = self::_get_configuration($backup_id);
+		$conf = self::_get_configuration($backup_id);
+		$data['saved'] = implode(PHP_EOL,$conf['RsyncShareName']);
 		echo json_encode($data);
 	}
 
@@ -314,7 +315,7 @@ class services
 		$conf = self::_get_configuration($backup_id);
 		$data = @json_decode(file_get_contents('php://input'),true);
 		error_log(print_r($data,true));
-		$conf['RsyncShareName'] = [$data['path']];
+		$conf['RsyncShareName'] = explode(PHP_EOL,$data['saved']);
 		$exclude_path = sprintf('%s/pc/%s.excludes.txt',conf::get('BACKUPPC_CONF_PATH'),$backup_id);
 		$conf['RsyncArgsExtra'] = ['--exclude-from',$exclude_path];
 		error_log(print_r($conf,true));

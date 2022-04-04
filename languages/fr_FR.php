@@ -47,7 +47,7 @@ return [
 	'recover_files' => 'fichiers à récupérer',
 	'archives' => 'archives téléchargeables',
 	'no_cert' => 'aucun certificat reçu',
-	'saved_path' => 'chemin sauvegardé',
+	'saved_paths' => 'chemins sauvegardés (un par ligne)',
 	'excluded_paths' => 'chemins exclus (un par ligne)',
 	'apply_config' => 'appliquer',
 	'config_applied' => 'configuration appliquée',

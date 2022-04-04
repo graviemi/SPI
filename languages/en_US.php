@@ -47,7 +47,7 @@ return [
 	'recover_files' => 'files to recover',
 	'archives' => 'downloadable archives',
 	'no_cert' => 'no certificate recieved',
-	'saved_path' => 'backuped path',
+	'saved_paths' => 'backuped paths (one per line)',
 	'excluded_paths' => 'excluded paths (one per line)',
 	'apply_config' => 'apply',
 	'config_applied' => 'configuration applied',

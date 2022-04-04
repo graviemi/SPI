@@ -366,7 +366,7 @@ var BackupPC = (function () {
 			.body({'path':_path})
 			.on('200',function (config) {
 				console.log(config);
-				document.getElementById('saved-path').value = config.conf.RsyncShareName;
+				document.getElementById('saved-paths').value = config.saved;
 				document.getElementById('excluded-paths').value = config.excluded;
 			})
 			.go();
@@ -622,7 +622,7 @@ var BackupPC = (function () {
 			.method('put')
 			.url(`/backuppc/write_configuration:${_backup_id}`)
 			.body({
-				'path':document.getElementById('saved-path').value,
+				'saved':document.getElementById('saved-paths').value,
 				'excluded':document.getElementById('excluded-paths').value
 			})
 			.on('200',function (obj) {
