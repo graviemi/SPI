@@ -3,13 +3,13 @@
 namespace backup;
 
 ?><div class="container">
-	<label for="saved-path" class="form-label"><?= lang::uf('saved_path') ?> :</label>
+	<label for="saved-paths" class="form-label"><?= lang::uf('saved_paths') ?> :</label>
 	<div class="input-group">
-	  <input type="text" class="form-control" id="saved-path" aria-describedby="saved-path">
+	  <textarea class="form-control" rows="3" id="saved-paths" aria-describedby="saved-path"></textarea>
 	</div>
 	<label for="excluded-paths" class="form-label"><?= lang::uf('excluded_paths') ?> :</label>
 	<div class="input-group">
-	  <textarea class="form-control" rows="8" id="excluded-paths" aria-describedby="excluded-paths"></textarea>
+	  <textarea class="form-control" rows="4" id="excluded-paths" aria-describedby="excluded-paths"></textarea>
 	</div>
 	<div>
 		<ul><?php
