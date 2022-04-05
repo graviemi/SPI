@@ -16,7 +16,7 @@ conf::load(require __DIR__.'/config.php');
 
 $commands = [
 	'list' => [2,'Liste des comptes de sauvegarde','list'],
-	'ping' => [2,'Vérification des comptes de sauvegarde par ping','ping'],
+	'check' => [2,'Vérification des comptes de sauvegarde','check'],
 	'remove' => [3,'Suppression de compte de sauvergarde','remove <identifiant de sauvegarde>'],
 	'status' => [3,'Statut de la sauvegarde automatique du compte','status <identifiant de sauvegarde>'],
 ];
@@ -73,15 +73,21 @@ function command_list()
 		printf('% 40s % 15s % 15s % 30s'.PHP_EOL,$data[1],$ips[$data[1]][0],$ips[$data[1]][1],$ips[$data[1]][3]);
 }
 
-function command_ping()
+function command_check()
 {
 	global $argv;
 	$hosts = backuppc::hosts_list();
 	$ips = dynhosts::hosts_list();
-	printf('% 40s % 15s % 10s'.PHP_EOL,'Identifiant','IP','Ping');
+	printf('% 40s % 15s % 10s % 10s % 10s % 10s'.PHP_EOL,'Identifiant','IP','Ping','TCP 22','ssh','rsync');
 	echo '-------------------------------------------------------------------------------------------------------'.PHP_EOL;
 	foreach ($hosts as $data)
-		printf('% 40s % 15s % 10s'.PHP_EOL,$data[1],$ips[$data[1]][0],(network::check_ping($ips[$data[1]][0]))?'oui':'non');
+	{
+		$version = '-';
+		$ping = network::check_ping($ips[$data[1]][0]);
+		$tcp22 = $ping && network::check_tcp($ips[$data[1]][0],22);
+		$ssh = $tcp22 && (network::check_ssh_rsync($ips[$data[1]][0],$ips[$data[1]][3],$version,[['-i',conf::get('BACKUPPC_CONF_PATH').'/.ssh/id_rsa'],['-o','PasswordAuthentication=no']]) !== 255);
+		printf('% 40s % 15s % 10s % 10s % 10s % 10s'.PHP_EOL,$data[1],$ips[$data[1]][0],($ping)?'oui':'non',($tcp22)?'oui':'non',($ssh)?'oui':'non',$version);
+	}
 }
 
 if ($argc === 1)
