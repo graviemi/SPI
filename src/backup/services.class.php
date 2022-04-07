@@ -238,56 +238,6 @@ class services
 			server::not_found();
 	}
 
-	protected static function _get_configuration(string $backup_id)
-	{
-		$configuration = file_get_contents(sprintf('%s/pc/%s.pl',conf::get('BACKUPPC_CONF_PATH'),$backup_id));
-		$index = 0;
-		$length = strlen($configuration);
-		$data = [];
-		while ($index < $length)
-		{
-			if (preg_match('|^\$Conf{([^}]+)}\s*=\s*\[\s*|',substr($configuration,$index),$matches))
-			{
-				$key = $matches[1]; 
-				$data[$key] = [];
-				$index += strlen($matches[0]);
-				while ($index < $length)
-				{
-					if (preg_match('|^"([^"\\\\]*(?:\\\\"[^"\\\\]*)*)"|',substr($configuration,$index),$matches))
-					{
-						$data[$key][] = str_replace('\\"','"',$matches[1]);
-						$index += strlen($matches[0]);
-					}
-					elseif (preg_match('|^\'([^\'\\\\]*(?:\\\\\'[^\'\\\\]*)*)\'|',substr($configuration,$index),$matches))
-					{
-						$data[$key][] = str_replace('\\\'','\'',$matches[1]);
-						$index += strlen($matches[0]);
-					}
-					elseif (preg_match('|^\s*,\s*|',substr($configuration,$index),$matches))
-						$index += strlen($matches[0]);
-					elseif (preg_match('|^\s*\]\s*|',substr($configuration,$index),$matches))
-					{
-						$index += strlen($matches[0]);
-						break;
-					}
-					else
-					{
-						$data['error'] = substr($configuration,$index);
-						break 2;
-					}
-				}
-				if (preg_match('|^\s*;\s*|',substr($configuration,$index),$matches))
-					$index += strlen($matches[0]);
-				else
-				{
-					$data['error'] = substr($configuration,$index);
-					break;
-				}
-			}
-		}
-		return $data;
-	}
-
 	// lit la configuration d'un compte de sauvegarde.
 	protected static function _service_read_configuration(string $backup_id)
 	{
@@ -296,11 +246,11 @@ class services
 			server::json(403,'forbidden.');
 			return ;
 		}
+		$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',conf::get('BACKUPPC_CONF_PATH'),$backup_id)));
 		$data = [];
 		$excluded_path = sprintf('%s/pc/%s.excludes.txt',conf::get('BACKUPPC_CONF_PATH'),$backup_id);
 		$data['excluded'] = (is_readable($excluded_path))?file_get_contents($excluded_path):'';
-		$conf = self::_get_configuration($backup_id);
-		$data['saved'] = implode(PHP_EOL,$conf['RsyncShareName']);
+		$data['saved'] = implode(PHP_EOL,$configuration['RsyncShareName']);
 		echo json_encode($data);
 	}
 
@@ -312,27 +262,15 @@ class services
 			server::json(403,'forbidden.');
 			return ;
 		}
-		$conf = self::_get_configuration($backup_id);
+		$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',conf::get('BACKUPPC_CONF_PATH'),$backup_id)));
 		$data = @json_decode(file_get_contents('php://input'),true);
-		error_log(print_r($data,true));
-		$conf['RsyncShareName'] = explode(PHP_EOL,$data['saved']);
+//		error_log(print_r($data,true),3,'/etc/backuppc/conf.log');
+		$configuration['RsyncShareName'] = preg_split('|\s+|',$data['saved'],-1,PREG_SPLIT_NO_EMPTY);
 		$exclude_path = sprintf('%s/pc/%s.excludes.txt',conf::get('BACKUPPC_CONF_PATH'),$backup_id);
-		$conf['RsyncArgsExtra'] = ['--exclude-from',$exclude_path];
-		error_log(print_r($conf,true));
-		$contents = '';
-		foreach ($conf as $key => $values)
-		{
-			$contents .= sprintf('$Conf{%s} = [',$key);
-			$comma = '';
-			foreach ($values as $string)
-			{
-				$contents .= sprintf('%s\'%s\'',$comma,addcslashes($string,'\'\\'));
-				$comma = ',';
-			}
-			$contents .= '];'.PHP_EOL;
-		}
-		error_log($contents);
-		file_put_contents(sprintf('%s/pc/%s.pl',conf::get('BACKUPPC_CONF_PATH'),$backup_id),$contents);
+		$configuration['RsyncArgsExtra'] = ['--exclude-from',$exclude_path];
+//		error_log(print_r($configuration,true),3,'/etc/backuppc/conf.log');
+//		error_log($configuration,3,'/etc/backuppc/conf.log');
+		file_put_contents(sprintf('%s/pc/%s.pl',conf::get('BACKUPPC_CONF_PATH'),$backup_id),$configuration);
 		file_put_contents($exclude_path,$data['excluded']);
 		echo json_encode(['message' => lang::uf('config_applied')]);
 	}
