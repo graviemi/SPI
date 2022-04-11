@@ -106,7 +106,6 @@ class configuration extends map
 				$this->_read_next();
 				break;
 			case 'str':
-				printf("string key:%s\n",$key);
 				$this->data[$key] = preg_replace('|\\\\(.)|','${1}',$this->token);
 				$this->_read_next();
 				break;
