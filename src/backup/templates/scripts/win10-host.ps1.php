@@ -3,9 +3,7 @@ $code = {
 	$capability = Get-WindowsCapability -Online -Name "OpenSSH.Server*"
 	if ($capability.State -ne "installed") {
 		Add-WindowsCapability -Online -Name $capability.Name
-		Set-Content -Path C:\ProgramData\ssh\sshd_config -Value "#PasswordAuthentication no
-AuthorizedKeysFile .ssh/authorized_keys
-Subsystem sftp sftp-server.exe"
+		Set-Content -Path C:\ProgramData\ssh\sshd_config -Value "#PasswordAuthentication no AuthorizedKeysFile .ssh/authorized_keys Subsystem sftp sftp-server.exe"
 		Start-Service sshd
 		Set-Service -Name sshd -StartupType Automatic
 		Get-NetFirewallRule -Name *ssh*
