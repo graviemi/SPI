@@ -3,6 +3,7 @@
 		<h3 class="border-bottom">MacOS installation</h3>
 		<p>Step 1 : Rsync Update. </p>
 		<ol>
+			<li> Install "Xcode" from the app store </li> 
 			<li> Install Homebrew if it isn't on the computer yet: /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" </li>
 			<li> Upadte Rsync using : brew install rsync </li>
 			<li> Check Rsync version : rsync --version </li>
