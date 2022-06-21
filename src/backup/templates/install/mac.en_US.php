@@ -15,6 +15,7 @@
 			<li>Select "Sharing".</li>
 			<li>Check "Remote Login".</li>
 			<li>Select "Allow access for: All user" or verify that the backuped account is in "Only these users"</li>
+			<li>WARNING: You have to give access to YOUR account and not the account named backuppc </li>
 			<li>Check option "Allow full disk access for remote users" if it exist.</li>
 		</ol>
 		<p>Step 3 : user account installation.</p>

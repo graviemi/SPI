@@ -16,6 +16,7 @@
 			<li>Choisir "Partage".</li>
 			<li>Cocher "session à distance".</li>
 			<li>Sélectionner "Autoriser l'accès pour Tous les utilisateurs" ou s'assurer que le compte à sauvegarder apparait dans "Uniquement ces utilisateurs"</li>
+			<li>ATTENTION : Vous devez donner l'acces à VOTRE compte et non celui qui s'appelle backuppc.</li> 
 			<li>Cocher l'option "Accorder aux utilisateurs distants l'accès à l'ensemble du disque" si elle est disponible.</li>
 		</ol>
 		<p>Phase 3 : Installation du compte utilisateur.</p>
