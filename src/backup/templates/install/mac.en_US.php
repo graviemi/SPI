@@ -27,11 +27,14 @@
 		</ol>
 		<p>Step 4 : Rsync execution path.</p>
 		<ol>
+			<li> Send an email at isterre-sos@univ-grenoble-alpes.fr, saying that you want to use BackupPC and the result of the command : which rsync </li>
+			<!--
 			<li> On the main BackupPC webpage, click on the "full interface tab" on the top right hand corner .</li>
 			<li> Click on the "Modifier la configuration" tab on the list.</li>
 			<li> Click on the "Xfer" tab. </li>
 			<li> In the "Chemins/Commandes/Args Rsync" section, replace what is written in "RsyncClientPath" by "/usr/local/bin/rsync".</li>
 			<li> Save the configuration by clicking on the "Sauvegarder" button.</li>
+			-->
 		</ol>
 	</div>
 </div>

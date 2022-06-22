@@ -28,11 +28,14 @@
 		</ol>
 		<p>Phase 4 : Indiquer le chemin d'execution Rsync.</p>
 		<ol>
+			<li> Envoyer un mail à isterre-sos@univ-grenoble-alpes.fr, indiquant l'inscription à BackupPC ainsi que le resultat de la commande : which rsync </li>
+			<!--
 			<li> Sur la page principale de BackupPC, cliquer sur l'onglet "Interface Complète" en haut à droite.</li>
 			<li> Cliquer sur l'onglet "Modifier la configuration" dans le menu de gauche.</li>
 			<li> Cliquer sur l'onglet Xfer. </li>
 			<li> Dans la partie "Chemins/Commandes/Args Rsync", remplacer ce qu'il y a dans le champ "RsyncClientPath" par "/usr/local/bin/rsync".</li>
 			<li> Remonter et sauvegarder la configuration en cliquant sur le bouton "Sauvegarder".</li>
+			-->
 		</ol>
 	</div>
 </div>
