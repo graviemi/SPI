@@ -5,7 +5,7 @@
 		<ol>
 			<li> Install "Xcode" from the app store </li> 
 			<li> Install Homebrew if it isn't on the computer yet: /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" </li>
-			<li> Upadte Rsync using : brew install rsync </li>
+			<li> Upadte Rsync using : sudo brew install rsync </li>
 			<li> Check Rsync version : rsync --version </li>
 			<li> It has to be at least 3.X.X </li>
 		</ol>
