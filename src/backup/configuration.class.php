@@ -143,7 +143,8 @@ class configuration extends map
 			$contents .= sprintf('$Conf{%s} = ',$key);
 			if (is_array($value))
 			{
-				$comma = '[';
+				$contents .= '[';
+				$comma = '';
 				foreach ($value as $string)
 				{
 					$contents .= sprintf('%s\'%s\'',$comma,addcslashes($string,'\'\\'));
