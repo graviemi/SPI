@@ -14,7 +14,9 @@
 			<li>Download <a href="/install/win10-user" download="Backup-account-installation-windows10.ps1">"Backup-account-installation-windows10.ps1"</a> the account installation script.</li>
 			<li>A l'aide de l'explorateur localisez le programme dans le dossier de téléchargement.</li>
 			<li>Right clic on the script name and choose "Run with PowerShell".</li>
-			<li>If you use Firefox you must add the certificate "<?= $this['SERVER_NAME'] ?>" created in the same directory as the script (with empty password). To do this go to "Settings", "Privacy & Security". Tout en bas dans la rubrique "certificats" cliquez sur le bouton "voir les certificats". Rendez-vous dans l\'Onglet "vos certificats". Cliquez sur le bouton "importer", choisissez le fichier et clic "open". Validate an empty password. Restart Firefox.</li>
+			<li>If you use Firefox you must add the certificate "<?= $this['SERVER_NAME'] ?>" created in the same directory as the script (with empty password). 
+			To do this go to "Settings", "Privacy & Security". At the bottom of the page in the "certificates" section , clic on the button "View Certificates". 
+			Go on " Your Certificates ". Clic on "import", chose the .pfx file and "open". Validate an empty password. Restart Firefox.</li>
 		</ol>
 	</div>
 </div>
