@@ -309,7 +309,7 @@ class websocketd
 				$_COOKIE['BackupPC_session'] = $matches[1];
 			else
 				return false;
-			self::$certificate_cn = $_SERVER['HTTP_BACKUP_ID'] ?? null;
+			self::$certificate_cn = strtolower($_SERVER['HTTP_BACKUP_ID']) ?? null;
 			self::$memcached = new \Memcached();
 			self::$memcached->addServer('127.0.0.1',11211);
 			self::$session = new session(
