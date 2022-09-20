@@ -46,13 +46,13 @@ if (($size = $data[0]) > conf::get('MAX_QUOTA'))
 		$headers[] = 'Content-type: text/plain; charset=utf-8';
 		$headers[] = 'Content-Transfer-Encoding: 8bit';
 		$headers[] = sprintf('From: %s%s',conf::get('EMAIL_FROM'),conf::get('EMAIL_DOMAIN'));
-		$headers[] = sprintf('Bcc: Admin %s <%s%s>',conf::get('SERVER_NAME'),conf::get('EMAIL_FROM'),conf::get('EMAIL_DOMAIN'));
+		$headers[] = sprintf('Bcc: Admin %s <%s%s>',conf::get('SERVER_NAME'),conf::get('EMAIL_ADMIN'),conf::get('EMAIL_DOMAIN'));
 		$message = new template(__DIR__.'/message-quota-epuise.php',conf::data());
 		$message['max_fr'] = str::human_size(conf::get('MAX_QUOTA'),2,'fr');
 		$message['max_en'] = str::human_size(conf::get('MAX_QUOTA'),2,'en');
 		$message['size_fr'] = str::human_size($size,2,'fr');
 		$message['size_en'] = str::human_size($size,2,'en');
-		if (! mail(strtolower($data[0]['mail'][0]),'=?utf-8?Q?'.quoted_printable_encode('Quota exeeded. Quota dépassé.').'?=',(string)$message, implode("\r\n", $headers),sprintf('-f%s%s',conf::get('EMAIL_FROM'),conf::get('EMAIL_DOMAIN'))))
+		if (! mail(strtolower($data[0]['mail'][0]),'=?utf-8?Q?'.quoted_printable_encode('Quota exeeded. Quota dépassé.').'?=',(string)$message, implode("\r\n", $headers),sprintf('-f%s%s',conf::get('EMAIL_ADMIN'),conf::get('EMAIL_DOMAIN'))))
 			throw new exception('envoi d\'email impossible');
 		quota::set_last($argv[1]);
 	}
