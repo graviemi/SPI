@@ -17,7 +17,6 @@ use backup\conf,
 	tools\str;
 
 conf::load(require __DIR__.'/config.php');
-lang::load(require __DIR__.'/languages/'._bootstrap::$lang.'.php');
 
 $data = quota::get($argv[1]);
 
@@ -53,7 +52,7 @@ if (($size = $data[0]) > conf::get('MAX_QUOTA'))
 		$message['max_en'] = str::human_size(conf::get('MAX_QUOTA'),2,'en');
 		$message['size_fr'] = str::human_size($size,2,'fr');
 		$message['size_en'] = str::human_size($size,2,'en');
-		if (! mail(strtolower($data[0]['mail'][0]),'=?utf-8?Q?'.quoted_printable_encode(lang::uf('overquota')).'?=',(string)$message, implode("\r\n", $headers),sprintf('-f%s%s',conf::get('EMAIL_FROM'),conf::get('EMAIL_DOMAIN'))))
+		if (! mail(strtolower($data[0]['mail'][0]),'=?utf-8?Q?'.quoted_printable_encode('Quota exeeded. Quota dépassé.').'?=',(string)$message, implode("\r\n", $headers),sprintf('-f%s%s',conf::get('EMAIL_FROM'),conf::get('EMAIL_DOMAIN'))))
 			throw new exception('envoi d\'email impossible');
 		quota::set_last($argv[1]);
 	}
