@@ -17,6 +17,7 @@ use backup\conf,
 	tools\str;
 
 conf::load(require __DIR__.'/config.php');
+lang::load(require __DIR__.'/languages/'._bootstrap::$lang.'.php');
 
 $data = quota::get($argv[1]);
 
@@ -46,11 +47,13 @@ if (($size = $data[0]) > conf::get('MAX_QUOTA'))
 		$headers[] = 'Content-type: text/plain; charset=utf-8';
 		$headers[] = 'Content-Transfer-Encoding: 8bit';
 		$headers[] = sprintf('From: %s%s',conf::get('EMAIL_FROM'),conf::get('EMAIL_DOMAIN'));
-		$headers[] = 'Bcc: Michel Gravier <michel.gravier@univ-grenoble-alpes.fr>';
+		$headers[] = sprintf('Bcc: Admin %s <%s%s>',conf::get('SERVER_NAME'),conf::get('EMAIL_FROM'),conf::get('EMAIL_DOMAIN'));
 		$message = new template(__DIR__.'/message-quota-epuise.php',conf::data());
-		$message['max'] = str::human_size(conf::get('MAX_QUOTA'));
-		$message['size'] = str::human_size($size);
-		if (! mail(strtolower($data[0]['mail'][0]),'=?utf-8?Q?'.quoted_printable_encode('Quota de sauvegarde dépassé').'?=',(string)$message, implode("\r\n", $headers),'-fmichel.gravier@univ-grenoble-alpes.fr'))
+		$message['max_fr'] = str::human_size(conf::get('MAX_QUOTA'),2,'fr');
+		$message['max_en'] = str::human_size(conf::get('MAX_QUOTA'),2,'en');
+		$message['size_fr'] = str::human_size($size,2,'fr');
+		$message['size_en'] = str::human_size($size,2,'en');
+		if (! mail(strtolower($data[0]['mail'][0]),'=?utf-8?Q?'.quoted_printable_encode(lang::uf('overquota')).'?=',(string)$message, implode("\r\n", $headers),sprintf('-f%s%s',conf::get('EMAIL_FROM'),conf::get('EMAIL_DOMAIN'))))
 			throw new exception('envoi d\'email impossible');
 		quota::set_last($argv[1]);
 	}

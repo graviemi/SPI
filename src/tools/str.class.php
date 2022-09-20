@@ -8,7 +8,11 @@ class str
 	const IPV4_SYNTAX = '/^([1-2][0-9]{0,2}|[3-9][0-9]?)(\.(0|[1-2][0-9]{0,2}|[3-9][0-9]?)){3,3}$/';
 	const DOMAIN_NAME_SYNTAX = '|^[a-z0-9_-]++(\.[a-z0-9_-]++)++$|';
 
-	protected static $units = [['Go',1073741824],['Mo',1048576],['Ko',1024],['o',1],['',0]];
+	protected static $units = [
+		'fr' => [['Go',1073741824],['Mo',1048576],['Ko',1024],['octets',1],['',0]],
+		'en' => [['Gb',1073741824],['Mb',1048576],['Kb',1024],['bytes',1],['',0]]
+	];
+
 
 	public static function isValidEmail($address)
 	{
@@ -68,10 +72,10 @@ class str
 		return $parts[$count - 2].'.'.$parts[$count - 1];
 	}
 
-	public static function human_size($bytes,$decimal = 2)
+	public static function human_size(int $bytes,int $decimal = 2,$lang = 'fr') : string
 	{
 		$pow = pow(10,$decimal);
-		foreach (self::$units as $unit)
+		foreach (self::$units[$lang] as $unit)
 			if ($bytes > $unit[1]) break;
 		if ($decimal > 0)
 			return sprintf('%d.%d %s',round($bytes / $unit[1]),round($bytes * $pow / $unit[1]) % $pow,$unit[0]);
