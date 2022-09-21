@@ -4,7 +4,7 @@ Your quota on the <?= $this['SERVER_NAME'] ?> server is exeeded.
 
 Your currently use <?= $this['size_en'] ?> on server disk.
 
-There will be no more backup until your quota go back under the limit of <?= $this['max_fr'] ?>.
+There will be no more backup until your quota go back under the limit of <?= $this['max_en'] ?>.
 
 Please, modify the backed up directory list and/or the backed up files names filters using fields in the tab "configuration" at https://<?= $this['SERVER_NAME'] ?>/simple
 
