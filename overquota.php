@@ -20,7 +20,7 @@ while ($key !== false)
 {
 	$data = unserialize(dba_fetch($key,$dbh));
 	if ($data[0] > conf::get('MAX_QUOTA'))
-		printf('%s : %s'.PHP_EOL,$key,str::human_size($data[0],'fr'));
+		printf('%s : %s'.PHP_EOL,$key,str::human_size($data[0],2,'fr'));
 	$key = dba_nextkey($dbh);
 }
 dba_close($dbh);
