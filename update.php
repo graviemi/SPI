@@ -121,7 +121,7 @@ if (template_update(__DIR__.'/installation/backup.conf.php','/etc/apache2/sites-
 {
 	if (! is_link('/etc/apache2/sites-enabled/backup.conf'))
 		symlink('/etc/apache2/sites-available/backup.conf','/etc/apache2/sites-enabled/backup.conf');
-	if (is_file($http_crt_path))
+	if (is_file($crt_path))
 	{
 		exec('systemctl reload apache2.service');
 		exec('systemctl status apache2.service');
@@ -184,7 +184,8 @@ $files = [
 	'websocket.php',
 	'src',
 	'http',
-	'languages'
+	'languages',
+	'overquota.php'
 ];
 
 $sources = '';
