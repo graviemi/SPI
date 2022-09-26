@@ -57,7 +57,7 @@ namespace backup;
 			</div>
 			<div class="col text-end">
 				<button class="btn btn-dark btn-sm" onclick="backuppc.logout()"><?= lang::_('disconnect') ?> (<?= self::$username ?>)</button>
-				<a href="/install" class="btn btn-warning btn-sm" role="button" target="_blank"><?= lang::_('install') ?></a>
+				<a href="<?= conf::get('DOCUMENTATION_URL') ?>" class="btn btn-warning btn-sm" role="button" target="_blank"><?= lang::_('install') ?></a>
 				<a href="/backuppc/main" class="btn btn-primary btn-sm" role="button"><?= lang::_('full_ui') ?></a>
 			</div>
 		</div>
