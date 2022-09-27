@@ -26,7 +26,7 @@ Vous utilisez actuellement <?= $this['size_fr'] ?> sur le serveur.
 
 Aucune sauvegarde ne sera plus effectuée jusqu'à ce que votre quota soit repassé sous la limite de <?= $this['max_fr'] ?>.
 
-S'il vous plait, modifier la liste des répertoires sauvegardés et/ou ajouter des filtres sur le nom des fichiers sauvegardés grâce aux champs dans l'onglet "configuration" à l'adresse https://<?= $this['SERVER_NAME'] ?>/simple.
+S'il vous plait, modifiez la liste des répertoires sauvegardés et/ou ajouter des filtres sur le nom des fichiers sauvegardés grâce aux champs dans l'onglet "configuration" à l'adresse https://<?= $this['SERVER_NAME'] ?>/simple.
 
 Pour effacer certains fichiers ou répertoires de vos sauvegardes veuillez vous rendre à l'adresse https://<?= $this['SERVER_NAME'] ?>/simple dans l'onglet "restauration".
 
