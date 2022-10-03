@@ -130,9 +130,11 @@ var BackupPC = (function () {
 			'fr_FR': ['octets','Ko','Mo','Go','To','Po'],
 			'en_US': ['bytes','Kb','Mb','Gb','Tb','Pb']
 		};
+		console.log(size);
 		while ((size > 1024) && (i <= 6))
 		{
-			size >>= 10;
+			size = Math.floor(size / 1024);
+			console.log(size);
 			i++;
 		}
 		return `${size} ${units[_language][i]}`;
@@ -717,14 +719,14 @@ var BackupPC = (function () {
 				for (let index = 0; index < data.length; index++)
 				{
 					let child = document.createElement('tr');
-					child.innerHTML = `<th>${data[index]['id']}</th>
-					<th>${data[index]['ssh-user']}</th>
-					<th>${data[index]['static-ip']}</th>
-					<th>${data[index]['dynamic-ip']}</th>
-					<th>${data[index]['ping']}</th>
-					<th>${data[index]['tcp22']}</th>
-					<th>${data[index]['ssh']}</th>
-					<th>${data[index]['rsync']}</th>`;
+					child.innerHTML = `<td>${data[index]['id']}</td>
+					<td>${data[index]['ssh-user']}</td>
+					<td>${data[index]['static-ip']}</td>
+					<td>${data[index]['dynamic-ip']}</td>
+					<td>${(data[index]['ping'])?_('ping_ok'):_('ping_nok')}</td>
+					<td>${(data[index]['tcp22'])?_('con_success'):_('con_failed')}</td>
+					<td>${(data[index]['ssh'])?_('con_success'):_('con_failed')}</td>
+					<td>${data[index]['rsync']}</td>`;
 					_body.appendChild(child);
 				}
 				_unblink('check-access');
