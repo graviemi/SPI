@@ -91,5 +91,8 @@ return [
 	'check-backup' => 'check backups',
 	'check-access' => 'check access',
 	'check-quota' => 'check quota',
-	'delete-queue' => 'delete queue'
+	'delete-queue' => 'delete queue',
+	'files-catalog' => 'files catalog',
+	'restore-cart' => 'restoration list',
+	'trash-bucket' => 'trash bin'
 ];

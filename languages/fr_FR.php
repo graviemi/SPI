@@ -91,5 +91,9 @@ return [
 	'check-backup' => 'vérifier sauvegardes',
 	'check-access' => 'vérifier connexion',
 	'check-quota' => 'vérifier quota',
-	'delete-queue' => 'liste de suppressions'
+	'delete-queue' => 'liste de suppressions',
+	'files-catalog' => 'catalogue des fichiers',
+	'restore-cart' => 'liste de récupération',
+	'trash-bucket' => 'poubelle'
+
 ];

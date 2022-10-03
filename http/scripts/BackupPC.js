@@ -319,7 +319,7 @@ var BackupPC = (function () {
 			<td>${_local_date(data.date)}</td>
 			<td>
 				<button type="button" class="btn btn-danger btn-sm bi-trash" onclick="backuppc.delete_backup(this)"></button>
-				<button type="button" class="btn btn-primary btn-sm bi-box-arrow-in-right" onclick="backuppc.add_to_cart(this)"${(can_not_add)?' disabled':''}></button>
+				<button type="button" class="btn btn-primary btn-sm bi-cart" onclick="backuppc.add_to_cart(this)"${(can_not_add)?' disabled':''}></button>
 			</td>`;
 			backup_catalog.appendChild(child);
 		}
