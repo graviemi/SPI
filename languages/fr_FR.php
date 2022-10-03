@@ -23,7 +23,7 @@ return [
 	'impossible' => 'impossible',
 	'account_status' => 'état du compte sauvegardé',
 	'bpc_status' => 'état du service backuppc',
-	'diagnostic' => 'diagnostique',
+	'diagnostic' => 'diagnostique sur',
 	'known_ip' => 'IP actuelle connue',
 	'save_ip' => 'IP enregistrée',
 	'login' => 'identifiant de connexion',
@@ -85,5 +85,11 @@ return [
 		]
 	],
 	'vpn_warning' => 'ATTENTION : L\'installation doit ce faire depuis le bureau. N\'essayez pas d\'installer depuis le VPN.',
-	'script_warning' => 'ATTENTION : Ce programme à une durée de validité finie de quelques heures. Au-delà il ne fonctionnera plus à moins d\'être à nouveau téléchargé.'
+	'script_warning' => 'ATTENTION : Ce programme à une durée de validité finie de quelques heures. Au-delà il ne fonctionnera plus à moins d\'être à nouveau téléchargé.',
+	'overquota' => 'Quota de sauvegarde dépassé',
+	'admin' => 'administration',
+	'check-backup' => 'vérifier sauvegardes',
+	'check-access' => 'vérifier connexion',
+	'check-quota' => 'vérifier quota',
+	'delete-queue' => 'liste de suppressions'
 ];

@@ -82,11 +82,14 @@ $tabs = [
 ];
 
 foreach ($tabs as $tab)
-{
 	printf('		<li class="nav-item">
 			<button class="nav-link%s" id="%s-tab" data-bs-toggle="tab" data-bs-target="#%s" type="button" role="tab" aria-controls="%s" aria-selected="%s">%s</button>
 		</li>'.PHP_EOL,($tab[2])?' active':'',$tab[0],$tab[0],$tab[0],($tab[2])?'true':'false',lang::uf($tab[1]));
-}
+
+if (self::$is_admin)
+	printf('		<li class="nav-item">
+			<button class="nav-link" id="admin-tab" data-bs-toggle="tab" data-bs-target="#admin" type="button" role="tab" aria-controls="admin" aria-selected="false">%s</button>
+		</li>'.PHP_EOL,lang::uf('admin'));
 
 ?>
 	</ul>
@@ -97,6 +100,12 @@ foreach ($tabs as $tab)
 {
 	printf('		<div class="tab-pane fade%s" id="%s" role="tabpanel" aria-labelledby="%s-tab">'.PHP_EOL,($tab[2])?' show active':'',$tab[0],$tab[0]);
 	require __DIR__.'/tabs/'.$tab[0].'.php';
+	echo '		</div>'.PHP_EOL;
+}
+if (self::$is_admin)
+{
+	echo '		<div class="tab-pane fade" id="admin" role="tabpanel" aria-labelledby="admin-tab">'.PHP_EOL;
+	require __DIR__.'/tabs/admin.php';
 	echo '		</div>'.PHP_EOL;
 }
 

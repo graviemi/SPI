@@ -212,7 +212,7 @@ class websocketd
 			if ($next_wakeup < $time)
 			{
 				$infos = backuppc::get_infos();
-				$next_wakeup = (int)$infos['nextWakeup'];
+				$next_wakeup = (int)($infos['nextWakeup'] ?? 0);
 				self::_send(['name' => 'next_wakeup','data' => $next_wakeup]);
 			}
 			$wait = ($job === false)?$next_wakeup - $time + 1:1;

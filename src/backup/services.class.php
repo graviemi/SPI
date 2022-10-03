@@ -33,7 +33,10 @@ class services
 				'/backuppc/read_configuration' => ['_service_read_configuration','application/json',true],
 				'/backuppc/download' => ['_service_download',null,true],
 				'/backuppc/download_archive' => ['_service_download_archive',null,true],
-				'/backuppc/delete_archive' => ['_service_delete_archive','application/json',true]
+				'/backuppc/delete_archive' => ['_service_delete_archive','application/json',true],
+				'/backuppc/check-backup' => ['_service_check_backup','application/json',true],
+				'/backuppc/check-access' => ['_service_check_access','application/json',true],
+				'/backuppc/check-quota' => ['_service_check_quota','application/json',true]
 			],
 			'post' => [
 				'/backuppc/main' => ['_service_backuppc',null,true]
@@ -55,6 +58,7 @@ class services
 	protected static $session;
 	protected static $memcached;
 	protected static $username = null;
+	protected static $is_admin = false;
 	protected static $language = 'en_US';
 	protected static $certificate_cn = null;
 
@@ -275,6 +279,59 @@ class services
 		echo json_encode(['message' => lang::uf('config_applied')]);
 	}
 
+	protected static function _service_check_backup()
+	{
+		if (self::$is_admin === false)
+		{
+			server::json(403,'forbidden.');
+			return ;
+		}
+		$data = backuppc::get_status_hosts();
+		ksort($data);
+		echo json_encode($data);
+	}
+
+	protected static function _service_check_access()
+	{
+		if (self::$is_admin === false)
+		{
+			server::json(403,'forbidden.');
+			return ;
+		}
+		$data = [];
+		$hosts = backuppc::hosts_list();
+		sort($hosts);
+		$ips = dynhosts::hosts_list();
+
+		foreach ($hosts as $host)
+		{
+			$version = '-';
+			$data[] = [
+				'id' => $host[1],
+				'ssh-user' => $ips[$host[1]][3],
+				'static-ip' => $ips[$host[1]][0],
+				'dynamic-ip' => $ips[$host[1]][1],
+				'ping' => $ping = network::check_ping($ips[$host[1]][0]),
+				'tcp22' => $tcp22 = $ping && network::check_tcp($ips[$host[1]][0],22),
+				'ssh' => $tcp22 && (network::check_ssh_rsync($ips[$host[1]][0],$ips[$host[1]][3],$version,[['-i',conf::get('BACKUPPC_CONF_PATH').'/.ssh/id_rsa'],['-o','PasswordAuthentication=no']]) !== 255),
+				'rsync' => $version
+			];
+		}
+		echo json_encode($data);
+	}
+
+	protected static function _service_check_quota()
+	{
+		if (self::$is_admin === false)
+		{
+			server::json(403,'forbidden.');
+			return ;
+		}
+		$data = quota::to_array();
+		ksort($data);
+		echo json_encode($data);
+	}
+
 	// signe une certificat à partir d'une requête de signature.
 	protected static function _service_sign()
 	{
@@ -476,14 +533,13 @@ class services
 				}
 				self::$username = self::$session['username'];
 			}
+			self::$is_admin  = (array_search(self::$username,explode(' ',conf::get('BACKUPPC_ADMINS'))) !== false);
 			if ($service[1] !== null)
 				header('Content-Type: '.$service[1]);
 			$method = $service[0];
 			// error_log(sprintf('service : %s',$method).PHP_EOL.PHP_EOL,3,'/etc/BackupPC/debug.log');
 			self::$method($data);
 		}
-/*		elseif (self::$certificate_cn === null)
-			server::temporary_redirect('/install');*/
 		else
 			server::temporary_redirect('/backuppc/simple');
 	}

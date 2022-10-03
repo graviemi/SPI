@@ -289,6 +289,19 @@ share2path
 		return array_replace($default,$data);
 	}
 
+	// renvoi le status d'une sauvegarde
+	public static function get_status_hosts()
+	{
+		exec(sprintf('%s/BackupPC_serverMesg status hosts',conf::get('BACKUPPC_BIN_PATH')),$output,$code);
+		if (preg_match('|^Got reply: %Status = (\([^)]*\));$|',$output[0],$matches))
+		{
+			$data = self::_perl_decode($matches[1]);
+			if ($data === null)
+				$data = ['json_error' => json_last_error_msg()];
+		}
+		return $data;
+	}
+
 	protected static function hosts_lock(bool $exclusive = false)
 	{
 		$path = sprintf('%s/LOCK',conf::get('BACKUPPC_CONF_PATH'));

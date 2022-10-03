@@ -40,7 +40,19 @@ var BackupPC = (function () {
 			'ping_ok': 'reçue',
 			'con_success': 'réussie',
 			'con_failed': 'a échouée',
-			'back': 'en arrière'
+			'back': 'en arrière',
+			'uid' : 'id utilisateur',
+			'size' : 'taille',
+			'max' : 'maximum',
+			'last-update' : 'mise à jour',
+			'aid' : 'compte',
+			'login' : 'identifiant',
+			'static-ip' : 'IP statique',
+			'dyn-ip' : 'IP dynamique',
+			'backup-state' : 'état',
+			'backup-date' : 'dernière sauvegarde',
+			'backup-fails' : 'nombre d\'échecs',
+			'backup-reason' : 'raison'
 		},
 		'en_US': {
 			'no_cert': 'No certificate have been recieved to identify your account. Please clic on the \'installation instructions\' button to obtain necessary informations.',
@@ -72,7 +84,19 @@ var BackupPC = (function () {
 			'ping_ok': 'recieved',
 			'con_success': 'successful',
 			'con_failed': 'failed',
-			'back': 'back'
+			'back': 'back',
+			'uid' : 'user id',
+			'size' : 'size',
+			'max' : 'maximum',
+			'last-update' : 'last update',
+			'aid' : 'account',
+			'login' : 'login',
+			'static-ip' : 'static IP',
+			'dyn-ip' : 'dynamic IP',
+			'backup-state' : 'state',
+			'backup-date' : 'last backup',
+			'backup-fails' : 'fails count',
+			'backup-reason' : 'reason'
 		}	
 	};
 
@@ -159,6 +183,7 @@ var BackupPC = (function () {
 	var _unblink = function(id)
 	{
 		let button = document.getElementById(id);
+		button.removeAttribute('disabled');
 		button.classList.remove('working');
 	}
 
@@ -191,6 +216,7 @@ var BackupPC = (function () {
 		console.log(data);
 		_can_save = data.can_save;
 		_print_text_in('host-current-ip',data.backup_ip);
+		_print_text_in('status-ip',data.backup_ip);
 		_print_text_in('host-static-ip',data.static_ip);
 		_print_text_in('host-user',data.user);
 		_print_text_in('can_save',(data.can_save)?'possible':'impossible');			
@@ -383,7 +409,7 @@ var BackupPC = (function () {
 			_update_host();
 		}
 		_status_ws.onmessage = function (event) {
-//			console.log(event.data);
+			console.log(event.data);
 			let obj = JSON.parse(event.data);
 //			console.log(obj.data);
 			if (obj.name === 'unauthorized')
@@ -414,26 +440,15 @@ var BackupPC = (function () {
 			.url('/backuppc/list')
 			.on('200',function (list) {
 				if (list.length === 0)
-				{
-					_backup_id = null;
 					return ;
-				}
-				_backup_id = list[0];
-				for (backup_id of list)
-				{
-					if (backup_id === certificate_cn)
-					{
-						_backup_id = backup_id;
-						break;
-					}
-				}
+				_backup_id = certificate_cn ?? list[0];
 //				console.log(`current_id:${_backup_id}`);
 				var select = document.getElementById('user-backups-list');
 				for (backup_id of list)
 				{
 					let option = document.createElement('option');
 					option.value = backup_id;
-					option.text = backup_id + ((backup_id === _backup_id)?' (courante)':'');
+					option.text = backup_id + ((backup_id === certificate_cn)?' (courante)':'');
 					option.selected = (backup_id === _backup_id);
 					select.add(option);
 				}
@@ -596,6 +611,7 @@ var BackupPC = (function () {
 
 	construct.prototype.delete_backup = function(obj)
 	{
+		// ********** et si la cible est dans le panier ?
 		let path = obj.parentElement.parentElement.dataset.path;
 		if (! window.confirm('êtes-vous certain ?'))
 			return false;
@@ -627,6 +643,122 @@ var BackupPC = (function () {
 			})
 			.on('200',function (obj) {
 				window.alert(obj.message);
+			})
+			.go();		
+	}
+
+	construct.prototype.check_backup = function()
+	{
+		_blink('check-backup');
+		aja()
+			.method('get')
+			.url('/backuppc/check-backup')
+			.on('200',function (data) {
+				let _head = document.getElementById('admin-console-head');
+				_head.innerHTML = '';
+				let _body = document.getElementById('admin-console-head');
+				_body.innerHTML = '';
+				let child = document.createElement('tr');
+				child.innerHTML = `<th>${_('aid')}</th>
+				<th>${_('backup-state')}</th>
+				<th>${_('backup-reason')}</th>
+				<th>${_('backup-date')}</th>
+				<th>${_('backup-fails')}</th>`;
+				_head.appendChild(child);
+				for (aid in data)
+				{
+					let child = document.createElement('tr');
+					child.innerHTML = `<td>${aid}</td>
+					<td>${_(data[aid]['state'])}</td>
+					<td>${_(data[aid]['reason'])}</td>
+					<td>${_local_date(data[aid]['lastGoodBackupTime'] ?? 0)}</td>
+					<td>${data[aid]['deadCnt']}</td>`;
+					_body.appendChild(child);
+				}
+				_unblink('check-backup');
+			})
+			.go();		
+	}
+/*"cotten_osug15243.u-ga.fr" => {
+	"reason" => "Reason_backup_failed",
+	"error" => "No files dumped for share /Users/cotten/Documents",
+	"userReq" => undef,
+	"type" => "full",
+	"aliveCnt" => 3,
+	"errorTime" => 1664786707,
+	"deadCnt" => 0,
+	"startTime" => 1664786701,
+	"state" => "Status_idle",
+	"endTime" => 1664786707,
+	"activeJob" => 0,
+	"lastGoodBackupTime" => 1651052802}*/
+
+	construct.prototype.check_access = function()
+	{
+		_blink('check-access');
+		aja()
+			.method('get')
+			.url('/backuppc/check-access')
+			.on('200',function (data) {
+				let _head = document.getElementById('admin-console-head');
+				_head.innerHTML = '';
+				let _body = document.getElementById('admin-console-head');
+				_body.innerHTML = '';
+				let child = document.createElement('tr');
+				child.innerHTML = `<th>${_('aid')}</th>
+				<th>${_('login')}</th>
+				<th>${_('static-ip')}</th>
+				<th>${_('dyn-ip')}</th>
+				<th>ping</th>
+				<th>TCP port 22</th>
+				<th>SSH</th>
+				<th>Rsync</th>`;
+				_head.appendChild(child);
+				for (let index = 0; index < data.length; index++)
+				{
+					let child = document.createElement('tr');
+					child.innerHTML = `<th>${data[index]['id']}</th>
+					<th>${data[index]['ssh-user']}</th>
+					<th>${data[index]['static-ip']}</th>
+					<th>${data[index]['dynamic-ip']}</th>
+					<th>${data[index]['ping']}</th>
+					<th>${data[index]['tcp22']}</th>
+					<th>${data[index]['ssh']}</th>
+					<th>${data[index]['rsync']}</th>`;
+					_body.appendChild(child);
+				}
+				_unblink('check-access');
+			})
+			.go();		
+	}
+
+	construct.prototype.check_quota = function()
+	{
+		_blink('check-quota');
+		aja()
+			.method('get')
+			.url('/backuppc/check-quota')
+			.on('200',function (data) {
+				let _head = document.getElementById('admin-console-head');
+				_head.innerHTML = '';
+				let _body = document.getElementById('admin-console-head');
+				_body.innerHTML = '';
+				let child = document.createElement('tr');
+				child.innerHTML = `<th>${_('uid')}</th>
+				<th>${_('size')}</th>
+				<th>${_('max')}</th>
+				<th>${_('last-update')}</th>`;
+				_head.appendChild(child);
+				for (uid in data)
+				{
+					let child = document.createElement('tr');
+					child.innerHTML = `<td>${uid}</td>
+					<td>${_human_size(data[uid][0])}</td>
+					<td>${_human_size(data[uid][2] ?? 0)}</td>
+					<td>${_local_date(data[uid][1] ?? 0)}</td>`;
+					_body.appendChild(child);
+				}
+				_unblink('check-quota');
 			})
 			.go();		
 	}

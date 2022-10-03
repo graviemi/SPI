@@ -23,7 +23,7 @@ return [
 	'impossible' => 'impossible',
 	'account_status' => 'backuped account status',
 	'bpc_status' => 'backuppc status',
-	'diagnostic' => 'diagnostic',
+	'diagnostic' => 'diagnostic on',
 	'known_ip' => 'current known IP',
 	'save_ip' => 'registered IP',
 	'login' => 'account login',
@@ -85,5 +85,11 @@ return [
 		]
 	],
 	'vpn_warning' => 'WARNING : Installation must be done from office. Do not try to install from VPN.',
-	'script_warning' => 'NOTE : This script as a few hours validity. Pass this period it must be downloaded again.'
+	'script_warning' => 'NOTE : This script as a few hours validity. Pass this period it must be downloaded again.',
+	'overquota' => 'Backup quota exceeded',
+	'admin' => 'administration',
+	'check-backup' => 'check backups',
+	'check-access' => 'check access',
+	'check-quota' => 'check quota',
+	'delete-queue' => 'delete queue'
 ];

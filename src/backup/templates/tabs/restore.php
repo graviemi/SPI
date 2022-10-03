@@ -56,7 +56,18 @@ namespace backup;
 				</thead>
 				<tbody id="backup-archives">
 				</tbody>
-			</table>						
+			</table>
+			<div class="bi-trash h5 fw-bold"><?= lang::uf('delete-queue') ?> : </div>
+			<table class="table table-hover">
+				<thead>
+					<tr>
+						<th></th>
+						<th><?= lang::uf('name') ?></th>
+					</tr>
+				</thead>
+				<tbody id="backup-delete-queue">
+				</tbody>
+			</table>
 		</div>
 	</div>
 </div>

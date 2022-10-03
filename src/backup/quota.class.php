@@ -47,4 +47,13 @@ class quota
 		$db = self::_db(true);
 		unset($db[$username]);
 	}
+
+	public static function to_array()
+	{
+		$data = [];
+		$db = self::_db();
+		foreach ($db as $key => $datum)
+			$data[$key] = $datum;
+		return $data;
+	}
 }
