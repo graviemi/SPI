@@ -3,6 +3,10 @@
 namespace backup;
 
 ?><div class="container">
+	<div class="row align-items-center">
+		<div class="col text-end fw-bold"><?= lang::uf('cert_cn') ?> :</div>
+		<div class="col"><span id='certificate-cn'><?= lang::uf('none') ?></span></div>
+	</div>
 	<div class="row">
 		<div class="col h3 border-bottom"><?= lang::uf('account_status') ?></div>
 	</div>
@@ -50,11 +54,7 @@ namespace backup;
 		<div class="col"><span id='next-wakeup'><?= lang::_('unknown') ?></span></div>
 	</div>
 	<div class="row">
-		<div class="col h3 border-bottom"><?= lang::uf('diagnostic') ?></div>
-	</div>
-	<div class="row align-items-center">
-		<div class="col text-end fw-bold"><?= lang::uf('cert_cn') ?> :</div>
-		<div class="col"><span id='certificate-cn'><?= lang::uf('none') ?></span></div>
+		<div class="col h3 border-bottom"><?= lang::uf('diagnostic') ?> <span id="status-ip"><?= lang::_('unknown') ?></span></div>
 	</div>
 	<div class="row align-items-center">
 		<div class="col text-end fw-bold"><?= lang::uf('ping') ?> :</div>

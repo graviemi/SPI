@@ -11,7 +11,7 @@ namespace backup;
 		</div>
 	</div>
 	<div class="row">
-		<table class="table table-striped">
+		<table class="table">
 			<thead id="admin-console-head"></thead>
 			<tbody id="admin-console-body"></tbody>
 		</table>

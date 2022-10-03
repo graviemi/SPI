@@ -130,11 +130,9 @@ var BackupPC = (function () {
 			'fr_FR': ['octets','Ko','Mo','Go','To','Po'],
 			'en_US': ['bytes','Kb','Mb','Gb','Tb','Pb']
 		};
-		console.log(size);
 		while ((size > 1024) && (i <= 6))
 		{
 			size = Math.floor(size / 1024);
-			console.log(size);
 			i++;
 		}
 		return `${size} ${units[_language][i]}`;
@@ -215,7 +213,7 @@ var BackupPC = (function () {
 
 	var _display_host = function(data)
 	{
-		console.log(data);
+//		console.log(data);
 		_can_save = data.can_save;
 		_print_text_in('host-current-ip',data.backup_ip);
 		_print_text_in('status-ip',data.backup_ip);
@@ -317,7 +315,7 @@ var BackupPC = (function () {
 			let child = document.createElement('tr');
 			child.dataset.path = path;
 			child.innerHTML = `<td><a class="${(data.is_dir)?'bi-folder2':'bi-file-earmark'}" onclick="${(data.is_dir)?'backuppc.update_catalog':'backuppc.download_file'}(this)"> ${data.label.escapeHTML()}</a></td>
-			<td>${_human_size(data.size)}</td>
+			<td>${(data.is_dir)?'':_human_size(data.size)}</td>
 			<td>${_local_date(data.date)}</td>
 			<td>
 				<button type="button" class="btn btn-danger btn-sm bi-trash" onclick="backuppc.delete_backup(this)"></button>
@@ -387,13 +385,13 @@ var BackupPC = (function () {
 
 	var _update_config = function()
 	{
-		console.log(`conf:${_backup_id}`);
+//		console.log(`conf:${_backup_id}`);
 		aja()
 			.method('get')
 			.url(`/backuppc/read_configuration:${_backup_id}`)
 			.body({'path':_path})
 			.on('200',function (config) {
-				console.log(config);
+//				console.log(config);
 				document.getElementById('saved-paths').value = config.saved;
 				document.getElementById('excluded-paths').value = config.excluded;
 			})
@@ -411,7 +409,7 @@ var BackupPC = (function () {
 			_update_host();
 		}
 		_status_ws.onmessage = function (event) {
-			console.log(event.data);
+//			console.log(event.data);
 			let obj = JSON.parse(event.data);
 //			console.log(obj.data);
 			if (obj.name === 'unauthorized')
