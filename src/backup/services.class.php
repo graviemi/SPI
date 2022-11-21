@@ -503,12 +503,14 @@ class services
 			server::message(400,'text/plain; charset=utf-8','Requête illégale.');
 			return;
 		}*/
+		if (($pos = strpos($uri,'?')) !== false)
+			$uri = substr($uri,0,$pos);
 		$path = $uri;
 		$data = null;
 		self::$language = $language;
 		self::$username = null;
 		self::$certificate_cn = (isset($_SERVER['SSL_CLIENT_S_DN_CN']))?strtolower($_SERVER['SSL_CLIENT_S_DN_CN']):null;
-		if (preg_match('|^(/[^:]+):(.*)$|',$uri,$matches))
+		if (preg_match('|^(/[^:?]+):(.*)$|',$uri,$matches))
 		{
 			$path = $matches[1];
 			$data = $matches[2] ?? null;
