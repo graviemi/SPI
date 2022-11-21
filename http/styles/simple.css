@@ -1,0 +1,109 @@
+html, body {
+	height: 100%;
+}
+
+body {
+	margin:0;
+	padding:0;
+/*	height:100vh;
+	max-height:100vh;*/
+	display:flex;
+	flex-direction:column;
+	background-color: #eee;
+}
+
+.flex-container {
+	flex-grow: 1;
+	display: flex;
+	flex-direction:column;
+	min-height: 0;
+}
+
+.scrollable {
+	flex-grow: 1;
+	overflow-y: scroll;	
+}
+
+.tab-content > .active {
+	display: flex;
+	flex-direction:column;
+}
+
+.nav-tabs {
+	border-bottom: 1px solid #8e9296;
+	padding: 8px 8px 0 8px;
+}
+.nav-tabs .nav-item.show .nav-link, .nav-tabs .nav-link.active {
+	border-color: #8e9296 #8e9296 #fff;
+}
+.nav-tabs .nav-item.show .nav-link, .nav-tabs .nav-link.active:hover {
+	border-bottom-color: #fff;
+	color: #495057;
+}
+.nav-tabs .nav-item.show .nav-link, .nav-tabs .nav-link:hover {
+	border-bottom-color: #8e9296;
+	color: #88f;
+}
+
+.tab-content {
+	background-color: #fff;
+}
+
+.top-bar {
+/*	border-bottom: solid 2px black; */
+	padding: 4px;
+	margin:4px 0;
+	background-color: #eee;
+	font-weight: bold;
+}
+
+.catalog-name {
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.catalog-size {
+	width: 100px;
+	text-align: center;
+	white-space: nowrap;
+}
+
+.backup-number {
+	width: 100px;
+	text-align: center;
+}
+
+.catalog-date {
+	width: 200px;
+	text-align: center;
+	white-space: nowrap;
+}
+
+.catalog-command {
+	width: 130px;
+	text-align: center;
+	white-space: nowrap;
+}
+
+.one-button {
+	width: 70px;
+	text-align: center;
+}
+
+#backup-catalog a, #parent-directory {
+	cursor: pointer;
+	text-decoration: none;
+}
+
+#backup-catalog p {
+	cursor: default;
+}
+
+@keyframes glow {
+  from { background-color: #0d6efd}
+  to { background-color: #000000}
+}
+
+.working {
+	animation: glow 0.4s ease-in-out infinite alternate;
+}

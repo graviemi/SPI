@@ -227,7 +227,6 @@ class services
 
 	protected static function _service_download(string $path)
 	{
-
 		if (preg_match('|^([^/]+)/(\d+)/([^/]+)/(.*)$|',urldecode($path),$matches))
 		{
 			header(sprintf("Content-Type: %s",type::mime($matches[4])));
@@ -499,17 +498,17 @@ class services
 	public static function response(string $protocol, string $method, string $uri, string $language)
 	{
 		// error_log(sprintf('%s %s %s',$protocol,$method,$uri).PHP_EOL,3,'/etc/BackupPC/debug.log');
-		if (strlen($uri) >= conf::get('URI_MAX_LEN'))
+/*		if (strlen($path) >= conf::get('URI_MAX_LEN'))
 		{
 			server::message(400,'text/plain; charset=utf-8','Requête illégale.');
 			return;
-		}
-		$path = (parse_url($uri))['path'];
+		}*/
+		$path = $uri;
 		$data = null;
 		self::$language = $language;
 		self::$username = null;
 		self::$certificate_cn = (isset($_SERVER['SSL_CLIENT_S_DN_CN']))?strtolower($_SERVER['SSL_CLIENT_S_DN_CN']):null;
-		if (preg_match('|^(/[^:]+):(.*)$|',$path,$matches))
+		if (preg_match('|^(/[^:]+):(.*)$|',$uri,$matches))
 		{
 			$path = $matches[1];
 			$data = $matches[2] ?? null;

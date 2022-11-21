@@ -11,6 +11,7 @@ class websocketd
 	protected static $services = [
 		'/dump' => '_service_dump',
 		'/delete' => '_service_delete',
+		'/trash' => '_service_trash',
 		'/zipCreate' => '_service_zipCreate',
 		'/status' => '_service_status',
 		'/infos' => '_service_infos'
@@ -66,8 +67,7 @@ class websocketd
 			}
 			foreach ($pipes as $pipe)
 				fclose($pipe);
-			proc_close($process);
-			return true;
+			return proc_close($process);
 		}
 		else
 			throw new Exception('échec proc_open');
@@ -102,7 +102,7 @@ class websocketd
 		quota::set(self::$username);
 	}
 
-	protected static function _service_delete(string $path)
+	protected static function _delete(string $path)
 	{
 		$path = base64_decode($path);
 		if (preg_match('|^([^/]+)/(\d+)$|',$path,$matches))
@@ -113,7 +113,28 @@ class websocketd
 			$command = sprintf('%s/BackupPC_backupDelete -h %s -n %s -s %s %s',conf::get('BACKUPPC_BIN_PATH'),$matches[1],$matches[2],urldecode($matches[3]),$matches[4]);
 		else
 			return false;
-		self::_exec($command, function($stream) {}, function($stream) { echo stream_get_contents($stream); });
+		self::_message('log',$path);
+		return self::_exec($command, function($stream) {}, function($stream) { echo stream_get_contents($stream); });
+	}
+
+	/* vide la corbeille (suppression de tous les chemins dans la corbeille) */
+	protected static function _service_trash()
+	{
+		// récupération de la liste des chemins à supprimer
+		$paths = json_decode(fgets(self::$stdin),true);
+		foreach ($paths as $path)
+		{
+			// le chemin contient une étoile à la place du numéro de sauvegarde
+			// suppression du fichier dans toutes les sauvegardes.
+			if (preg_match('|^([^/]+)/\*/(.*)$|',$path,$matches))
+			{
+				$list = backuppc::read_backups($matches[1]);
+				foreach ($list as $backup)
+					self::_message('log','code :'.self::_delete(sprintf('%s/%d/%s',$matches[1],(int)$backup['num'],$matches[2])));
+			}
+			else // suppression d'une version spécifique d'un fichier.
+				self::_message('log','code :'.self::_delete($path));
+		}
 		quota::set(self::$username);
 	}
 

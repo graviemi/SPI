@@ -42,6 +42,7 @@ return [
 	'name' => 'nom',
 	'size' => 'taille',
 	'date' => 'date',
+	'empty_cart' => 'vider le panier de récupération',
 	'zip_create' => 'créer un zip',
 	'existing_files' => 'fichiers disponibles',
 	'recover_files' => 'fichiers à récupérer',
@@ -93,7 +94,11 @@ return [
 	'check-quota' => 'vérifier quota',
 	'delete-queue' => 'liste de suppressions',
 	'files-catalog' => 'catalogue des fichiers',
-	'restore-cart' => 'liste de récupération',
-	'trash-bucket' => 'poubelle'
-
+	'recover-cart' => 'panier de récupération',
+	'create-zip' => 'créer une archive zip',
+	'trash-bucket' => 'poubelle',
+	'empty-trash' => 'vider la poubelle',
+	'backup-num' => 'sauvegarde',
+	'backup-dir' => 'répertoire sauvegardé',
+	'parent-dir' => 'répertoire parent'
 ];

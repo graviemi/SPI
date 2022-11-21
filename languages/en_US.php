@@ -42,6 +42,7 @@ return [
 	'name' => 'name',
 	'size' => 'size',
 	'date' => 'date',
+	'empty_cart' => 'empty recovering cart',
 	'zip_create' => 'create zip',
 	'existing_files' => 'existing files',
 	'recover_files' => 'files to recover',
@@ -93,6 +94,11 @@ return [
 	'check-quota' => 'check quota',
 	'delete-queue' => 'delete queue',
 	'files-catalog' => 'files catalog',
-	'restore-cart' => 'restoration list',
-	'trash-bucket' => 'trash bin'
+	'recover-cart' => 'recovering cart',
+	'create-zip' => 'create zip archive',
+	'trash-bucket' => 'trash bin',
+	'empty-trash' => 'empty trash bin',
+	'backup-num' => 'backup',
+	'backup-dir' => 'backed up directory',
+	'parent-dir' => 'répertoire parent'	
 ];
