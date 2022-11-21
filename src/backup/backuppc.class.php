@@ -280,7 +280,7 @@ share2path
 			'startTime' => null
 		];
 		exec(sprintf('%s/BackupPC_serverMesg status host\\(%s\\)',conf::get('BACKUPPC_BIN_PATH'),$backup_id),$output,$code);
-		if (preg_match('|^Got reply: %[^ ]+ = (\([^)]*\));$|',$output[0],$matches))
+		if (preg_match('|^Got reply: %[^ ]+ = (.*);$|',$output[0],$matches))
 		{
 			$data = self::_perl_decode($matches[1]);
 			if ($data === null)
@@ -292,8 +292,9 @@ share2path
 	// renvoi le status d'une sauvegarde
 	public static function get_status_hosts()
 	{
+		$data = [];
 		exec(sprintf('%s/BackupPC_serverMesg status hosts',conf::get('BACKUPPC_BIN_PATH')),$output,$code);
-		if (preg_match('|^Got reply: %Status = (\([^)]*\));$|',$output[0],$matches))
+		if (preg_match('|^Got reply: %Status = (.*);$|',$output[0],$matches))
 		{
 			$data = self::_perl_decode($matches[1]);
 			if ($data === null)
