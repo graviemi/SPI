@@ -228,7 +228,7 @@ share2path
 		for ($n = $number; $n >= (int)$backup_num; $n--)
 		{
 			$backup_path = sprintf('%s/pc/%s/%d%s',conf::get('BACKUPPC_TOP_PATH'),$backup_id,$n,$path);
-			error_log($backup_path);
+//			error_log($backup_path);
 			if (($hash = self::_find_hash($backup_path)) !== null)
 			{
 				$dir = new directory($hash);
@@ -236,6 +236,27 @@ share2path
 			}
 		}
 		return $data;
+	}
+
+	protected static function _list_dir(string $hash)
+	{
+		$dir = new directory($hash);
+		foreach ($dir->catalog() as $entry)
+		{
+			self::$digests[$entry['digest']] = $entry;
+			if ($entry['type'] === 5)
+				self::_list_dir($entry['digest']);
+		}
+	}
+
+	public static function delete(string $backup_id, string $n, string $path) : array
+	{
+		$data = [];
+		$backup_path = sprintf('%s/pc/%s/%d%s',conf::get('BACKUPPC_TOP_PATH'),$backup_id,$n,$path);
+		if (($hash = self::_find_hash($backup_path)) !== null)
+			self::_list_dir($hash);
+		print_r($digests);
+//		return self::$digests;
 	}
 
 	public static function read_shares(string $backup_id, string $backup_num) : array

@@ -37,7 +37,7 @@ class websocketd
 			self::_send(['name' => $type, 'data' => vsprintf($message,$args)]);
 	}
 
-	protected static function _exec(string $command, callable $stdout, callable $stderr) : bool
+	protected static function _exec(string $command, callable $stdout, callable $stderr) : int
 	{
 		$descriptors = [['pipe','r'],['pipe','w'],['pipe','w']];
 		if (is_resource($process = proc_open($command,$descriptors,$pipes)))
@@ -102,18 +102,23 @@ class websocketd
 		quota::set(self::$username);
 	}
 
-	protected static function _delete(string $path)
+	protected static function _delete(string $path) : int
 	{
-		$path = base64_decode($path);
+		if (! backuppc::user_own(self::$username,$path))
+		{
+			self::_message('error','unauthorized : '.$path);
+			return false;
+		}
+		self::_message('log','path :'.$path);
 		if (preg_match('|^([^/]+)/(\d+)$|',$path,$matches))
 			$command = sprintf('%s/BackupPC_backupDelete -h %s -n %s',conf::get('BACKUPPC_BIN_PATH'),$matches[1],$matches[2]);
 		elseif (preg_match('|^([^/]+)/(\d+)/([^/]+)$|',$path,$matches))
 			$command = sprintf('%s/BackupPC_backupDelete -h %s -n %s -s %s',conf::get('BACKUPPC_BIN_PATH'),$matches[1],$matches[2],urldecode($matches[3]));
 		elseif (preg_match('|^([^/]+)/(\d+)/([^/]+)(/.*)$|',$path,$matches))
-			$command = sprintf('%s/BackupPC_backupDelete -h %s -n %s -s %s %s',conf::get('BACKUPPC_BIN_PATH'),$matches[1],$matches[2],urldecode($matches[3]),$matches[4]);
+			$command = sprintf('%s/BackupPC_backupDelete -h %s -n %s -s %s "%s"',conf::get('BACKUPPC_BIN_PATH'),$matches[1],$matches[2],urldecode($matches[3]),addcslashes($matches[4],'"'));
 		else
 			return false;
-		self::_message('log',$path);
+		self::_message('log','command : '.$command);
 		return self::_exec($command, function($stream) {}, function($stream) { echo stream_get_contents($stream); });
 	}
 
@@ -122,13 +127,16 @@ class websocketd
 	{
 		// récupération de la liste des chemins à supprimer
 		$paths = json_decode(fgets(self::$stdin),true);
+		self::_message('log',print_r($paths,true));
 		foreach ($paths as $path)
 		{
+			self::_message('log','current :'.$path);
 			// le chemin contient une étoile à la place du numéro de sauvegarde
 			// suppression du fichier dans toutes les sauvegardes.
 			if (preg_match('|^([^/]+)/\*/(.*)$|',$path,$matches))
 			{
 				$list = backuppc::read_backups($matches[1]);
+				usort($list, function($a,$b) {return (int)$b['num'] - (int)$a['num'];});
 				foreach ($list as $backup)
 					self::_message('log','code :'.self::_delete(sprintf('%s/%d/%s',$matches[1],(int)$backup['num'],$matches[2])));
 			}
