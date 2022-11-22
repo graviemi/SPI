@@ -12,7 +12,7 @@
 		<p>Step 2 : Backuped account installation.</p>
 		<ol>
 			<li>Download <a href="/install/win10-user" download="Backup-account-installation-windows10.ps1">"Backup-account-installation-windows10.ps1"</a> the account installation script.</li>
-			<li>A l'aide de l'explorateur localisez le programme dans le dossier de téléchargement.</li>
+			<li>Find the download directory with the files browser.</li>
 			<li>Right clic on the script name and choose "Run with PowerShell".</li>
 			<li>If you use Firefox you must add the certificate "<?= $this['SERVER_NAME'] ?>" created in the same directory as the script (with empty password). 
 			To do this go to "Settings", "Privacy & Security". At the bottom of the page in the "certificates" section , clic on the button "View Certificates". 

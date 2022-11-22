@@ -127,10 +127,10 @@ class websocketd
 	{
 		// récupération de la liste des chemins à supprimer
 		$paths = json_decode(fgets(self::$stdin),true);
-		self::_message('log',print_r($paths,true));
+//		self::_message('log',print_r($paths,true));
 		foreach ($paths as $path)
 		{
-			self::_message('log','current :'.$path);
+//			self::_message('log','current :'.$path);
 			// le chemin contient une étoile à la place du numéro de sauvegarde
 			// suppression du fichier dans toutes les sauvegardes.
 			if (preg_match('|^([^/]+)/\*/(.*)$|',$path,$matches))

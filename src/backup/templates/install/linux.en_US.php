@@ -11,8 +11,9 @@
 		<ol>
 			<li>Download <a href="/install/linux-user" download="Backup-account-installation-linux.sh">"Backup-account-installation-linux.sh"</a> the install script.</li>
 			<li>Open a terminal window and launch the script with "bash" (without privileges) : "bash Backup-account-installation-linux.sh"</li>
-			<li>If you use Firefox you must add the certificate "<?= $this['SERVER_NAME'] ?>" created in the same directory as the script (with empty password). To do this go to "Settings", "Privacy & Security".
-			Clic on the bottom button "certificates" cliquez sur le bouton "voir les certificats". Rendez-vous dans l\'Onglet "vos certificats". Cliquez sur le bouton "importer", choisissez le fichier et clic "open". Validate an empty password. Restart Firefox.</li>
+			<li>If you use Firefox you must add the certificate "<?= $this['SERVER_NAME'] ?>" created in the same directory as the script (with empty password). 
+			To do this go to "Settings", "Privacy & Security". At the bottom of the page in the "certificates" section , clic on the button "View Certificates". 
+			Go on " Your Certificates ". Clic on "import", chose the .pfx file and "open". Validate an empty password. Restart Firefox.</li>
 		</ol>
 	</div>
 </div>
