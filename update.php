@@ -3,7 +3,8 @@
 
 namespace backup;
 
-use tools\template,
+use SQLite3,
+	tools\template,
 	tools\dictionary;
 
 function must_update(string $source, string $target)
