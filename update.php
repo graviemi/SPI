@@ -3,8 +3,7 @@
 
 namespace backup;
 
-use SQLite3,
-	tools\template,
+use tools\template,
 	tools\dictionary;
 
 function must_update(string $source, string $target)
@@ -206,6 +205,7 @@ chmod($root,0755);
 echo "Mise à jour base de données...\n";
 $sql = _bootstrap::db();
 $sql->exec(file_get_contents(__DIR__.'/installation/sqlite-db.sql'));
+$result = $sql->query('SELECT * FROM users');
 
 if (is_file($root.'/quotas.db4'))
 {

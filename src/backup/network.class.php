@@ -52,12 +52,22 @@ class network
 	{
 		$ips = [];
 		$result = _bootstrap::db()->ips($backup_id);
-		while (($row = $result->fetchArray()) !== false)
-			$ips[$row['ip']] = 0;
-		if ($use_current)
-			$ips[self::get_ip()] = 0;
 		$backup = _bootstrap::db()->backup($backup_id);
-		foreach ($ips as $ip => $zero)
+		while (($row = $result->fetchArray()) !== false)
+			$ips[$row['ip']] = $row;
+		if ($use_current)
+		{
+			$current = self::get_ip();
+			$ssh_key = self::ssh_key($current);
+			if (isset($ips[$current]) && ($ips[$current]['type'] === 0) && ($backup['ssh_key'] === ''))
+			{
+				self::exec('UPDATE backups SET ssh_key = "%s" WHERE backup_id = "%s"',$ssh_key,$backup_id);
+				return $current;
+			}
+			elseif ($backup['ssh_key'] === $ssh_key)
+				return $current;
+		}
+		foreach ($ips as $ip => $data)
 		{
 			if (self::ssh_key($ip) === $backup['ssh_key'])
 				return $ip;
