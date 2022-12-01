@@ -24,7 +24,6 @@ class services
 				'/ip' => ['_service_ip','text/plain',false],
 				'/infos' => ['_service_infos',null,false],
 				'/pubkey' => ['_service_pubkey','text/plain; charset=us-ascii',false],
-				'/cacert' => ['_service_cacert','text/plain; charset=us-ascii',false],
 				'/logout' => ['_service_logout','application/json',true],
 				'/backuppc/main' => ['_service_backuppc',null,true],
 				'/backuppc/simple' => ['_service_simple',null,true],
@@ -45,7 +44,6 @@ class services
 				'/login' => ['_service_login',null,false],
 				'/backuppc/catalog' => ['_service_catalog','application/json',true],
 				'/record' => ['_service_record',null,true],
-				'/sign' => ['_service_sign','text/plain; charset=us-ascii',true],
 				'/backuppc/write_configuration' => ['_service_write_configuration','application/json',true]
 			]
 		]
@@ -60,7 +58,6 @@ class services
 	protected static $username = null;
 	protected static $is_admin = false;
 	protected static $language = 'en_US';
-	protected static $certificate_cn = null;
 
 	protected static function _get_language_path(string $path) : string
 	{
@@ -99,7 +96,7 @@ class services
 	protected static function _service_list_archives()
 	{
 		$list = [];
-		if (is_readable($dirpath = sprintf('%s/tmp',conf::get('BACKUPPC_TOP_PATH'))))
+		if (is_readable($dirpath = sprintf('%s/tmp',_bootstrap::get('BACKUPPC_TOP_PATH'))))
 		{
 			$prefix = self::$username.'_';
 			$len = strlen($prefix);
@@ -119,7 +116,7 @@ class services
 	// vérifie que $name est le nom d'une archive existante.
 	protected static function _verify_name(string $name)
 	{
-		if (! is_dir($dirpath = sprintf('%s/tmp',conf::get('BACKUPPC_TOP_PATH'))))
+		if (! is_dir($dirpath = sprintf('%s/tmp',_bootstrap::get('BACKUPPC_TOP_PATH'))))
 			return false;
 		$prefix = self::$username.'_';
 		$len = strlen($prefix);
@@ -182,8 +179,9 @@ class services
 				$catalog[$dir_path.'/'.$data['num']] = [
 					'name' => $data['num'],
 					'label' => sprintf('n°%s',$data['num']),
-					'size' => $data['size'],
+					'size' => (int)$data['size'],
 					'date' => (int)$data['endTime'],
+					'type' => 5,
 					'is_dir' => true
 				];
 			}
@@ -191,7 +189,7 @@ class services
 		}
 		elseif (preg_match('|^([^/]+)/([0-9]+)$|',$dir_path,$matches))
 		{
-			$list = backuppc::read_shares($matches[1],$matches[2]);
+			$list = backuppc::catalog($matches[1],$matches[2]);
 			foreach ($list as $data)
 			{
 				$catalog[$dir_path.'/'.self::_encode($data['name'])] = [
@@ -199,15 +197,15 @@ class services
 					'label' => $data['name'],
 					'size' => $data['size'],
 					'date' => $data['mtime'],
+					'type' => $data['type'],
 					'is_dir' => $data['type'] === 5
 				];
 			}
 			uasort($catalog,['self','_sort_catalog']);
 		}
-		elseif (preg_match('|^([^/]+)/([0-9]+)/([^/]+)(.*)$|',$dir_path,$matches))
+		elseif (preg_match('|^([^/]+)/([0-9]+)/(.*)$|',$dir_path,$matches))
 		{
-			[,$backup_id,$backup_num,$share,$path] = $matches;
-			$list = backuppc::list_directory($backup_id,$backup_num,$share,$path);
+			$list = backuppc::catalog($matches[1],$matches[2],$matches[3]);
 			foreach ($list as $data)
 			{
 				$catalog[$dir_path.'/'.$data['name']] = [
@@ -215,6 +213,7 @@ class services
 					'label' => $data['name'],
 					'size' => $data['size'],
 					'date' => $data['mtime'],
+					'type' => $data['type'],
 					'is_dir' => $data['type'] === 5
 				];
 			}
@@ -231,7 +230,7 @@ class services
 		{
 			header(sprintf("Content-Type: %s",type::mime($matches[4])));
 			passthru(sprintf('%s/BackupPC_zcat -h %s -n %s -s \'%s\' \'/%s\'',
-				conf::get('BACKUPPC_BIN_PATH'),
+				_bootstrap::get('BACKUPPC_BIN_PATH'),
 				$matches[1],
 				$matches[2],
 				shell::escape_single_quoted(urldecode($matches[3])),
@@ -249,9 +248,9 @@ class services
 			server::json(403,'forbidden.');
 			return ;
 		}
-		$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',conf::get('BACKUPPC_CONF_PATH'),$backup_id)));
+		$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
 		$data = [];
-		$excluded_path = sprintf('%s/pc/%s.excludes.txt',conf::get('BACKUPPC_CONF_PATH'),$backup_id);
+		$excluded_path = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id);
 		$data['excluded'] = (is_readable($excluded_path))?file_get_contents($excluded_path):'';
 		$data['saved'] = implode(PHP_EOL,$configuration['RsyncShareName']);
 		echo json_encode($data);
@@ -265,15 +264,15 @@ class services
 			server::json(403,'forbidden.');
 			return ;
 		}
-		$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',conf::get('BACKUPPC_CONF_PATH'),$backup_id)));
+		$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
 		$data = @json_decode(file_get_contents('php://input'),true);
 //		error_log(print_r($data,true),3,'/etc/backuppc/conf.log');
 		$configuration['RsyncShareName'] = preg_split('|\s+|',$data['saved'],-1,PREG_SPLIT_NO_EMPTY);
-		$exclude_path = sprintf('%s/pc/%s.excludes.txt',conf::get('BACKUPPC_CONF_PATH'),$backup_id);
+		$exclude_path = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id);
 		$configuration['RsyncArgsExtra'] = ['--exclude-from',$exclude_path];
 //		error_log(print_r($configuration,true),3,'/etc/backuppc/conf.log');
 //		error_log($configuration,3,'/etc/backuppc/conf.log');
-		file_put_contents(sprintf('%s/pc/%s.pl',conf::get('BACKUPPC_CONF_PATH'),$backup_id),$configuration);
+		file_put_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id),$configuration);
 		file_put_contents($exclude_path,$data['excluded']);
 		echo json_encode(['message' => lang::uf('config_applied')]);
 	}
@@ -312,7 +311,7 @@ class services
 				'dynamic-ip' => $ips[$host[1]][1],
 				'ping' => $ping = network::check_ping($ips[$host[1]][0]),
 				'tcp22' => $tcp22 = $ping && network::check_tcp($ips[$host[1]][0],22),
-				'ssh' => $tcp22 && (network::check_ssh_rsync($ips[$host[1]][0],$ips[$host[1]][3],$version,[['-i',conf::get('BACKUPPC_CONF_PATH').'/.ssh/id_rsa'],['-o','PasswordAuthentication=no']]) !== 255),
+				'ssh' => $tcp22 && (network::check_ssh_rsync($ips[$host[1]][0],$ips[$host[1]][3],$version,[['-i',_bootstrap::get('BACKUPPC_CONF_PATH').'/.ssh/id_rsa'],['-o','PasswordAuthentication=no']]) !== 255),
 				'rsync' => $version
 			];
 		}
@@ -331,30 +330,11 @@ class services
 		echo json_encode($data);
 	}
 
-	// signe une certificat à partir d'une requête de signature.
-	protected static function _service_sign()
-	{
-		// récupération du corps de la requête contenant la CSR
-		$csr = file_get_contents('php://input');
-
-		// signature et renvoi du certificat.
-		echo CA::sign($csr);
-	}
-
 	// renvoi la clé publique SSH du compte backuppc du serveur
 	protected static function _service_pubkey()
 	{
 		if (is_readable($_SERVER['HOME'].'/.ssh/id_rsa.pub'))
 			echo file_get_contents($_SERVER['HOME'].'/.ssh/id_rsa.pub');
-		else
-			throw new exception('Impossible de trouver la clé publique du compte backuppc \'%s\'.',$_SERVER['HOME'].'/.ssh/id_rsa.pub');
-	}
-
-	// renvoie le certificat de l'autorité de certification au format PEM
-	protected static function _service_cacert()
-	{
-		if (is_readable(conf::get('CA_ROOT').'/crt.pem'))
-			echo file_get_contents(conf::get('CA_ROOT').'/crt.pem');
 		else
 			throw new exception('Impossible de trouver la clé publique du compte backuppc \'%s\'.',$_SERVER['HOME'].'/.ssh/id_rsa.pub');
 	}
@@ -365,14 +345,16 @@ class services
 		$data = json_decode(file_get_contents('php://input'),true);
 		// error_log(print_r($data,true).PHP_EOL,3,'/etc/BackupPC/debug.log');
 		$backup_id = backuppc::backup_id(self::$session['username'],$data['hostname']);
-		$data['excludes_path'] = sprintf('%s/pc/%s.excludes.txt',conf::get('BACKUPPC_CONF_PATH'),$backup_id);
+		$data['excludes_path'] = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id);
 
 		// création du fichier de configuration du compte
 		$configuration = new template(sprintf('%s/templates/config-template-%s.php',__DIR__,$data['system']),$data);
-		file_put_contents(sprintf('%s/pc/%s.pl',conf::get('BACKUPPC_CONF_PATH'),$backup_id),$configuration);
+		file_put_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id),$configuration);
 
 		// Ajout de la machine à la listes des adresses IP.
-		dynhosts::record($backup_id,network::get_ip(),$data['username']);
+		$ip = network::get_ip();
+		$ssh_key = network::ssh_key($ip);
+		_bootstrap::db()->record($backup_id,self::$session['username'],$ip,$ssh_key,$data['username']);
 
 		// Mise à jour du fichier des machines de backuppc "hosts"
 		backuppc::hosts_update(self::$session['username'],$data['hostname']);
@@ -381,13 +363,11 @@ class services
 	// encapsulation de l'accès à l'interface complète de BackupPC
 	protected static function _service_backuppc()
 	{
-		if ((self::$certificate_cn !== null) && backuppc::user_own(self::$username,self::$certificate_cn))
-			dynhosts::update(self::$certificate_cn,network::get_ip());
 		foreach ($_SERVER as $key => $value)
 			putenv(sprintf('%s=%s',$key,$value));
 		putenv(sprintf('REMOTE_USER=%s',self::$username));
 
-		if (($ph = proc_open(conf::get('BACKUPPC_CGI_PATH'),[['pipe','r'],['pipe','w']],$pipes)) !== false)
+		if (($ph = proc_open(_bootstrap::get('BACKUPPC_CGI_PATH'),[['pipe','r'],['pipe','w']],$pipes)) !== false)
 		{
 			fwrite($pipes[0],file_get_contents('php://input'));
 			fclose($pipes[0]);
@@ -398,12 +378,12 @@ class services
 			proc_close($ph);
 		}
 		else
-			throw new exception('impossible de lancer le CGI \'%s\'',conf::get('BACKUPPC_CGI_PATH'));;
+			throw new exception('impossible de lancer le CGI \'%s\'',_bootstrap::get('BACKUPPC_CGI_PATH'));;
 	}
 
 	protected static function _service_install(string $data = null)
 	{
-		$html = new template(__DIR__.'/templates/install.php',conf::data());
+		$html = new template(__DIR__.'/templates/install.php',_bootstrap::configuration());
 		$html['win'] = self::_get_language_path(__DIR__.'/templates/install/win.php');
 		$html['mac'] = self::_get_language_path(__DIR__.'/templates/install/mac.php');
 		$html['lin'] = self::_get_language_path(__DIR__.'/templates/install/linux.php');
@@ -414,13 +394,13 @@ class services
 
 	protected static function _service_win10_host()
 	{
-		$script = new template(__DIR__.'/templates/scripts/win10-host.ps1.php',conf::data());
+		$script = new template(__DIR__.'/templates/scripts/win10-host.ps1.php',_bootstrap::configuration());
 		echo $script;
 	}
 
 	protected static function _service_win10_user()
 	{
-		$script = new template(__DIR__.'/templates/scripts/win10-user.ps1.php',conf::data());
+		$script = new template(__DIR__.'/templates/scripts/win10-user.ps1.php',_bootstrap::configuration());
 		$script['session_id'] = self::$session->id();
 		$script['username'] = self::$username;
 		echo $script;
@@ -428,7 +408,7 @@ class services
 
 	protected static function _service_linux_user()
 	{
-		$script = new template(__DIR__.'/templates/scripts/linux-user.sh.php',conf::data());
+		$script = new template(__DIR__.'/templates/scripts/linux-user.sh.php',_bootstrap::configuration());
 		$script['session_id'] = self::$session->id();
 		$script['username'] = self::$username;
 		echo $script;
@@ -436,7 +416,7 @@ class services
 
 	protected static function _service_macos_user()
 	{
-		$script = new template(__DIR__.'/templates/scripts/macos-user.sh.php',conf::data());
+		$script = new template(__DIR__.'/templates/scripts/macos-user.sh.php',_bootstrap::configuration());
 		$script['session_id'] = self::$session->id();
 		$script['username'] = self::$username;
 		echo $script;
@@ -462,10 +442,10 @@ class services
 			server::json(403,'forbidden');
 			return;
 		}
-		if (($ldap = ldap_connect(conf::get('LDAP_URI'))) === false)
+		if (($ldap = ldap_connect(_bootstrap::get('LDAP_URI'))) === false)
 			throw new exception('connexion serveur ldap impossible');
-		if (($result = ldap_search($ldap,conf::get('LDAP_BASE'),
-			sprintf(conf::get('LDAP_REQUEST'),strtolower($identity['login'])),['dn'])) === false)
+		if (($result = ldap_search($ldap,_bootstrap::get('LDAP_BASE'),
+			sprintf(_bootstrap::get('LDAP_REQUEST'),strtolower($identity['login'])),['dn'])) === false)
 		{
 			server::json(403,'forbidden');
 			return;
@@ -498,7 +478,7 @@ class services
 	public static function response(string $protocol, string $method, string $uri, string $language)
 	{
 		// error_log(sprintf('%s %s %s',$protocol,$method,$uri).PHP_EOL,3,'/etc/BackupPC/debug.log');
-/*		if (strlen($path) >= conf::get('URI_MAX_LEN'))
+/*		if (strlen($path) >= _bootstrap::get('URI_MAX_LEN'))
 		{
 			server::message(400,'text/plain; charset=utf-8','Requête illégale.');
 			return;
@@ -509,7 +489,6 @@ class services
 		$data = null;
 		self::$language = $language;
 		self::$username = null;
-		self::$certificate_cn = (isset($_SERVER['SSL_CLIENT_S_DN_CN']))?strtolower($_SERVER['SSL_CLIENT_S_DN_CN']):null;
 		if (preg_match('|^(/[^:?]+):(.*)$|',$uri,$matches))
 		{
 			$path = $matches[1];
@@ -522,7 +501,7 @@ class services
 			self::$memcached->addServer('127.0.0.1',11211);
 			self::$session = new session(
 				new memcached(self::$memcached,7200,'BackupPC_session'),
-				new cookie('BackupPC_session',7200,conf::get('SERVER_NAME')));
+				new cookie('BackupPC_session',7200,_bootstrap::get('SERVER_NAME')));
 			if ($service[2])
 			{
 				self::$session->start();
@@ -534,7 +513,7 @@ class services
 				}
 				self::$username = self::$session['username'];
 			}
-			self::$is_admin  = (array_search(self::$username,explode(' ',conf::get('BACKUPPC_ADMINS'))) !== false);
+			self::$is_admin  = (array_search(self::$username,explode(' ',_bootstrap::get('BACKUPPC_ADMINS'))) !== false);
 			if ($service[1] !== null)
 				header('Content-Type: '.$service[1]);
 			$method = $service[0];

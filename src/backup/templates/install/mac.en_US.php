@@ -22,9 +22,6 @@
 			<li>Download <a href="/install/macos-user" download="Backup-account-installation-macos.sh">"Backup-account-installation-macos.sh"</a> the install script.</li>
 			<li>Open terminal, go to the "Download" directory and execute the script with "bash" (without privileges) : "bash Backup-account-installation-macos.sh"</li>
 			<li>Enter your password to autorise MacOS "Keychain access" add.</li>
-			<li>If you use Firefox you must add the certificate "<?= $this['SERVER_NAME'] ?>" created in the same directory as the script (with empty password). 
-			To do this go to "Settings", "Privacy & Security". At the bottom of the page in the "certificates" section , clic on the button "View Certificates". 
-			Go on " Your Certificates ". Clic on "import", chose the .pfx file and "open". Validate with "backup" password. Restart Firefox.</li>
 		</ol>
 		<p>Step 4 : Rsync execution path must be customized on BackupPC configuration for this account.</p>
 	</div>

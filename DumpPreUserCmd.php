@@ -1,0 +1,49 @@
+#!/usr/bin/php
+<?php
+
+namespace backup;
+
+require __DIR__.'/bootstrap.php';
+_bootstrap::init();
+
+use tools\template,
+	tools\str;
+
+$user = _bootstrap::db()->user($argv[1]);
+
+if ($user['quota'] > $user['max_quota'])
+{
+	printf('Taille : %s octets. Quota de l\'utilisateur %s dépassé. Sauvegarde annulée'.PHP_EOL,$user['quota'],$argv[1]);
+	if (($data === null) || ((time() - $user['message_time']) > _bootstrap::get('REMINDER_SECONDS')))
+	{
+		if (($ldap = ldap_connect(_bootstrap::get('LDAP_URI'))) === false)
+			throw new exception('connexion serveur ldap impossible');
+		if (($result = ldap_search($ldap,_bootstrap::get('LDAP_BASE'),sprintf(_bootstrap::get('LDAP_REQUEST'),strtolower($argv[1])),['mail'])) === false)
+		{
+			error_log('impossible de chercher '.$argv[1].PHP_EOL,3,__DIR__.'/dump.log');
+			return;
+		}
+		if (($data = ldap_get_entries($ldap,$result)) === false)
+		{
+			error_log('impossible de trouver '.$argv[1].PHP_EOL,3,__DIR__.'/dump.log');
+			return;
+		}
+		ldap_set_option($ldap,LDAP_OPT_PROTOCOL_VERSION,3);
+		$headers = [];
+		$headers[] = 'MIME-Version: 1.0';
+		$headers[] = 'Content-type: text/plain; charset=utf-8';
+		$headers[] = 'Content-Transfer-Encoding: 8bit';
+		$headers[] = sprintf('From: %s%s',_bootstrap::get('EMAIL_FROM'),_bootstrap::get('EMAIL_DOMAIN'));
+		$headers[] = sprintf('Bcc: Admin %s <%s%s>',_bootstrap::get('SERVER_NAME'),_bootstrap::get('EMAIL_ADMIN'),_bootstrap::get('EMAIL_DOMAIN'));
+		$message = new template(__DIR__.'/message-quota-epuise.php',register::data());
+		$message['max_fr'] = str::human_size($user['max_quota'],2,'fr');
+		$message['max_en'] = str::human_size($user['max_quota'],2,'en');
+		$message['size_fr'] = str::human_size($user['quota'],2,'fr');
+		$message['size_en'] = str::human_size($user['quota'],2,'en');
+		if (! mail(strtolower($data[0]['mail'][0]),'=?utf-8?Q?'.quoted_printable_encode('Quota exeeded. Quota dépassé.').'?=',(string)$message, implode("\r\n", $headers),sprintf('-f%s%s',_bootstrap::get('EMAIL_ADMIN'),_bootstrap::get('EMAIL_DOMAIN'))))
+			throw new exception('envoi d\'email impossible');
+		_bootstrap::db()->update_message_time($argv[1],time());
+	}
+	exit(2);
+}
+exit(0);

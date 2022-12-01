@@ -1,0 +1,149 @@
+<?php
+
+namespace backup;
+
+use SQLite3,
+	SQLite3Result;
+
+class db
+{
+	const DB_FILE = 'backuppc.db';
+
+	protected $path;
+	protected $db = null;
+
+	public function __construct(string $path)
+	{
+		$this->path = $path;
+	}
+
+	public function __destruct()
+	{
+		if (is_a($this->db,'SQLite3'))
+			$this->db->close();
+	}
+
+	protected function _connect()
+	{
+		if (! is_a($this->db,'SQLite3'))
+			$this->db = new SQLite3($this->path);
+	}
+
+	public function exec(string $sql,...$args) : bool
+	{
+		$this->_connect();
+		if (count($args) === 0)
+			return $this->db->exec($sql);
+		return $this->db->exec(vsprintf($sql,$args));
+	}
+
+	public function query(string $sql,...$args) : SQLite3Result
+	{
+		$this->_connect();
+		if (count($args) === 0)
+			return $this->db->query($sql);
+		return $this->db->query(vsprintf($sql,$args));
+	}
+
+	// retourne tous les utilisateurs possédants un compte de sauvegarde
+	public function users() : SQLite3Result
+	{
+		return $this->query('SELECT * FROM users');
+	}
+
+	public function user(string $user_id) : ?array
+	{
+		$result = $this->query('SELECT * FROM users WHERE user_id = "%s"',$user_id);
+		$row = $result->fetchArray(SQLITE3_ASSOC);
+		if ($row === false)
+			return null;
+		return $row;
+	}
+
+	// retourne tous les comptes de sauvegardes
+	public function backups() : SQLite3Result
+	{
+		return $this->query('SELECT * FROM backups');
+	}
+
+	// retourne le compte de sauvegarde identifié par $backup_id
+	public function backup(string $backup_id) : ?array
+	{
+		$result = $this->query('SELECT * FROM backups WHERE backup_id = "%s"',$backup_id);
+		$row = $result->fetchArray(SQLITE3_ASSOC);
+		if ($row === false)
+			return null;
+		return $row;
+	}
+
+	// retourne les comptes de sauvegarde de l'utilisateur $user_id
+	public function user_backups(string $user_id) : SQLite3Result
+	{
+		return $this->query('SELECT * FROM backups WHERE user_id = "%s"',$user_id);
+	}
+
+	// retourne la liste des IP associées à un compte de sauvegarde
+	public function ips(string $backup_id) : SQLite3Result
+	{
+		return $this->query('SELECT * FROM ips WHERE backup_id = "%s"',$backup_id);
+	}
+
+	public function ip(string $ip) : ?array
+	{
+		$result = $this->query('SELECT * FROM ips WHERE ip = "%s"',$ip);
+		$row = $result->fetchArray(SQLITE3_ASSOC);
+		if ($row === false)
+			return null;
+		return $row;
+	}
+
+	// enregistrement d'un nouveau nom et ip
+	public function record(string $backup_id, string $user_id, string $ip, string $ssh_key, string $ssh_user) : bool
+	{
+		return $this->exec('INSERT OR IGNORE INTO users (user_id,max_quota) VALUES ("%s",%d)',$user_id,_bootstrap::get('MAX_QUOTA'))
+			&& $this->exec('REPLACE INTO backups (backup_id,user_id,ssh_key,ssh_user) VALUES ("%s","%s","%s","%s")',$backup_id,$user_id,$ssh_key,$ssh_user)
+			&& $this->exec('REPLACE INTO ips (ip,type,backup_id) VALUES ("%s",0,"%s")',$ip,$backup_id);
+	}
+
+	public function remove_backup(string $backup_id) : bool
+	{
+		return $this->exec('DELETE FROM backups WHERE backup_id = "%s"',$backup_id);
+	}
+
+	public function update_quota(string $user_id, int $quota) : bool
+	{
+		return $this->exec('UPDATE users SET quota = %d WHERE user_id = "%s"',$quota,$user_id);
+	}
+
+	public function update_message_time(string $user_id, int $time) : bool
+	{
+		return $this->exec('UPDATE users SET message_time = %d WHERE user_id = "%s"',$time,$user_id);
+	}
+
+	public function remove_user(string $user_id) : bool
+	{
+		return $this->exec('DELETE FROM users WHERE user_id = "%s"',$user_id);
+	}
+
+	public function remove_ip(string $ip, string $backup_id) : bool
+	{
+		return $this->exec('DELETE FROM ips WHERE ip = "%s" AND backup_id = "%s"',$ip,$backup_id);
+	}
+
+	public function add_dynamic_ip(string $backup_id, string $ip) : bool
+	{
+		return $this->exec('REPLACE INTO ips (ip,type,backup_id) VALUES ("%s",1,"%s")',$ip,$backup_id);
+	}
+
+	public function remove_dynamic_ips(string $backup_id) : bool
+	{
+		return $this->exec('DELETE FROM ips WHERE backup_id = "%s" AND type = 1',$backup_id);
+	}
+
+	public function changes() : int
+	{
+		if (is_a($this->db,'SQLite3'))
+			return $this->db->changes();
+		return 0;
+	}
+}

@@ -30,7 +30,7 @@ ClientAliveInterval 60"
 		Invoke-WebRequest -OutFile "c:\cygwin\cygwin-setup.exe" -Uri "https://<?= $this['SERVER_NAME'] ?>/public/cygwin/setup-x86.exe"
 	}
 
-	& c:\cygwin\cygwin-setup.exe -nOqYu -s "https://ftp.snt.utwente.nl/pub/software/cygwin/" -R "C:\cygwin" -P rsync -P openssl
+	& c:\cygwin\cygwin-setup.exe -nOqYu -s "https://ftp.snt.utwente.nl/pub/software/cygwin/" -R "C:\cygwin" -P rsync
 
 	# Autorisation de la response au ping pour backuppc
 	netsh advfirewall firewall add rule name="ICMP" protocol=icmpv4:8,any dir=in action=allow

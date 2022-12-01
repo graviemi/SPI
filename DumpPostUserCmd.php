@@ -1,12 +1,8 @@
 #!/usr/bin/php
 <?php
 
+namespace backup;
+
 require __DIR__.'/bootstrap.php';
-
 _bootstrap::init();
-
-use backup\quota,
-	backup\conf;
-
-conf::load(require __DIR__.'/config.php');
-quota::set($argv[1]);
+_bootstrap::db()->update_quota($argv[1],backuppc::quota($argv[1]));

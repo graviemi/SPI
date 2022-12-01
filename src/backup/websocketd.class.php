@@ -3,7 +3,7 @@
 namespace backup;
 
 use tools\session,
-	tools\session\cookie,
+	tools\session\simple,
 	tools\session\memcached;
 
 class websocketd
@@ -18,7 +18,6 @@ class websocketd
 	];
 	protected static $stdin;
 	protected static $session;
-	protected static $certificate_cn;
 	protected static $language = 'en_US';
 	protected static $backup_id;
 	protected static $memcached;
@@ -80,13 +79,9 @@ class websocketd
 			self::_message('message','sauvegarde impossible vous n\'êtes pas propriétaire du compte');
 			return false;
 		}
-		if ($backup_id !== self::$certificate_cn)
-		{
-			self::_message('message','sauvegarde impossible l\'IP de ce compte ne peut être déterminée.');
-			return false;
-		}
-		dynhosts::update($backup_id,network::get_ip());
-		$command = sprintf('%s/BackupPC_dump -i %s',conf::get('BACKUPPC_BIN_PATH'),$backup_id);
+//		dynhosts::update($backup_id,network::get_ip());
+		_bootstrap::db()->add_dynamic_ip($backup_id,network::get_ip());
+		$command = sprintf('%s/BackupPC_dump -i %s',_bootstrap::get('BACKUPPC_BIN_PATH'),$backup_id);
 		self::_exec($command,
 			function($stream) {
 				while (strlen($line = stream_get_line($stream,0,PHP_EOL)) > 0)
@@ -99,7 +94,7 @@ class websocketd
 			},
 			function($stream) { websocketd::_message('log',stream_get_contents($stream)); }
 		);
-		quota::set(self::$username);
+		_bootstrap::db()->update_quota(self::$username,backuppc::quota(self::$username));
 	}
 
 	protected static function _delete(string $path) : int
@@ -111,11 +106,11 @@ class websocketd
 		}
 		self::_message('log','path :'.$path);
 		if (preg_match('|^([^/]+)/(\d+)$|',$path,$matches))
-			$command = sprintf('%s/BackupPC_backupDelete -h %s -n %s',conf::get('BACKUPPC_BIN_PATH'),$matches[1],$matches[2]);
+			$command = sprintf('%s/BackupPC_backupDelete -h %s -n %s',_bootstrap::get('BACKUPPC_BIN_PATH'),$matches[1],$matches[2]);
 		elseif (preg_match('|^([^/]+)/(\d+)/([^/]+)$|',$path,$matches))
-			$command = sprintf('%s/BackupPC_backupDelete -h %s -n %s -s %s',conf::get('BACKUPPC_BIN_PATH'),$matches[1],$matches[2],urldecode($matches[3]));
+			$command = sprintf('%s/BackupPC_backupDelete -h %s -n %s -s %s',_bootstrap::get('BACKUPPC_BIN_PATH'),$matches[1],$matches[2],urldecode($matches[3]));
 		elseif (preg_match('|^([^/]+)/(\d+)/([^/]+)(/.*)$|',$path,$matches))
-			$command = sprintf('%s/BackupPC_backupDelete -h %s -n %s -s %s "%s"',conf::get('BACKUPPC_BIN_PATH'),$matches[1],$matches[2],urldecode($matches[3]),addcslashes($matches[4],'"'));
+			$command = sprintf('%s/BackupPC_backupDelete -h %s -n %s -s %s "%s"',_bootstrap::get('BACKUPPC_BIN_PATH'),$matches[1],$matches[2],urldecode($matches[3]),addcslashes($matches[4],'"'));
 		else
 			return false;
 		self::_message('log','command : '.$command);
@@ -143,7 +138,7 @@ class websocketd
 			else // suppression d'une version spécifique d'un fichier.
 				self::_message('log','code :'.self::_delete($path));
 		}
-		quota::set(self::$username);
+		_bootstrap::db()->update_quota(self::$username,backuppc::quota(self::$username));
 	}
 
 	protected static function _service_restore(string $backup_id)
@@ -159,10 +154,10 @@ class websocketd
 			self::_message('error','unauthorized');
 			return false;
 		}
-		$command = sprintf('%s/BackupPC_zipCreate -h %s -n %s -s \'%s\'',conf::get('BACKUPPC_BIN_PATH'),$data['backup_id'],$data['backup_num'],urldecode($data['share']));
+		$command = sprintf('%s/BackupPC_zipCreate -h %s -n %s -s \'%s\'',_bootstrap::get('BACKUPPC_BIN_PATH'),$data['backup_id'],$data['backup_num'],urldecode($data['share']));
 		foreach ($data['paths'] as $path)
 			$command .= sprintf(' \'%s\'',str_replace('\'','\'"\'"\'',$path));
-		$path = sprintf('%s/tmp/%s-%s%s-%s.zip',conf::get('BACKUPPC_TOP_PATH'),$data['backup_id'],$data['backup_num'],strtr(urldecode($data['share']),'/','-'),date('YmdHis'));
+		$path = sprintf('%s/tmp/%s-%s%s-%s.zip',_bootstrap::get('BACKUPPC_TOP_PATH'),$data['backup_id'],$data['backup_num'],strtr(urldecode($data['share']),'/','-'),date('YmdHis'));
 		if (! is_dir(dirname($path)))
 			mkdir(dirname($path));
 		$descriptors = [['pipe','r'],['file',$path,'c'],['pipe','w']];
@@ -205,25 +200,27 @@ class websocketd
 		$backup_id = strtolower($value);
 		if (! backuppc::user_own(self::$username,$backup_id))
 		{
-			self::_message('error','unauthorized');
+			self::_message('unauthorized',lang::_('session_expired'));
 			return false;
 		}
+		$backup = _bootstrap::db()->backup($backup_id);
+		$ip = network::resolv($backup_id,true);
+		$ping = ($ip !== null) && network::check_ping($ip);
+		$tcp = ($ip !== null) && network::check_tcp($ip,22);
+		$code = -1;
+		if ($ip !== null)
+			$code = network::check_ssh_rsync($ip,$backup['ssh_user'],$version);
+		else
+			$version = lang::_('unknown');
 		self::_send([
 			'name' => 'host',
 			'data' => [
-				'connected_user' => self::$username,
-				'is_current' => $is_current = ($backup_id === self::$certificate_cn),
-				'current_ip' => $current_ip = network::get_ip(),
-				'static_ip' => $static_ip = dynhosts::static_ip($backup_id) ?? lang::_('unknown'),
-				'backup_ip' => $backup_ip = ($is_current)?$current_ip:$static_ip,
-				'user' => ($user = dynhosts::user($backup_id)) ?? lang::_('unknown'),
-				'cert_cn' => self::$certificate_cn ?? lang::_('no_cert'),
-				'backup_id' => $backup_id,
-				'ping' => $ping = network::check_ping($backup_ip),
-				'tcp' => $tcp = network::check_tcp($backup_ip,22),
-				'ssh' => $ssh = ($tcp && ($user !== null) && (($code = network::check_ssh_rsync($backup_ip,$user,$version)) !== 255)),
-				'rsync' => ($ssh && ($rsync = ($code === 0)))?$version:lang::_('missing'),
-				'can_save' => $ping && $ssh && $rsync
+				'ip' => $ip,
+				'user' => $backup['ssh_user'],
+				'ping' => $ping,
+				'tcp' => $tcp,
+				'ssh' => ($code === 0),
+				'rsync' => $version ?? lang::_('missing')
 			]
 		]);
 	}
@@ -245,20 +242,23 @@ class websocketd
 				self::_send(['name' => 'next_wakeup','data' => $next_wakeup]);
 			}
 			$wait = ($job === false)?$next_wakeup - $time + 1:1;
-//			self::_message('log','J\'écoute (%d secondes).',$wait);
+			self::_message('log','J\'écoute (%d secondes).',$wait);
 			stream_set_blocking(STDIN,0);
 			$read = [STDIN];
 			$write = [];
 			$except = [];
 			$changed = @stream_select($read,$write,$except,$wait);
+//			self::_message('log','change : %d',$changed);
 			if ($changed === false)
 				throw new exception('erreur stream select');
 			if ($changed > 0)
 			{
 				$content = stream_get_contents(STDIN);
+//				self::_message('log','content : %s',$content);
 				$messages = explode(PHP_EOL,trim($content));
 				foreach ($messages as $message)
 				{
+					self::_message('log','message : %s',$message);
 					$data = json_decode($message,true);
 					if (json_last_error() !== JSON_ERROR_NONE)
 					{
@@ -276,14 +276,15 @@ class websocketd
 			}
 			if (self::$backup_id !== null)
 			{
+				$user = _bootstrap::db()->user(self::$username);
 				if (($job !== false) && ($job_backup_id === self::$backup_id))
 				{
 					$job = posix_getpgid($pid);
 					if ($job === false)
 					{
 						$status = backuppc::get_status(self::$backup_id);
-						$status['quota'] = quota::get(self::$username)[0];
-						$status['authorized'] = (int)conf::get('MAX_QUOTA');
+						$status['quota'] = $user['quota'];
+						$status['authorized'] = $user['max_quota'];
 						self::_send(['name' => 'status','data' => $status]);
 					}
 					elseif ($status['state'] === 'Status_backup_starting')
@@ -295,8 +296,8 @@ class websocketd
 				else
 				{
 					$status = backuppc::get_status(self::$backup_id);
-					$status['quota'] = quota::get(self::$username)[0];
-					$status['authorized'] = (int)conf::get('MAX_QUOTA');
+					$status['quota'] = $user['quota'];
+					$status['authorized'] = $user['max_quota'];
 					self::_send(['name' => 'status','data' => $status]);
 					if ($status['Job'] !== null)
 					{
@@ -315,7 +316,6 @@ class websocketd
 
 	protected static function _service_infos()
 	{
-		printf("backup_id:%s\n",self::$certificate_cn);
 		printf("backup_id:%s\n",self::$backup_id);
 		printf("username:%s\n",self::$username);
 		print_r($_SERVER);
@@ -334,16 +334,28 @@ class websocketd
 		if (isset(self::$services[$path]))
 		{
 			self::$stdin = fopen('php://stdin','r');
-			if (isset($_SERVER['HTTP_COOKIE']) && preg_match('|^BackupPC_session=(.*)$|',$_SERVER['HTTP_COOKIE'],$matches))
-				$_COOKIE['BackupPC_session'] = $matches[1];
+			if (isset($_SERVER['HTTP_COOKIE']))
+			{
+				$parts = explode(';',$_SERVER['HTTP_COOKIE']);
+				foreach ($parts as $parameter)
+				{
+					if (preg_match('|BackupPC_session=([^ ]+)|',$parameter,$matches))
+					{
+						$session_id = $matches[1];
+						break;
+					}
+				}
+			}
 			else
+			{
+				self::_message('error','no session cookie');
 				return false;
-			self::$certificate_cn = strtolower($_SERVER['HTTP_BACKUP_ID']) ?? null;
+			}
 			self::$memcached = new \Memcached();
 			self::$memcached->addServer('127.0.0.1',11211);
 			self::$session = new session(
 				new memcached(self::$memcached,7200,'BackupPC_session'),
-				new cookie('BackupPC_session',7200,'backup.osug.fr'));
+				new simple($session_id));
 			self::$session->start();
 			if (! isset(self::$session['username']))
 			{
@@ -351,10 +363,15 @@ class websocketd
 				return false;
 			}
 			self::$username = self::$session['username'];
-			$method = self::$services[$path];
-			$result = self::$method($data);
-			fclose(self::$stdin);
-			return $result;
+			try {
+				$method = self::$services[$path];
+				$result = self::$method($data);
+				fclose(self::$stdin);
+				return $result;
+			}
+			catch (\Exception $e) {
+				self::_message('error',$e->getMessage());
+			}
 		}
 		else
 		{

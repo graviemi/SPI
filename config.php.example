@@ -9,16 +9,10 @@ return [
 	'BACKUPPC_BIN_PATH' => '/usr/local/BackupPC/bin', // chemin des exécutables backuppc
 	'BACKUPPC_TOP_PATH' => '/data/BackupPC', // chemin des exécutables backuppc
 	'BACKUPPC_ADMINS' => 'eugene fernand', // uid AGALAN des utilisateurs considérés comme administrateurs
-	'X509_ID_PREFIX' => '/C=FR/ST=France/L=Grenoble/O=UGA/OU=BACKUPPC', // Préfixe x509 pour les certificats backuppc
-	'CA_VALIDITY_DAYS' => '3650', // Nombre de jours de validité du certificat racine de la CA backuppc
-	'CRT_VALIDITY_DAYS' => '3650', // Nombre de jours de validités des certificats utilisateurs
-	'CA_ROOT' => '/etc/BackupPC/CA', // Chemin répertoire CA backuppc
 	'SERVER_NAME' => '**CHANGER**', // Apache servername. Non de domaine du site (exemple : backup.osug.fr).
 	'HTTP_ROOT' => '/etc/BackupPC', // HTTP Service root
-	'DYNIP_VALIDITY' => 5, // durée de validité des adresses IP dynamiques collectées en secondes
-	'CA_KEY_PW' => '**CHANGER**', // Mot de passe de la clé CA backuppc
 	'URI_MAX_LEN' => '255', // Longueur maximum URI accépté par le service HTTP
-	'MAX_QUOTA' => 200*1024**3, // nombre d'octets maximum par utilisateur. Ici 200Go (200 fois 1024 puissance 3)
+	'MAX_QUOTA' => 200*1024**3, // nombre par défaut d'octets maximum par utilisateur. Ici 200Go (200 fois 1024 puissance 3)
 	'REMINDER_SECONDS' => 24*60*60, // nombre de secondes avant le prochain rappel de dépassement du quota
 	'WAKEUP_SCHEDULE' => ['7.00', '7.25', '7.50', '7.75', '8.00', '8.25', '8.50', '8.75', '9.00', '9.25', '9.50', '9.75',
 		'10.00', '10.25', '10.50', '10.75', '11.00', '11.25', '11.50', '11.75', '12.00', '12.25', '12.50', '12.75', '13.00',

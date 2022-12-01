@@ -6,11 +6,28 @@ class backuppc
 {
 	const SIZE_NEW_INDEX = 9;
 	const HOST_LINE_REGEX = '|^\h*([^#\s][^\s]*)\h+([01])\h+([^\s]+)(?:\h+([^\s#]+))?\h*(?:#.*)?$|';
+	const NUM_INDEX = 0;
+	const END_TIME_INDEX = 3;
+
+	const BPC_FTYPE_FILE     = 0;
+	const BPC_FTYPE_HARDLINK = 1;
+	const BPC_FTYPE_SYMLINK  = 2;
+	const BPC_FTYPE_CHARDEV  = 3;
+	const BPC_FTYPE_BLOCKDEV = 4;
+	const BPC_FTYPE_DIR      = 5;
+	const BPC_FTYPE_FIFO     = 6;
+	const BPC_FTYPE_SOCKET   = 8;
+	const BPC_FTYPE_UNKNOWN  = 9;
+	const BPC_FTYPE_DELETED  = 10;
 
 	protected static $backups_keys = [
 		'num','type','startTime','endTime','nFiles','size','nFilesExist','sizeExist','nFilesNew','sizeNew','xferErrs',
 		'xferBadFile','xferBadShare','tarErrs','compress','sizeExistComp','sizeNewComp','noFill','fillFromNum','mangle',
 		'xferMethod','level','charset','version','inodeLast','keep','share2path'
+	];
+
+	protected static $file_keys = [
+		'full','inode','nlinks','type','perm','uid','gid','size','date','infos'
 	];
 
 	protected static $server_messages = [
@@ -106,7 +123,9 @@ share2path
 
 	protected static function _to_fs_path(string $path)
 	{
-		return implode('/f',explode('/',$path));
+		if ($path === '')
+			return '';
+		return '/f'.implode('/f',explode('/',$path));
 	}
 
 	protected static function _perl_decode(string $string) : array
@@ -126,7 +145,7 @@ share2path
 
 	public static function last_user_change(string $username) : int
 	{
-		if (! is_dir($path = sprintf('%s/pc',conf::get('BACKUPPC_TOP_PATH'))))
+		if (! is_dir($path = sprintf('%s/pc',_bootstrap::get('BACKUPPC_TOP_PATH'))))
 			throw new exception('"%s" n\'est pas un répertoire.',$path);
 		$list = scandir($path);
 		$max = 0;
@@ -163,7 +182,7 @@ share2path
 	public static function quota(string $username)
 	{
 		self::$digests = [];
-		$rootdir = conf::get('BACKUPPC_TOP_PATH').'/pc';
+		$rootdir = _bootstrap::get('BACKUPPC_TOP_PATH').'/pc';
 		$list = scandir($rootdir);
 		$prefix = $username.'_';
 		$len = strlen($prefix);
@@ -181,13 +200,13 @@ share2path
 	public static function read_backups(string $backup_id) : array
 	{
 		$data = [];
-		if (! is_readable($path = sprintf('%s/pc/%s/backups',conf::get('BACKUPPC_TOP_PATH'),$backup_id)))
+		if (! is_readable($path = sprintf('%s/pc/%s/backups',_bootstrap::get('BACKUPPC_TOP_PATH'),$backup_id)))
 			return $data;
 		$lines = file($path,FILE_SKIP_EMPTY_LINES || FILE_IGNORE_NEW_LINES);
 		foreach ($lines as $line)
 		{
 			$values = array_combine(self::$backups_keys,array_pad(preg_split('|\s+|',$line,-1,PREG_SPLIT_NO_EMPTY),count(self::$backups_keys),null));
-			$data[] = $values;
+			$data[(int)$values['num']] = $values;
 		}
 		return $data;
 	}
@@ -205,37 +224,108 @@ share2path
 		return null;
 	}
 
-	protected static function _find_next_filled(string $backup_id, string $number) : int
+	protected static function _mtime(string $hash)
 	{
-		$backups = self::read_backups($backup_id);
-		$n = 0;
-		$max = count($backups);
-		while (($n < $max) && ($backups[$n]['num'] !== $number))
-			$n++;
-		if ($n === $max)
-			throw new exception('impossible de trouver la sauvegarde n°%d',$number);
-		while (($n < $max) && ($backups[$n]['noFill'] === '1'))
-			$n++;
-		if ($n === $max)
-			throw new exception('aucune sauvegarde pleine');
-		return (int)$backups[$n]['num'];
+		$first_dir = sprintf('%02x',hexdec(substr($hash,0,2)) & 254);
+		$last_dir = sprintf('%02x',hexdec(substr($hash,2,2)) & 254);
+		if (is_file($path = sprintf('%s/pool/%s/%s/%s',_bootstrap::get('BACKUPPC_TOP_PATH'),$first_dir,$last_dir,$hash)))
+			return filemtime($path);
+		if (is_file($path = sprintf('%s/cpool/%s/%s/%s',_bootstrap::get('BACKUPPC_TOP_PATH'),$first_dir,$last_dir,$hash)))
+			return filemtime($path);
+		throw new exception('impossible de trouver le fichier \'%s\'',$path);
 	}
 
-	protected static function _catalog(string $backup_id, string $backup_num, string $path) : array
+	public static function native_catalog(string $backup_id, int $backup_num, string $share, string $path) : array
 	{
-		$data = [];
-		$number = self::_find_next_filled($backup_id,$backup_num);
-		for ($n = $number; $n >= (int)$backup_num; $n--)
+		$catalog = [];
+		if (exec(sprintf('%s/BackupPC_ls -i -h %s -n %d -s %s %s',_bootstrap::get('BACKUPPC_BIN_PATH'),$backup_id,$backup_num,$share,$path),$output,$return) === false)
+			throw new exception('cannot execute BackupPC_ls %s/%s/%s%s',$backup_id,$backup_num,$share,$path);
+		if ((int)$return !== 0)
+			throw new exception('error return code : BackupPC_ls %s/%s/%s%s',$backup_id,$backup_num,$share,$path);
+		foreach (array_slice($output,1) as $line)
 		{
-			$backup_path = sprintf('%s/pc/%s/%d%s',conf::get('BACKUPPC_TOP_PATH'),$backup_id,$n,$path);
-//			error_log($backup_path);
+			echo $line."\n";
+/*			if (preg_match('%^ *(\d+)/(\d+) + ([\w-])([a-z-]+) +(\d+)/(\d+) +(\d+) (\d+-\d+-\d+ \d+:\d+:\d+) +(.*)$%',$line,$matches))
+			{
+				$values = array_combine(self::$file_keys,$matches);
+				print_r($values);
+				if (($values['type'] === '-')
+					&& preg_match('|^(/(?:(?:[^/]+/)*))([^/]+) \(([0-9a-f]+)\)$|',$values['infos'],$matches))
+				{
+					$values['directory'] = $matches[1];
+					$values['name'] = $matches[2];
+					$values['digest'] = $matches[3];
+				}
+				elseif (($values['type'] === 'd')
+					&& preg_match('|^(/(?:(?:[^/]+/)*))([^/]+)/$|',$values['infos'],$matches))
+				{
+					$values['directory'] = $matches[1];
+					$values['name'] = $matches[2];
+				}
+				elseif (($values['type'] === 'l')
+					&& preg_match('|^(/(?:(?:[^/]+/)*))([^/]+)@ ->|',$values['infos'],$matches))
+				{
+					$values['directory'] = $matches[1];
+					$values['name'] = $matches[2];
+				}
+
+				$catalog[] = $values;
+			}*/
+		}
+	}
+
+	public static function catalog(string $backup_id, int $backup_num, string $path = '') : array
+	{
+		$catalog = [];
+		$deleted = [];
+		$backups = self::read_backups($backup_id);
+//		print_r($backups);
+//		$end = (int)$backups[$backup_num]['endTime'];
+//		error_log(sprintf("end:%s\n",date('Y-m-d H:i:s',$end));
+		if (! isset($backups[$backup_num]))
+			throw new exception('no backup number %s for %s',$backup_num,$backup_id);
+		foreach ($backups as $backup)
+		{
+			$number = (int)$backup['num'];
+			if ($number < $backup_num)
+				continue;
+			$backup_path = sprintf('%s/pc/%s/%d%s',_bootstrap::get('BACKUPPC_TOP_PATH'),$backup_id,$number,self::_to_fs_path($path));
+//			printf("\n-------------------------------------------\npath:%s\n",$backup_path);
 			if (($hash = self::_find_hash($backup_path)) !== null)
 			{
+//				printf("hash:%s\n",$hash);
 				$dir = new directory($hash);
-				$data = array_merge($data,$dir->catalog());
+				foreach ($dir->catalog() as $name => $data)
+				{
+//					printf("name:%s (%s / %s)\n",$name,date('Y-m-d H:i:s',$data['mtime']),bin2hex($data['digest']));
+//					print_r($data);
+					if ((int)$data['type'] === self::BPC_FTYPE_DELETED)
+					{
+//						printf("exclusion : %s\n",$name);
+						$deleted[$name] = 0;
+					}
+					elseif ((! isset($deleted[$name])) && (! isset($catalog[$name])))
+					{
+//						printf("ajout : %s\n",$name);
+						$catalog[$name] = $data;
+					}
+
+/*					$mtime = self::_mtime(bin2hex($data['digest']));
+					printf("mtime:%s\n",date('Y-m-d H:i:s',$mtime));
+					if ((! isset($catalog[$name])) && ($mtime <= $end))
+					{
+						printf("bon:%s\n",$name);
+						$catalog[$name] = $data;
+					}*/
+				}
 			}
+/*			else
+				throw new exception('cannot find hash value for "%s"',$backup_path);*/
+			if ($backup['noFill'] === '0')
+				break;
 		}
-		return $data;
+
+		return $catalog;
 	}
 
 	protected static function _list_dir(string $hash)
@@ -252,28 +342,18 @@ share2path
 	public static function delete(string $backup_id, string $n, string $path) : array
 	{
 		$data = [];
-		$backup_path = sprintf('%s/pc/%s/%d%s',conf::get('BACKUPPC_TOP_PATH'),$backup_id,$n,$path);
+		$backup_path = sprintf('%s/pc/%s/%d%s',_bootstrap::get('BACKUPPC_TOP_PATH'),$backup_id,$n,$path);
 		if (($hash = self::_find_hash($backup_path)) !== null)
 			self::_list_dir($hash);
 		print_r($digests);
 //		return self::$digests;
 	}
 
-	public static function read_shares(string $backup_id, string $backup_num) : array
-	{
-		return self::_catalog($backup_id,$backup_num,'');
-	}
-
-	public static function list_directory(string $backup_id, string $backup_num, string $share, string $path)
-	{
-		return self::_catalog($backup_id,$backup_num,sprintf('/f%s%s',$share,self::_to_fs_path($path)));
-	}
-
 	// renvoi les informations BackupPC
 	public static function get_infos() : array
 	{
 
-		exec(sprintf('%s/BackupPC_serverMesg status info',conf::get('BACKUPPC_BIN_PATH')),$output,$code);
+		exec(sprintf('%s/BackupPC_serverMesg status info',_bootstrap::get('BACKUPPC_BIN_PATH')),$output,$code);
 		if (preg_match('|^Got reply: %[^ ]+ = (\([^)]*\));$|',$output[0],$matches))
 			return self::_perl_decode($matches[1]);
 		else
@@ -300,7 +380,7 @@ share2path
 			'lastGoodBackupTime' => null,
 			'startTime' => null
 		];
-		exec(sprintf('%s/BackupPC_serverMesg status host\\(%s\\)',conf::get('BACKUPPC_BIN_PATH'),$backup_id),$output,$code);
+		exec(sprintf('%s/BackupPC_serverMesg status host\\(%s\\)',_bootstrap::get('BACKUPPC_BIN_PATH'),$backup_id),$output,$code);
 		if (preg_match('|^Got reply: %[^ ]+ = (.*);$|',$output[0],$matches))
 		{
 			$data = self::_perl_decode($matches[1]);
@@ -314,7 +394,7 @@ share2path
 	public static function get_status_hosts()
 	{
 		$data = [];
-		exec(sprintf('%s/BackupPC_serverMesg status hosts',conf::get('BACKUPPC_BIN_PATH')),$output,$code);
+		exec(sprintf('%s/BackupPC_serverMesg status hosts',_bootstrap::get('BACKUPPC_BIN_PATH')),$output,$code);
 		if (preg_match('|^Got reply: %Status = (.*);$|',$output[0],$matches))
 		{
 			$data = self::_perl_decode($matches[1]);
@@ -326,7 +406,7 @@ share2path
 
 	protected static function hosts_lock(bool $exclusive = false)
 	{
-		$path = sprintf('%s/LOCK',conf::get('BACKUPPC_CONF_PATH'));
+		$path = sprintf('%s/LOCK',_bootstrap::get('BACKUPPC_CONF_PATH'));
 		if (((self::$lock_handle = fopen($path,'r+')) === false)
 			|| (flock(self::$lock_handle,($exclusive)?LOCK_EX:LOCK_SH) === false))
 			throw new exception('impossible de vérouiller le fichier %s',$path);
@@ -341,7 +421,7 @@ share2path
 
 	public static function hosts_list() : array
 	{
-		$path = sprintf('%s/hosts',conf::get('BACKUPPC_CONF_PATH'));
+		$path = sprintf('%s/hosts',_bootstrap::get('BACKUPPC_CONF_PATH'));
 		$list = [];
 		self::hosts_lock();
 		$lines = file($path,FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
@@ -360,7 +440,7 @@ share2path
 		$found = false;
 		$lines = [];
 		$backup_id = self::backup_id($login,$host);
-		$path = sprintf('%s/hosts',conf::get('BACKUPPC_CONF_PATH'));
+		$path = sprintf('%s/hosts',_bootstrap::get('BACKUPPC_CONF_PATH'));
 		self::hosts_lock(true);
 		$lines = file($path,FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
 		$new = [];
@@ -382,7 +462,7 @@ share2path
 
 	public static function hosts_remove(string $backup_id)
 	{
-		$path = sprintf('%s/hosts',conf::get('BACKUPPC_CONF_PATH'));
+		$path = sprintf('%s/hosts',_bootstrap::get('BACKUPPC_CONF_PATH'));
 		self::hosts_lock(true);
 		$lines = file($path,FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
 		$keep = [];

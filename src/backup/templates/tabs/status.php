@@ -3,28 +3,16 @@
 namespace backup;
 
 ?><div class="container">
-	<div class="row align-items-center">
-		<div class="col text-end fw-bold"><?= lang::uf('cert_cn') ?> :</div>
-		<div class="col"><span id='certificate-cn'><?= lang::uf('none') ?></span></div>
-	</div>
 	<div class="row">
 		<div class="col h3 border-bottom"><?= lang::uf('account_status') ?></div>
 	</div>
 	<div class="row align-items-center">
-		<div class="col text-end fw-bold"><?= lang::uf('known_ip') ?> :</div>
-		<div class="col"><span id="host-current-ip"><?= lang::_('unknown') ?></span></div>
-	</div>
-	<div class="row align-items-center">
-		<div class="col text-end fw-bold"><?= lang::uf('save_ip') ?> :</div>
-		<div class="col"><span id="host-static-ip"><?= lang::_('unknown') ?></span></div>
+		<div class="col text-end fw-bold"><?= lang::uf('current-ip') ?> :</div>
+		<div class="col"><span id="host-ip"><?= lang::_('unknown') ?></span></div>
 	</div>
 	<div class="row align-items-center">
 		<div class="col text-end fw-bold"><?= lang::uf('login') ?> :</div>
 		<div class="col"><span id='host-user'><?= lang::_('unknown') ?></span></div>
-	</div>
-	<div class="row align-items-center">
-		<div class="col text-end fw-bold"><?= lang::uf('backup') ?> :</div>
-		<div class="col"><span id="can_save">impossible</span></div>
 	</div>
 	<div class="row align-items-center">
 		<div class="col text-end fw-bold"><?= lang::uf('quota') ?> :</div>

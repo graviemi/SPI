@@ -25,7 +25,7 @@ namespace backup;
 				</div>
 				<div class="col text-end">
 					<button class="btn btn-dark btn-sm" onclick="backuppc.logout()"><?= lang::_('disconnect') ?> (<?= self::$username ?>)</button>
-					<a href="<?= conf::get('DOCUMENTATION_URL') ?>" class="btn btn-warning btn-sm" role="button" target="_blank"><?= lang::_('install') ?></a>
+					<a href="<?= _bootstrap::get('DOCUMENTATION_URL') ?>" class="btn btn-warning btn-sm" role="button" target="_blank"><?= lang::_('install') ?></a>
 					<a href="/backuppc/main" class="btn btn-primary btn-sm" role="button"><?= lang::_('full_ui') ?></a>
 				</div>
 			</div>
@@ -36,6 +36,7 @@ namespace backup;
 				<div class="col">
 					<button id="full_save" type="button" class="btn btn-primary" disabled="" onclick="backuppc.start_backup('doFull')"><?= lang::uf('do_backup') ?></button>
 <!--				<button id="stop_save" type="button" class="btn btn-danger" disabled="" onclick="backuppc.stop_backup()">arrêter</button>-->
+					<button id="update-host" type="button" class="btn btn-primary bi-arrow-repeat" onclick="backuppc.update_host()"></button>
 				</div>
 			</div>
 		</div>
@@ -80,8 +81,7 @@ foreach ($tabs as $tab)
 		<script src="/public/scripts/BackupPC.js"></script>
 		<script src="/public/scripts/Websocket.js"></script>
 		<script type="text/javascript">
-			var backuppc = new BackupPC(<?= (self::$certificate_cn === null)?'null':'\''.self::$certificate_cn.'\'' ?>,'<?= self::$language ?>');
-//			window.addEventListener('resize',backuppc.update_list_size);
+			var backuppc = new BackupPC('<?= self::$language ?>');
 		</script>
 	</body>
 </html>

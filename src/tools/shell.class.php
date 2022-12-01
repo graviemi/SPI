@@ -9,11 +9,13 @@ class shell
 		return str_replace('\'','\'"\'"\'',$string);
 	}
 
-	public static function exec(string $command, callable $stdout, callable $stderr) : bool
+	public static function exec(string $command, callable $stdout, callable $stderr) : int
 	{
 		$descriptors = [['pipe','r'],['pipe','w'],['pipe','w']];
 		if (is_resource($process = proc_open($command,$descriptors,$pipes)))
 		{
+			stream_set_blocking($pipes[1],false);
+			stream_set_blocking($pipes[2],false);
 			$status = proc_get_status($process);
 			while (($status !== false) && $status['running'])
 			{
@@ -40,7 +42,7 @@ class shell
 			foreach ($pipes as $pipe)
 				fclose($pipe);
 			proc_close($process);
-			return true;
+			return $status['exitcode'];
 		}
 		else
 			throw new exception('échec proc_open \'%s\'',$command);

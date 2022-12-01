@@ -1,11 +1,24 @@
 <?php
 
+namespace backup;
+
 class _bootstrap
 {
+	const DB_FILE = 'backuppc.db';
+	const CONF_FILE = 'config.php';
+	const LOG_FILE = 'error.log';
+
 	protected static $accept = [
 		'|^fr|i' => 'fr_FR',
 		'|^en|i' => 'en_US'
 	];
+	protected static $_errors = [
+		E_USER_ERROR => 'user error',
+		E_USER_WARNING => 'warning',
+		E_USER_NOTICE => 'notice'
+	];
+	protected static $configuration = [];
+	protected static $db = null;
 	public static $root;
 	public static $lang;
 
@@ -14,13 +27,43 @@ class _bootstrap
 		require sprintf('%s/src/%s.class.php',self::$root,strtr($class,'\\',DIRECTORY_SEPARATOR));
 	}
 
-	public static function exception($exception)
+	public static function exception_handler($exception)
 	{
-		$message = $exception->getMessage();
+		$message = '--------------------'.PHP_EOL;
+		$message .= sprintf('date : %s'.PHP_EOL,date('Y/m/d H:i:s'));
+		$message .= sprintf('EXCEPTION : %s',$exception->getMessage());
 		$message .= sprintf(', %s (%s)',$exception->getFile(),$exception->getLine());
 		foreach ($exception->getTrace() as $trace)
-			$message .= sprintf(', %s (%s)',$trace['file'],$trace['line']);
-		error_log($message);
+			$message .= sprintf(', %s (%s)'.PHP_EOL,$trace['file'],$trace['line']);
+		error_log($message,3,self::$root.'/'.self::LOG_FILE);
+	}
+
+	public static function error_handler($number, $message, $file, $line)
+	{
+		$message = '--------------------'.PHP_EOL;
+		$message .= sprintf('date : %s'.PHP_EOL,date('Y/m/d H:i:s'));
+		$message .= sprintf('%s : %s'.PHP_EOL,self::$_errors[$number] ?? 'UNKNOWN ERROR',$message);
+		$message .= sprintf('%s on line %d'.PHP_EOL,$file,$line);
+		error_log($message,3,self::$root.'/'.self::LOG_FILE);
+		return false;
+	}
+
+
+	public static function get(string $key) : ?string
+	{
+		return self::$configuration[$key] ?? null;
+	}
+
+	public static function configuration() : array
+	{
+		return self::$configuration;
+	}
+
+	public static function db() : db
+	{
+		if ((self::$db === null) && isset(self::$configuration['BACKUPPC_CONF_PATH']))
+			self::$db = new db(self::get('BACKUPPC_CONF_PATH').'/'.self::DB_FILE);
+		return self::$db;
 	}
 
 	public static function init()
@@ -28,8 +71,9 @@ class _bootstrap
 		self::$root = __DIR__;
 		ini_set('display_errors',1);
 		error_reporting(E_ALL);
-		spl_autoload_register('_bootstrap::load',true,true);
-		set_exception_handler('_bootstrap::exception');
+		spl_autoload_register('backup\_bootstrap::load',true,true);
+		set_exception_handler('backup\_bootstrap::exception_handler');
+		set_error_handler('backup\_bootstrap::error_handler');
 		date_default_timezone_set('Europe/Paris');
 		self::$lang = 'en_US';
 		if (isset($_SERVER['HTTP_ACCEPT_LANGUAGE']))
@@ -48,5 +92,6 @@ class _bootstrap
 			}
 		}
 		setlocale(LC_ALL,self::$lang.'.UTF-8');
+		self::$configuration = require __DIR__.'/'.self::CONF_FILE;
 	}
 }

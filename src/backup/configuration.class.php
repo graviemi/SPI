@@ -11,10 +11,10 @@ class configuration extends map
 		['|^(#[^\n]*)\n|','ignore'],
 		['|^,|','comma'],
 		['|^;|','semic'],
-		['|^\[|','o_bracket'],
-		['|^\]|','c_bracket'],
+		['|^[\[{]|','o_bracket'],
+		['|^[\]}]|','c_bracket'],
 		['|^(\d+)|','int'],
-		['|^"([^"\\\\]*(?:\\\\"[^"\\\\]*)*)"|','str'],
+		['|^"([^"\\\\]*(?:\\\\.[^"\\\\]*)*)"|','str'],
 		['|^\'([^\'\\\\]*(?:\\\\.[^\'\\\\]*)*)\'|','str'],
 		['|^\$Conf{([^}]+)}\s*=|','conf']
 	];
@@ -61,7 +61,7 @@ class configuration extends map
 		}
 		while ($this->type === 'ignore');
 		if (($this->position < $this->length) && ($this->type === null))
-			throw new Exception(sprintf('Error Processing Configuration on %d : %s',$this->position,$this->_sample()), 1);
+			throw new exception(sprintf('Error Processing Configuration on %d : %s',$this->position,$this->_sample()), 1);
 	}
 
 	protected function _read_array()
@@ -79,7 +79,7 @@ class configuration extends map
 					$data[] = preg_replace('|\\\\(.)|','${1}',$this->token);
 					break;
 				default:
-					throw new Exception(sprintf('Error Processing Configuration on %d : %s',$this->position,$this->_sample()), 1);
+					throw new exception(sprintf('Error Processing Configuration on %d : %s',$this->position,$this->_sample()), 1);
 			}
 			$this->_read_next();
 			if ($this->type === 'comma')
@@ -87,7 +87,7 @@ class configuration extends map
 			elseif ($this->type === 'c_bracket')
 				break;
 			else
-				throw new Exception(sprintf('comma or closing bracket expected at %d : %s',$this->position,$this->_sample()), 1);
+				throw new exception(sprintf('comma or closing bracket expected at %d : %s',$this->position,$this->_sample()), 1);
 		}
 		$this->_read_next();
 		return $data;
@@ -110,12 +110,12 @@ class configuration extends map
 				$this->_read_next();
 				break;
 			default:
-				throw new Exception(sprintf('Error Processing Configuration on %d : %s',$this->position,$this->_sample()), 1);
+				throw new exception(sprintf('Error Processing Configuration on %d : %s',$this->position,$this->_sample()), 1);
 		}
 		if ($this->type === 'semic')
 			$this->_read_next();
 		else
-			throw new Exception(sprintf('semicolon expected at %d : %s',$this->position,$this->_sample()), 1);
+			throw new exception(sprintf('semicolon expected at %d : %s',$this->position,$this->_sample()), 1);
 	}
 
 	protected function _parse()
@@ -129,7 +129,7 @@ class configuration extends map
 					$this->_read_conf($this->token);
 					break;
 				default:
-					throw new Exception(sprintf('Configuration directive expected at %d : \'%s\'',$this->position,$this->_sample()), 1);
+					throw new exception(sprintf('Configuration directive expected at %d : \'%s\'',$this->position,$this->_sample()), 1);
 			}
 		}
 		return $this->data;

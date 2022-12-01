@@ -14,9 +14,7 @@
 	SSLEngine on
 	SSLCertificateFile /etc/apache2/ssl/<?= $this['SERVER_NAME'] ?>.crt.pem
 	SSLCertificateKeyFile /etc/apache2/ssl/<?= $this['SERVER_NAME'] ?>.key.pem
-	SSLCACertificateFile <?= $this['CA_ROOT'] ?>/crt.pem 
 	SSLOptions StdEnvVars
-	SSLVerifyClient optional
 	ErrorLog /var/log/apache2/<?= $this['SERVER_NAME'] ?>.error.log
 	CustomLog /var/log/apache2/<?= $this['SERVER_NAME'] ?>.access.log combined
 	<Directory <?= $this['HTTP_ROOT'] ?>/>

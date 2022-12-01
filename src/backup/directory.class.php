@@ -14,9 +14,9 @@ class directory
 	{
 		$first_dir = sprintf('%02x',hexdec(substr($md5,0,2)) & 254);
 		$last_dir = sprintf('%02x',hexdec(substr($md5,2,2)) & 254);
-		if (is_file($this->path = sprintf('%s/pool/%s/%s/%s',conf::get('BACKUPPC_TOP_PATH'),$first_dir,$last_dir,$md5)))
+		if (is_file($this->path = sprintf('%s/pool/%s/%s/%s',_bootstrap::get('BACKUPPC_TOP_PATH'),$first_dir,$last_dir,$md5)))
 			$this->contents = file_get_contents($this->path);
-		elseif (is_file($this->path = sprintf('%s/cpool/%s/%s/%s',conf::get('BACKUPPC_TOP_PATH'),$first_dir,$last_dir,$md5)))
+		elseif (is_file($this->path = sprintf('%s/cpool/%s/%s/%s',_bootstrap::get('BACKUPPC_TOP_PATH'),$first_dir,$last_dir,$md5)))
 			$this->contents = zlib_decode(file_get_contents($this->path));
 		else
 			throw new exception('impossible de trouver le fichier \'%s\'',$this->path);
