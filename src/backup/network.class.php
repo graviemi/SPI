@@ -63,23 +63,6 @@ class network
 				return $ip;
 		}
 		return null;
-
-/*		$ip = null;
-		$db = new db(register::db_path());
-		$result = $db->ips($backup_id);
-		while (($row = $result->fetchArray()) !== false)
-		{
-			if ($ip === null)
-				$ip = $row['ip'];
-			if (self::check_tcp($row['ip'],22))
-			{
-				$ip = $row['ip'];
-				break;
-			}
-		}
-		$db->remove_dynamic_ips($backup_id);
-
-		return $ip;*/
 	}
 
 	public static function ssh_key(string $ip) : ?string

@@ -63,8 +63,6 @@ is_file(__DIR__.'/config.php') || exit('Vous devez d\'abord créer le fichier de
 require __DIR__.'/bootstrap.php';
 _bootstrap::init();
 
-register::load(require __DIR__.'/config.php');
-
 /*$http_key_path = sprintf('/etc/apache2/ssl/%s.key.pem',_bootstrap::get('SERVER_NAME')); 
 $http_crt_path = sprintf('/etc/apache2/ssl/%s.crt.pem',_bootstrap::get('SERVER_NAME'));
 if (! is_file($http_crt_path))
@@ -160,7 +158,7 @@ if (must_update(__DIR__.'/config.php',_bootstrap::get('HTTP_ROOT').'/config.php'
 /*	printf('Mise à jour "%s".'.PHP_EOL,_bootstrap::get('BACKUPPC_CONF_PATH').'/config.pl');
 	if (is_file(_bootstrap::get('BACKUPPC_CONF_PATH').'/config.pl'))
 		rename(_bootstrap::get('BACKUPPC_CONF_PATH').'/config.pl',_bootstrap::get('BACKUPPC_CONF_PATH').'/config.pl.bak');
-	$template = new template(__DIR__.'/installation/config.pl.php',register::data());
+	$template = new template(__DIR__.'/installation/config.pl.php',_bootstrap::configuration());
 	if (file_put_contents(_bootstrap::get('BACKUPPC_CONF_PATH').'/config.pl',$template) === false)
 		throw new Exception("Echec mise à jour.",1);
 	change(_bootstrap::get('BACKUPPC_CONF_PATH').'/config.pl',0640,'backuppc','backuppc');*/
@@ -205,7 +203,7 @@ exec(sprintf('rsync -vrtp --delete %s %s/',$sources,$root));
 chmod($root,0755);
 
 echo "Mise à jour base de données...\n";
-$sql = new db(register::db_path());
+$sql = _bootstrap::db();
 $sql->exec(file_get_contents(__DIR__.'/installation/sqlite-db.sql'));
 
 if (is_file($root.'/quotas.db4'))
