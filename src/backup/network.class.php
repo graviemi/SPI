@@ -61,7 +61,7 @@ class network
 			$ssh_key = self::ssh_key($current);
 			if (isset($ips[$current]) && ($ips[$current]['type'] === 0) && ($backup['ssh_key'] === ''))
 			{
-				self::exec('UPDATE backups SET ssh_key = "%s" WHERE backup_id = "%s"',$ssh_key,$backup_id);
+				_bootstrap::db()->exec('UPDATE backups SET ssh_key = "%s" WHERE backup_id = "%s"',$ssh_key,$backup_id);
 				return $current;
 			}
 			elseif ($backup['ssh_key'] === $ssh_key)
