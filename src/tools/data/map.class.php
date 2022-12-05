@@ -17,6 +17,11 @@ class map implements iterator,arrayaccess,countable
 		$this->index = 0;
 	}
 
+	public function toArray()
+	{
+		return $this->data;
+	}
+
 	public function offsetExists($key)
 	{
 		return isset($this->data[$key]);

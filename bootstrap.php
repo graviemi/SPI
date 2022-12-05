@@ -24,7 +24,10 @@ class _bootstrap
 
 	public static function load(string $class)
 	{
-		require sprintf('%s/src/%s.class.php',self::$root,strtr($class,'\\',DIRECTORY_SEPARATOR));
+		$path = sprintf('%s/src/%s.class.php',self::$root,strtr($class,'\\',DIRECTORY_SEPARATOR));
+		if (! is_file($path))
+			throw new \Exception(sprintf('Unable to find "%s"',$path),1);
+		require $path;
 	}
 
 	public static function exception_handler($exception)
@@ -34,7 +37,7 @@ class _bootstrap
 		$message .= sprintf('EXCEPTION : %s',$exception->getMessage());
 		$message .= sprintf(', %s (%s)',$exception->getFile(),$exception->getLine());
 		foreach ($exception->getTrace() as $trace)
-			$message .= sprintf(', %s (%s)'.PHP_EOL,$trace['file'],$trace['line']);
+			$message .= sprintf(', %s (%s)'.PHP_EOL,$trace['file'] ?? 'unknown',$trace['line'] ?? 'unknown');
 		error_log($message,3,self::$root.'/'.self::LOG_FILE);
 	}
 

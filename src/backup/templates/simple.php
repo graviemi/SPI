@@ -48,7 +48,7 @@ $tabs = [
 	['restore','manage',false,true,false],
 //	['source','Source',false,true],
 	['config','configure',false,true,true],
-	['admin','admin',false,false,true]
+	['admin','admin',false,false,false]
 ];
 
 foreach ($tabs as $tab)

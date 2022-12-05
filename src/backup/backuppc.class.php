@@ -279,9 +279,6 @@ share2path
 		$catalog = [];
 		$deleted = [];
 		$backups = self::read_backups($backup_id);
-//		print_r($backups);
-//		$end = (int)$backups[$backup_num]['endTime'];
-//		error_log(sprintf("end:%s\n",date('Y-m-d H:i:s',$end));
 		if (! isset($backups[$backup_num]))
 			throw new exception('no backup number %s for %s',$backup_num,$backup_id);
 		foreach ($backups as $backup)
@@ -290,33 +287,15 @@ share2path
 			if ($number < $backup_num)
 				continue;
 			$backup_path = sprintf('%s/pc/%s/%d%s',_bootstrap::get('BACKUPPC_TOP_PATH'),$backup_id,$number,self::_to_fs_path($path));
-//			printf("\n-------------------------------------------\npath:%s\n",$backup_path);
 			if (($hash = self::_find_hash($backup_path)) !== null)
 			{
-//				printf("hash:%s\n",$hash);
 				$dir = new directory($hash);
 				foreach ($dir->catalog() as $name => $data)
 				{
-//					printf("name:%s (%s / %s)\n",$name,date('Y-m-d H:i:s',$data['mtime']),bin2hex($data['digest']));
-//					print_r($data);
 					if ((int)$data['type'] === self::BPC_FTYPE_DELETED)
-					{
-//						printf("exclusion : %s\n",$name);
 						$deleted[$name] = 0;
-					}
 					elseif ((! isset($deleted[$name])) && (! isset($catalog[$name])))
-					{
-//						printf("ajout : %s\n",$name);
 						$catalog[$name] = $data;
-					}
-
-/*					$mtime = self::_mtime(bin2hex($data['digest']));
-					printf("mtime:%s\n",date('Y-m-d H:i:s',$mtime));
-					if ((! isset($catalog[$name])) && ($mtime <= $end))
-					{
-						printf("bon:%s\n",$name);
-						$catalog[$name] = $data;
-					}*/
 				}
 			}
 /*			else

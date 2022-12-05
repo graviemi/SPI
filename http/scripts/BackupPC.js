@@ -32,6 +32,7 @@ var BackupPC = (function () {
 			'Reason_archive_canceled_by_user': 'archivage annulé par l\'utilisateur',
 			'Disabled_OnlyManualBackups': 'auto désactivé',  
 			'Disabled_AllBackupsDisabled': 'désactivé',
+			'not-found': 'introuvable',
 			'full': 'complète',
 			'incr': 'incrémentielle',
 			'partial': 'partielle',
@@ -81,6 +82,7 @@ var BackupPC = (function () {
 			'Reason_archive_canceled_by_user': 'archive canceled by user',
 			'Disabled_OnlyManualBackups': 'auto disabled',  
 			'Disabled_AllBackupsDisabled': 'backups disabled',
+			'not-found': 'not found',
 			'full': 'full',
 			'incr': 'incremental',
 			'partial': 'partial',
@@ -263,7 +265,7 @@ var BackupPC = (function () {
 	var _display_host = function(data)
 	{
 		_can_save = (data.ip !== null);
-		_print_text_in('host-ip',data.ip);
+		_print_text_in('host-ip',data.ip ?? _('not-found'));
 		_print_text_in('status-ip',data.ip);
 		_print_text_in('host-user',data.user);
 		_print_text_in('status-ping',(data.ping)?_('ping_ok'):_('ping_nok'));			
@@ -571,16 +573,6 @@ var BackupPC = (function () {
 		_update_host();
 	}
 
-/*
-	// mise à jour de la taille du div du catalogue -> problème réglé via CSS flex
-	construct.prototype.update_list_size = function()
-	{
-		let catalog_list = document.getElementById('backup-catalog-file-list');
-		console.log(`resize:${catalog_list.offsetTop}`);
-		if (catalog_list.offsetTop > 0)
-			catalog_list.style.height = `${window.innerHeight - catalog_list.offsetTop - 2}px`;		
-	};*/
-
 	/* mise à jour du catalogue des fichiers du nouveau chemin contenu dans l'attribut
 	   dataset.path de la ligne de tableau (tr) de l'élément HTML passé en paramètre.*/
 	construct.prototype.update_catalog = function(obj)
@@ -820,25 +812,6 @@ var BackupPC = (function () {
 		ws.connect();
 	}
 
-	// obsolète avec l'ajout de la corbeille
-/*	construct.prototype.delete_backup = function(obj)
-	{
-		// ********** et si la cible est dans le panier ?
-		let path = obj.parentElement.parentElement.dataset.path;
-		if (! window.confirm('êtes-vous certain ?'))
-			return false;
-		let ws = new (BackupPCWebSocket())(`/websocket/delete:${btoa(path)}`);
-		ws.onopen = function () {
-//			document.getElementById('just-wait').classList.add('waiting');
-		}
-		ws.onclose = function () {
-//			document.getElementById('just-wait').classList.remove('waiting');
-			_update_catalog(_path);
-			_update_status();
-		}
-		ws.connect();
-	};*/
-
 	construct.prototype.download_file = function(obj)
 	{
 		window.open(`/backuppc/download:${encodeURI(obj.parentElement.parentElement.dataset.path)}`);
@@ -891,19 +864,6 @@ var BackupPC = (function () {
 			})
 			.go();		
 	}
-/*"cotten_osug15243.u-ga.fr" => {
-	"reason" => "Reason_backup_failed",
-	"error" => "No files dumped for share /Users/cotten/Documents",
-	"userReq" => undef,
-	"type" => "full",
-	"aliveCnt" => 3,
-	"errorTime" => 1664786707,
-	"deadCnt" => 0,
-	"startTime" => 1664786701,
-	"state" => "Status_idle",
-	"endTime" => 1664786707,
-	"activeJob" => 0,
-	"lastGoodBackupTime" => 1651052802}*/
 
 	construct.prototype.check_access = function()
 	{
@@ -919,8 +879,7 @@ var BackupPC = (function () {
 				let child = document.createElement('tr');
 				child.innerHTML = `<th>${_('aid')}</th>
 				<th>${_('login')}</th>
-				<th>${_('static-ip')}</th>
-				<th>${_('dyn-ip')}</th>
+				<th>IP</th>
 				<th>ping</th>
 				<th>TCP port 22</th>
 				<th>SSH</th>
@@ -931,8 +890,7 @@ var BackupPC = (function () {
 					let child = document.createElement('tr');
 					child.innerHTML = `<td>${data[index]['id']}</td>
 					<td>${data[index]['ssh-user']}</td>
-					<td>${data[index]['static-ip']}</td>
-					<td>${data[index]['dynamic-ip']}</td>
+					<td>${data[index]['ip']}</td>
 					<td>${(data[index]['ping'])?_('ping_ok'):_('ping_nok')}</td>
 					<td>${(data[index]['tcp22'])?_('con_success'):_('con_failed')}</td>
 					<td>${(data[index]['ssh'])?_('con_success'):_('con_failed')}</td>
@@ -965,9 +923,9 @@ var BackupPC = (function () {
 				{
 					let child = document.createElement('tr');
 					child.innerHTML = `<td>${uid}</td>
-					<td>${_human_size(data[uid][0])}</td>
-					<td>${_human_size(data[uid][2] ?? 0)}</td>
-					<td>${(data[uid][1] == 0)?'-':_local_date(data[uid][1])}</td>`;
+					<td>${_human_size(data[uid]['quota'])}</td>
+					<td>${_human_size(data[uid]['max_quota'] ?? 0)}</td>
+					<td>${(data[uid]['message_time'] == 0)?'-':_local_date(data[uid]['message_time'])}</td>`;
 					_body.appendChild(child);
 				}
 				_unblink('check-quota');

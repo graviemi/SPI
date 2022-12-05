@@ -5,6 +5,6 @@ namespace backup;
 
 require __DIR__.'/bootstrap.php';
 _bootstrap::init();
-$result = _bootstrap::db()->users();
-while (($row = $result->fetchArray(SQLITE3_ASSOC)) !== false)
-	_bootstrap::db()->update_quota($row['user_id'],backuppc::quota($row['user_id']));
+$users = _bootstrap::db()->users();
+foreach ($users as $user)
+	_bootstrap::db()->update_quota($user['user_id'],backuppc::quota($user['user_id']));

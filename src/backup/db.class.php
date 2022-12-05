@@ -3,7 +3,8 @@
 namespace backup;
 
 use SQLite3,
-	SQLite3Result;
+	SQLite3Result,
+	tools\data\map;
 
 class db
 {
@@ -45,10 +46,18 @@ class db
 		return $this->db->query(vsprintf($sql,$args));
 	}
 
-	// retourne tous les utilisateurs possédants un compte de sauvegarde
-	public function users() : SQLite3Result
+	protected function _oArray(SQLite3Result $result, string $key) : map
 	{
-		return $this->query('SELECT * FROM users');
+		$array = new map();
+		while (($row = $result->fetchArray(SQLITE3_ASSOC)) !== false)
+			$array[$row[$key]] = $row;
+		return $array;
+	}
+
+	// retourne tous les utilisateurs possédants un compte de sauvegarde
+	public function users() : map
+	{
+		return self::_oArray($this->query('SELECT * FROM users'),'user_id');
 	}
 
 	public function user(string $user_id) : ?array
@@ -103,6 +112,11 @@ class db
 		return $this->exec('INSERT OR IGNORE INTO users (user_id,max_quota) VALUES ("%s",%d)',$user_id,_bootstrap::get('MAX_QUOTA'))
 			&& $this->exec('REPLACE INTO backups (backup_id,user_id,ssh_key,ssh_user) VALUES ("%s","%s","%s","%s")',$backup_id,$user_id,$ssh_key,$ssh_user)
 			&& $this->exec('REPLACE INTO ips (ip,type,backup_id) VALUES ("%s",0,"%s")',$ip,$backup_id);
+	}
+
+	public function update_ssh_key(string $backup_id, string $ssh_key) : bool
+	{
+		return $this->exec('UPDATE backups SET ssh_key = "%s" WHERE backup_id = "%s"',$ssh_key,$backup_id);
 	}
 
 	public function remove_backup(string $backup_id) : bool

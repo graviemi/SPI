@@ -297,22 +297,19 @@ class services
 			return ;
 		}
 		$data = [];
-		$hosts = backuppc::hosts_list();
-		sort($hosts);
-		$ips = dynhosts::hosts_list();
-
-		foreach ($hosts as $host)
+		$result = _bootstrap::db()->backups();
+		while (($row = $result->fetchArray(SQLITE3_ASSOC)) !== false)
 		{
-			$version = '-';
+			$ip = network::resolv($row['backup_id']);
+			$version = _('inconnu');
 			$data[] = [
-				'id' => $host[1],
-				'ssh-user' => $ips[$host[1]][3],
-				'static-ip' => $ips[$host[1]][0],
-				'dynamic-ip' => $ips[$host[1]][1],
-				'ping' => $ping = network::check_ping($ips[$host[1]][0]),
-				'tcp22' => $tcp22 = $ping && network::check_tcp($ips[$host[1]][0],22),
-				'ssh' => $tcp22 && (network::check_ssh_rsync($ips[$host[1]][0],$ips[$host[1]][3],$version,[['-i',_bootstrap::get('BACKUPPC_CONF_PATH').'/.ssh/id_rsa'],['-o','PasswordAuthentication=no']]) !== 255),
-				'rsync' => $version
+				'id' => $row['backup_id'],
+				'ssh-user' => $row['ssh_user'],
+				'ip' => $ip ?? _('inconnu'),
+				'ping' => ($ip !== null) && network::check_ping($ip),
+				'tcp22' => $tcp22 = (($ip !== null) && network::check_tcp($ip,22)),
+				'ssh' => $tcp22 && (network::check_ssh_rsync($ip,$row['ssh_user'],$version,[['-i',_bootstrap::get('BACKUPPC_CONF_PATH').'/.ssh/id_rsa'],['-o','PasswordAuthentication=no']]) !== 255),
+				'rsync' => $version ?? ''
 			];
 		}
 		echo json_encode($data);
@@ -325,7 +322,8 @@ class services
 			server::json(403,'forbidden.');
 			return ;
 		}
-		$data = quota::to_array();
+		$users = _bootstrap::db()->users();
+		$data = $users->toArray();
 		ksort($data);
 		echo json_encode($data);
 	}

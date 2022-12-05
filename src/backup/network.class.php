@@ -55,21 +55,26 @@ class network
 		$backup = _bootstrap::db()->backup($backup_id);
 		while (($row = $result->fetchArray()) !== false)
 			$ips[$row['ip']] = $row;
-		if ($use_current)
+		if ($use_current && (($ssh_key = self::ssh_key($current = self::get_ip())) !== null))
 		{
-			$current = self::get_ip();
-			$ssh_key = self::ssh_key($current);
 			if (isset($ips[$current]) && ($ips[$current]['type'] === 0) && ($backup['ssh_key'] === ''))
 			{
-				_bootstrap::db()->exec('UPDATE backups SET ssh_key = "%s" WHERE backup_id = "%s"',$ssh_key,$backup_id);
+				_bootstrap::db()->update_ssh_key($backup_id,$ssh_key);
 				return $current;
 			}
-			elseif ($backup['ssh_key'] === $ssh_key)
+			if ($backup['ssh_key'] === $ssh_key)
 				return $current;
 		}
 		foreach ($ips as $ip => $data)
 		{
-			if (self::ssh_key($ip) === $backup['ssh_key'])
+			if (($ssh_key = self::ssh_key($ip)) === null)
+				continue;
+			if ($backup['ssh_key'] === '')
+			{
+				_bootstrap::db()->update_ssh_key($backup_id,$ssh_key);
+				return $ip;
+			}
+			if ($ssh_key === $backup['ssh_key'])
 				return $ip;
 		}
 		return null;
@@ -80,7 +85,7 @@ class network
 		$prefered = null;
 		$level = 255;
 		$output = [];
-		if (exec(sprintf('/usr/bin/ssh-keyscan -T 1 %s 2>> /etc/BackupPC/ssh-keyscan.log',$ip),$output,self::$return_code) === false)
+		if (exec(sprintf('/usr/bin/ssh-keyscan -T 1 %s 2>> /dev/null',$ip),$output,self::$return_code) === false)
 		{
 			error_log(sprintf("échec exec code : '%s'\n",self::$return_code),3,'/etc/BackupPC/resolv.log');
 			return null;
