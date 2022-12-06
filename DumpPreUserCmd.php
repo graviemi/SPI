@@ -9,12 +9,13 @@ _bootstrap::init();
 use tools\template,
 	tools\str;
 
-$user = _bootstrap::db()->user($argv[1]);
+if (($user = _bootstrap::db()->user($argv[1])) === null)
+	throw new exception('DumpPreUserCmd : user unknown "%s"',$argv[1]);
 
 if ($user['quota'] > $user['max_quota'])
 {
-	printf('Taille : %s octets. Quota de l\'utilisateur %s dépassé. Sauvegarde annulée'.PHP_EOL,$user['quota'],$argv[1]);
-	if (($data === null) || ((time() - $user['message_time']) > _bootstrap::get('REMINDER_SECONDS')))
+	error_log(sprintf('%s : Quota de l\'utilisateur %s dépassé (%s / %s). Sauvegarde annulée'.PHP_EOL,date('d/m/Y H:i:s'),$argv[1],str::human_size($user['quota']),str::human_size($user['max_quota'])),3,_bootstrap::get('BACKUPPC_CONF_PATH').'/quotas.log');
+	if ((time() - $user['message_time']) > _bootstrap::get('REMINDER_SECONDS'))
 	{
 		if (($ldap = ldap_connect(_bootstrap::get('LDAP_URI'))) === false)
 			throw new exception('connexion serveur ldap impossible');
