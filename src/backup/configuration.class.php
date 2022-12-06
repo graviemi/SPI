@@ -76,7 +76,7 @@ class configuration extends map
 					$data[] =  (int)$this->token;
 					break;
 				case 'str':
-					$data[] = preg_replace('|\\\\(.)|','${1}',$this->token);
+					$data[] = preg_replace('|\\\\([\'\\\\])|','${1}',$this->token);
 					break;
 				default:
 					throw new exception(sprintf('Error Processing Configuration on %d : %s',$this->position,$this->_sample()), 1);
@@ -106,7 +106,7 @@ class configuration extends map
 				$this->_read_next();
 				break;
 			case 'str':
-				$this->data[$key] = preg_replace('|\\\\(.)|','${1}',$this->token);
+				$this->data[$key] = preg_replace('|\\\\([\'\\\\])|','${1}',$this->token);
 				$this->_read_next();
 				break;
 			default:
