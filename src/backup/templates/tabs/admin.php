@@ -1,5 +1,5 @@
 <?php use backup\lang ?>
-<ul class="nav nav-tabs" id="manage-backups" role="tablist">
+<ul class="nav nav-tabs" id="admin-backups" role="tablist">
 <?php
 
 $tabs = [
@@ -15,7 +15,7 @@ foreach ($tabs as $tab)
 
 ?>
 </ul>
-<div id="manage-backups-content" class="tab-content flex-container">
+<div id="admin-backups-content" class="tab-content flex-container">
 <?php
 
 foreach ($tabs as $tab)

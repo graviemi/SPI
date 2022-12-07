@@ -475,6 +475,33 @@ var BackupPC = (function () {
 			.go();
 	};
 
+	// mise à jour de la liste des utilisateurs
+	var _update_users_list = function()
+	{
+		aja()
+			.method('get')
+			.url('/users')
+			.on('200',function (data) {
+				_print_text_in('last-users-update',_local_date(Math.round(Date.now() / 1000)));
+				var users_list = document.getElementById('admin-users-list');
+				users_list.innerHTML = '';
+				for (user_id in data)
+				{
+					let child = document.createElement('tr');
+					if (data[user_id]['quota'] >  data[user_id]['max_quota'])
+						child.classList.add('bg-danger');
+					child.dataset.user_id = user_id;
+					child.innerHTML = `<td></td>
+					<td data-key="user_id">${user_id}</td>
+					<td data-key="quota">${_human_size(data[user_id]['quota'])}</td>
+					<td data-key="max_quota">${_human_size(data[user_id]['max_quota'] ?? 0)}</td>
+					<td>${(data[user_id]['message_time'] == 0)?'-':_local_date(data[user_id]['message_time'])}</td>`;
+					users_list.appendChild(child);
+				}
+			})
+			.go();		
+	}
+
 	// constructeur
 	function construct(language)
 	{
@@ -542,6 +569,10 @@ var BackupPC = (function () {
 				_status_ws.connect();
 			})
 			.go();
+		if (document.getElementById('admin-backups') !== null)
+		{
+			_update_users_list();
+		}
 	}
 
 	// méthodes publiques
@@ -931,6 +962,11 @@ var BackupPC = (function () {
 				_unblink('check-quota');
 			})
 			.go();		
+	}
+
+	construct.prototype.update_users_list = function()
+	{
+		_update_users_list();
 	}
 
 	return construct;

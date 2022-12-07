@@ -12,6 +12,12 @@ use tools\session,
 
 class services
 {
+	/* valeurs:
+	 * 0 : string : nom_methode.
+	 * 1 : string : type mime.
+	 * 2 : bool : authentification nécessaire.
+	 * 3 : bool : accès aux non admins.
+	 */
 	protected static $services = [
 		'http' => [],
 		'https' => [
@@ -35,7 +41,8 @@ class services
 				'/backuppc/delete_archive' => ['_service_delete_archive','application/json',true],
 				'/backuppc/check-backup' => ['_service_check_backup','application/json',true],
 				'/backuppc/check-access' => ['_service_check_access','application/json',true],
-				'/backuppc/check-quota' => ['_service_check_quota','application/json',true]
+				'/backuppc/check-quota' => ['_service_check_quota','application/json',true],
+				'/users' => ['_service_users','application/json',true,false]
 			],
 			'post' => [
 				'/backuppc/main' => ['_service_backuppc',null,true]
@@ -328,6 +335,14 @@ class services
 		echo json_encode($data);
 	}
 
+	protected static function _service_users()
+	{
+		$users = _bootstrap::db()->users();
+		$data = $users->toArray();
+		ksort($data);
+		echo json_encode($data);
+	}
+
 	// renvoi la clé publique SSH du compte backuppc du serveur
 	protected static function _service_pubkey()
 	{
@@ -500,6 +515,7 @@ class services
 			self::$session = new session(
 				new memcached(self::$memcached,7200,'BackupPC_session'),
 				new cookie('BackupPC_session',7200,_bootstrap::get('SERVER_NAME')));
+			self::$is_admin = false;
 			if ($service[2])
 			{
 				self::$session->start();
@@ -510,8 +526,13 @@ class services
 					return;
 				}
 				self::$username = self::$session['username'];
+				self::$is_admin  = (array_search(self::$username,explode(' ',_bootstrap::get('BACKUPPC_ADMINS'))) !== false);
+				if (! (self::$is_admin || ($service[3] ?? true)))
+				{
+					server::json(403,'forbidden.');
+					return ;
+				}
 			}
-			self::$is_admin  = (array_search(self::$username,explode(' ',_bootstrap::get('BACKUPPC_ADMINS'))) !== false);
 			if ($service[1] !== null)
 				header('Content-Type: '.$service[1]);
 			$method = $service[0];

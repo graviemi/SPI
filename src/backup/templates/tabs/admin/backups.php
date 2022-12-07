@@ -13,7 +13,7 @@ namespace backup;
 				<th><?= lang::uf('ssh-key') ?></th>
 			</tr>
 		</thead>
-		<tbody id="admin-users-list"></tbody>
+		<tbody id="admin-backups-list"></tbody>
 	</table>
 	<div class="container-fluid">
 		<div class="row">
