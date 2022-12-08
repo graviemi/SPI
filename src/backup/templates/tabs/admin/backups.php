@@ -20,7 +20,6 @@ namespace backup;
 			<div class="col" style="padding:2px">
 				<button id="check-backup" type="button" class="btn btn-primary" onclick="backuppc.check_backup()"><?= lang::uf('check-backup') ?></button>
 				<button id="check-access" type="button" class="btn btn-primary" onclick="backuppc.check_access()"><?= lang::uf('check-access') ?></button>
-				<button id="check-quota" type="button" class="btn btn-primary" onclick="backuppc.check_quota()"><?= lang::uf('check-quota') ?></button>
 			</div>
 		</div>
 		<div class="row">

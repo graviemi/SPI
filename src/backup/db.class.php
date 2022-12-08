@@ -91,13 +91,13 @@ class db
 		return $this->query('SELECT * FROM backups WHERE user_id = "%s"',$user_id);
 	}
 
-	// retourne la liste des IP associées à un compte de sauvegarde
+	// retourne la liste de toutes les adresses IP
 	public function ips() : map
 	{
 		return self::_oArray($this->query('SELECT * FROM ips WHERE type = 0'),'ip');
 	}
 
-	// retourne la liste des IP associées à un compte de sauvegarde
+	// retourne la liste des adresses IP associées à un compte de sauvegarde
 	public function backup_ips(string $backup_id) : map
 	{
 		return self::_oArray($this->query('SELECT * FROM ips WHERE backup_id = "%s"',$backup_id),'ip');

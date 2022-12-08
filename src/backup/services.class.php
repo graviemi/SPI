@@ -41,7 +41,6 @@ class services
 				'/backuppc/delete_archive' => ['_service_delete_archive','application/json',true],
 				'/backuppc/check-backup' => ['_service_check_backup','application/json',true],
 				'/backuppc/check-access' => ['_service_check_access','application/json',true],
-				'/backuppc/check-quota' => ['_service_check_quota','application/json',true],
 				'/users' => ['_service_users','application/json',true,false],
 				'/users/set-max-quota' => ['_service_set_max_quota','application/json',true,false],
 				'/ip-addresses' => ['_service_ip_addresses','application/json',true,false]
@@ -334,19 +333,6 @@ class services
 				'rsync' => $version ?? ''
 			];
 		}
-		echo json_encode($data);
-	}
-
-	protected static function _service_check_quota()
-	{
-		if (self::$is_admin === false)
-		{
-			server::json(403,'forbidden.');
-			return ;
-		}
-		$users = _bootstrap::db()->users();
-		$data = $users->toArray();
-		ksort($data);
 		echo json_encode($data);
 	}
 

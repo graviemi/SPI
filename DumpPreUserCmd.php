@@ -17,6 +17,7 @@ if ($user['quota'] > $user['max_quota'])
 	error_log(sprintf('%s : Quota de l\'utilisateur %s dépassé (%s / %s). Sauvegarde annulée'.PHP_EOL,date('d/m/Y H:i:s'),$argv[1],str::human_size($user['quota']),str::human_size($user['max_quota'])),3,_bootstrap::get('BACKUPPC_CONF_PATH').'/quotas.log');
 	if ((time() - $user['message_time']) > _bootstrap::get('REMINDER_SECONDS'))
 	{
+		error_log(sprintf('    %s : envoi de message.'.PHP_EOL,$argv[1]),3,_bootstrap::get('BACKUPPC_CONF_PATH').'/quotas.log');
 		if (($ldap = ldap_connect(_bootstrap::get('LDAP_URI'))) === false)
 			throw new exception('connexion serveur ldap impossible');
 		if (($result = ldap_search($ldap,_bootstrap::get('LDAP_BASE'),sprintf(_bootstrap::get('LDAP_REQUEST'),strtolower($argv[1])),['mail'])) === false)
@@ -43,6 +44,7 @@ if ($user['quota'] > $user['max_quota'])
 		$message['size_en'] = str::human_size($user['quota'],2,'en');
 		if (! mail(strtolower($data[0]['mail'][0]),'=?utf-8?Q?'.quoted_printable_encode('Quota exeeded. Quota dépassé.').'?=',(string)$message, implode("\r\n", $headers),sprintf('-f%s%s',_bootstrap::get('EMAIL_ADMIN'),_bootstrap::get('EMAIL_DOMAIN'))))
 			throw new exception('envoi d\'email impossible');
+		error_log(sprintf('    %s : message envoyé.'.PHP_EOL,$argv[1]),3,_bootstrap::get('BACKUPPC_CONF_PATH').'/quotas.log');
 		_bootstrap::db()->update_message_time($argv[1],time());
 	}
 	exit(2);

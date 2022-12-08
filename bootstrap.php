@@ -30,6 +30,11 @@ class _bootstrap
 		require $path;
 	}
 
+	public static function log_error(string $message)
+	{
+		error_log($message,3,self::$root.'/'.self::LOG_FILE);
+	} 
+
 	public static function exception_handler($exception)
 	{
 		$message = '--------------------'.PHP_EOL;

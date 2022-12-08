@@ -167,11 +167,20 @@ share2path
 			if (($name === '.') || ($name === '..'));
 			elseif (strncmp($name,'attrib_',7) === 0)
 			{
-				$dir = new directory(substr($name,7));
-				foreach ($dir->catalog() as $entry)
+				try
 				{
-					if (isset($entry['digest']))
-						self::$digests[$entry['digest']] = $entry['size'];
+					$dir = new directory(substr($name,7));
+					foreach ($dir->catalog() as $entry)
+					{
+						if (isset($entry['digest']))
+							self::$digests[$entry['digest']] = $entry['size'];
+					}
+				}
+				catch (execption $e)
+				{
+					$message = $e->getMessage();
+					$message .= sprintf('path : %s/%s',$path,$name);
+					_bootstrap::log_error($message);
 				}
 			}
 			elseif (is_dir($path.'/'.$name))
@@ -233,45 +242,6 @@ share2path
 		if (is_file($path = sprintf('%s/cpool/%s/%s/%s',_bootstrap::get('BACKUPPC_TOP_PATH'),$first_dir,$last_dir,$hash)))
 			return filemtime($path);
 		throw new exception('impossible de trouver le fichier \'%s\'',$path);
-	}
-
-	public static function native_catalog(string $backup_id, int $backup_num, string $share, string $path) : array
-	{
-		$catalog = [];
-		if (exec(sprintf('%s/BackupPC_ls -i -h %s -n %d -s %s %s',_bootstrap::get('BACKUPPC_BIN_PATH'),$backup_id,$backup_num,$share,$path),$output,$return) === false)
-			throw new exception('cannot execute BackupPC_ls %s/%s/%s%s',$backup_id,$backup_num,$share,$path);
-		if ((int)$return !== 0)
-			throw new exception('error return code : BackupPC_ls %s/%s/%s%s',$backup_id,$backup_num,$share,$path);
-		foreach (array_slice($output,1) as $line)
-		{
-			echo $line."\n";
-/*			if (preg_match('%^ *(\d+)/(\d+) + ([\w-])([a-z-]+) +(\d+)/(\d+) +(\d+) (\d+-\d+-\d+ \d+:\d+:\d+) +(.*)$%',$line,$matches))
-			{
-				$values = array_combine(self::$file_keys,$matches);
-				print_r($values);
-				if (($values['type'] === '-')
-					&& preg_match('|^(/(?:(?:[^/]+/)*))([^/]+) \(([0-9a-f]+)\)$|',$values['infos'],$matches))
-				{
-					$values['directory'] = $matches[1];
-					$values['name'] = $matches[2];
-					$values['digest'] = $matches[3];
-				}
-				elseif (($values['type'] === 'd')
-					&& preg_match('|^(/(?:(?:[^/]+/)*))([^/]+)/$|',$values['infos'],$matches))
-				{
-					$values['directory'] = $matches[1];
-					$values['name'] = $matches[2];
-				}
-				elseif (($values['type'] === 'l')
-					&& preg_match('|^(/(?:(?:[^/]+/)*))([^/]+)@ ->|',$values['infos'],$matches))
-				{
-					$values['directory'] = $matches[1];
-					$values['name'] = $matches[2];
-				}
-
-				$catalog[] = $values;
-			}*/
-		}
 	}
 
 	public static function catalog(string $backup_id, int $backup_num, string $path = '') : array
