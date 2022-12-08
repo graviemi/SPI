@@ -114,6 +114,12 @@ var BackupPC = (function () {
 		}	
 	};
 
+	var _class = {
+		'Reason_backup_done': 'bg_success',
+		'Reason_backup_failed': 'bg_danger',
+		'Reason_no_ping': 'bg_warning'
+	};
+
 	var _actions = {
 		0 : ['','',''],
 		2 : ['','',''],
@@ -914,6 +920,8 @@ var BackupPC = (function () {
 				for (aid in data)
 				{
 					let child = document.createElement('tr');
+					if (data[aid]['reason'] in _class)
+						child.classList.add(_class[data[aid]['reason']]);
 					child.innerHTML = `<td>${aid}</td>
 					<td>${_(data[aid]['state'])}</td>
 					<td>${_(data[aid]['reason'])}</td>
@@ -959,37 +967,6 @@ var BackupPC = (function () {
 					_body.appendChild(child);
 				}
 				_unblink('check-access');
-			})
-			.go();		
-	}
-
-	construct.prototype.check_quota = function()
-	{
-		_blink('check-quota');
-		aja()
-			.method('get')
-			.url('/backuppc/check-quota')
-			.on('200',function (data) {
-				let _head = document.getElementById('admin-console-head');
-				_head.innerHTML = '';
-				let _body = document.getElementById('admin-console-head');
-				_body.innerHTML = '';
-				let child = document.createElement('tr');
-				child.innerHTML = `<th>${_('uid')}</th>
-				<th>${_('size')}</th>
-				<th>${_('max')}</th>
-				<th>${_('last-reminder')}</th>`;
-				_head.appendChild(child);
-				for (uid in data)
-				{
-					let child = document.createElement('tr');
-					child.innerHTML = `<td>${uid}</td>
-					<td>${_human_size(data[uid]['quota'])}</td>
-					<td>${_human_size(data[uid]['max_quota'] ?? 0)}</td>
-					<td>${(data[uid]['message_time'] == 0)?'-':_local_date(data[uid]['message_time'])}</td>`;
-					_body.appendChild(child);
-				}
-				_unblink('check-quota');
 			})
 			.go();		
 	}
