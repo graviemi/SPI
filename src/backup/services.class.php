@@ -302,6 +302,8 @@ class services
 		$data = $backups->toArray();
 		foreach ($status as $backup_id => $status_data)
 		{
+			if (! isset($data[$backup_id]))
+				continue;
 			foreach ($status_data as $key => $value)
 				$data[$backup_id][$key] = $value;
 		}

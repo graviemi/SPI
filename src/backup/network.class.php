@@ -54,7 +54,7 @@ class network
 		$backup = _bootstrap::db()->backup($backup_id);
 		if ($use_current && (($ssh_key = self::ssh_key($current = self::get_ip())) !== null))
 		{
-			if (isset($ips[$current]) && ($ips[$current]['type'] === 0) && ($backup['ssh_key'] === ''))
+			if (isset($ips[$current]) && ($ips[$current]['type'] === 0) && ($backup['ssh_key'] === $backup_id))
 			{
 				_bootstrap::db()->update_ssh_key($backup_id,$ssh_key);
 				return $current;
@@ -66,7 +66,7 @@ class network
 		{
 			if (($ssh_key = self::ssh_key($ip)) === null)
 				continue;
-			if ($backup['ssh_key'] === '')
+			if ($backup['ssh_key'] === $backup_id)
 			{
 				_bootstrap::db()->update_ssh_key($backup_id,$ssh_key);
 				return $ip;
