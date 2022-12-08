@@ -2,32 +2,23 @@
 
 namespace backup;
 
-?><div class="scrollable">
+?><div class="top-bar">
+	<?= lang::uf('last-update') ?> : <span id="last-backups-update"></span>
+	<button type="button" class="btn btn-primary btn-sm bi-arrow-repeat" onclick="backuppc.update_backups_list()"></button>
+</div>
+<div class="scrollable">
 	<table class="table table-hover">
 		<thead>
 			<tr>
 				<th class="catalog-command"></th>
-				<th><?= lang::uf('backup-id') ?></th>
-				<th><?= lang::uf('user-id') ?></th>
-				<th><?= lang::uf('ssh-user') ?></th>
-				<th><?= lang::uf('ssh-key') ?></th>
+				<th class="cell-center"><?= lang::uf('backup-id') ?></th>
+				<th class="cell-center"><?= lang::uf('user-id') ?></th>
+				<th class="cell-center"><?= lang::uf('ssh-user') ?></th>
+				<th class="cell-center"><?= lang::uf('backup-reason') ?></th>
+				<th class="cell-center"><?= lang::uf('backup-date') ?></th>
+				<th class="cell-center"><?= lang::uf('backup-fails') ?></th>
 			</tr>
 		</thead>
 		<tbody id="admin-backups-list"></tbody>
 	</table>
-	<div class="container-fluid">
-		<div class="row">
-			<div class="col" style="padding:2px">
-				<button id="check-backup" type="button" class="btn btn-primary" onclick="backuppc.check_backup()"><?= lang::uf('check-backup') ?></button>
-				<button id="check-access" type="button" class="btn btn-primary" onclick="backuppc.check_access()"><?= lang::uf('check-access') ?></button>
-			</div>
-		</div>
-		<div class="row">
-			<table class="table">
-				<thead id="admin-console-head"></thead>
-				<tbody id="admin-console-body"></tbody>
-			</table>
-		</div>
-	</div>
-	<h1>Bientôt...</h1>
 </div>

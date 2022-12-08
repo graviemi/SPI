@@ -28,7 +28,7 @@ class services
 				'/install/linux-user' => ['_service_linux_user','text/plain; charset=utf-8',true],
 				'/install/macos-user' => ['_service_macos_user','text/plain; charset=utf-8',true],
 				'/ip' => ['_service_ip','text/plain',false],
-				'/infos' => ['_service_infos',null,false],
+				'/infos' => ['_service_infos',null,true,false],
 				'/pubkey' => ['_service_pubkey','text/plain; charset=us-ascii',false],
 				'/logout' => ['_service_logout','application/json',true],
 				'/backuppc/main' => ['_service_backuppc',null,true],
@@ -39,11 +39,11 @@ class services
 				'/backuppc/download' => ['_service_download',null,true],
 				'/backuppc/download_archive' => ['_service_download_archive',null,true],
 				'/backuppc/delete_archive' => ['_service_delete_archive','application/json',true],
-				'/backuppc/check-backup' => ['_service_check_backup','application/json',true],
-				'/backuppc/check-access' => ['_service_check_access','application/json',true],
+				'/access' => ['_service_access','application/json',true,false],
 				'/users' => ['_service_users','application/json',true,false],
 				'/users/set-max-quota' => ['_service_set_max_quota','application/json',true,false],
-				'/ip-addresses' => ['_service_ip_addresses','application/json',true,false]
+				'/ip-addresses' => ['_service_ip_addresses','application/json',true,false],
+				'/backups' => ['_service_backups','application/json',true,false]
 			],
 			'post' => [
 				'/backuppc/main' => ['_service_backuppc',null,true]
@@ -166,11 +166,6 @@ class services
 			unlink($path);
 	}
 
-	protected static function _sort_backups($a,$b) : int
-	{
-		return (int)$a['name'] - (int)$b['name'];
-	}
-
 	protected static function _sort_catalog($a,$b) : int
 	{
 		if ($a['is_dir'] === $b['is_dir'])
@@ -206,7 +201,9 @@ class services
 					'is_dir' => true
 				];
 			}
-			uasort($catalog,['self','_sort_backups']);
+			uasort($catalog,function ($a,$b) {
+				return (int)$a['name'] - (int)$b['name'];
+			});
 		}
 		elseif (preg_match('|^([^/]+)/([0-9]+)$|',$dir_path,$matches))
 		{
@@ -298,42 +295,33 @@ class services
 		echo json_encode(['message' => lang::uf('config_applied')]);
 	}
 
-	protected static function _service_check_backup()
+	protected static function _service_backups()
 	{
-		if (self::$is_admin === false)
+		$status = backuppc::get_status_hosts();
+		$backups = _bootstrap::db()->backups();
+		$data = $backups->toArray();
+		foreach ($status as $backup_id => $status_data)
 		{
-			server::json(403,'forbidden.');
-			return ;
+			foreach ($status_data as $key => $value)
+				$data[$backup_id][$key] = $value;
 		}
-		$data = backuppc::get_status_hosts();
 		ksort($data);
 		echo json_encode($data);
 	}
 
-	protected static function _service_check_access()
+	// vérfie les accès réseau à un compte de sauvegarde
+	protected static function _service_access(string $backup_id)
 	{
-		if (self::$is_admin === false)
-		{
-			server::json(403,'forbidden.');
-			return ;
-		}
-		$data = [];
-		$result = _bootstrap::db()->backups();
-		while (($row = $result->fetchArray(SQLITE3_ASSOC)) !== false)
-		{
-			$ip = network::resolv($row['backup_id']);
-			$version = _('inconnu');
-			$data[] = [
-				'id' => $row['backup_id'],
-				'ssh-user' => $row['ssh_user'],
-				'ip' => $ip ?? _('inconnu'),
-				'ping' => ($ip !== null) && network::check_ping($ip),
-				'tcp22' => $tcp22 = (($ip !== null) && network::check_tcp($ip,22)),
-				'ssh' => $tcp22 && (network::check_ssh_rsync($ip,$row['ssh_user'],$version,[['-i',_bootstrap::get('BACKUPPC_CONF_PATH').'/.ssh/id_rsa'],['-o','PasswordAuthentication=no']]) !== 255),
-				'rsync' => $version ?? ''
-			];
-		}
-		echo json_encode($data);
+		$backup = _bootstrap::db()->backup($backup_id);
+		$ip = network::resolv($backup_id);
+		$version = _('inconnu');
+		echo json_encode([
+			'ip' => $ip ?? _('inconnu'),
+			'ping' => ($ip !== null) && network::check_ping($ip),
+			'tcp22' => $tcp22 = (($ip !== null) && network::check_tcp($ip,22)),
+			'ssh' => $tcp22 && (network::check_ssh_rsync($ip,$backup['ssh_user'],$version,[['-i',_bootstrap::get('BACKUPPC_CONF_PATH').'/.ssh/id_rsa'],['-o','PasswordAuthentication=no']]) !== 255),
+			'rsync' => $version
+		]);
 	}
 
 	// renvoi la liste des utilisateurs avec leur quota.

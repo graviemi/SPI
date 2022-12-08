@@ -115,9 +115,9 @@ var BackupPC = (function () {
 	};
 
 	var _class = {
-		'Reason_backup_done': 'bg_success',
-		'Reason_backup_failed': 'bg_danger',
-		'Reason_no_ping': 'bg_warning'
+		'Reason_backup_done': 'bg-success',
+		'Reason_backup_failed': 'bg-danger',
+		'Reason_no_ping': 'bg-warning'
 	};
 
 	var _actions = {
@@ -483,6 +483,36 @@ var BackupPC = (function () {
 			.go();
 	};
 
+	// mise à jour de la liste des sauvegardes
+	var _update_backups_list = function()
+	{
+		aja()
+			.method('get')
+			.url('/backups')
+			.on('200',function (data) {
+				_print_text_in('last-backups-update',_local_date(Math.round(Date.now() / 1000)));
+				let body = document.getElementById('admin-backups-list');
+				body.innerHTML = '';
+				for (aid in data)
+				{
+					let child = document.createElement('tr');
+					if (data[aid]['reason'] in _class)
+						child.classList.add(_class[data[aid]['reason']]);
+					child.innerHTML = `<td data-key="${aid}">
+						<button type="button" class="btn btn-primary btn-sm bi-wifi" onclick="backuppc.check_access(this.parentElement)"></button>
+					</td>
+					<td>${aid}</td>
+					<td>${_(data[aid]['user_id'])}</td>
+					<td>${_(data[aid]['ssh_user'])}</td>
+					<td>${_(data[aid]['reason'])}</td>
+					<td class="catalog-date">${_local_date(data[aid]['lastGoodBackupTime'] ?? 0)}</td>
+					<td>${data[aid]['deadCnt']}</td>`;
+					body.appendChild(child);
+				}
+			})
+			.go();		
+	}
+
 	// mise à jour de la liste des utilisateurs
 	var _update_users_list = function()
 	{
@@ -510,7 +540,7 @@ var BackupPC = (function () {
 					users_list.appendChild(child);
 				}
 			})
-			.go();		
+			.go();
 	}
 
 	// mise à jour de la liste des utilisateurs
@@ -606,6 +636,7 @@ var BackupPC = (function () {
 			.go();
 		if (document.getElementById('admin-backups') !== null)
 		{
+			_update_backups_list();
 			_update_ip_addresses_list();
 			_update_users_list();
 		}
@@ -899,76 +930,24 @@ var BackupPC = (function () {
 			.go();		
 	}
 
-	construct.prototype.check_backup = function()
+	construct.prototype.check_access = function(element)
 	{
-		_blink('check-backup');
 		aja()
 			.method('get')
-			.url('/backuppc/check-backup')
+			.url(`/access:${element.dataset.key}`)
 			.on('200',function (data) {
-				let _head = document.getElementById('admin-console-head');
-				_head.innerHTML = '';
-				let _body = document.getElementById('admin-console-head');
-				_body.innerHTML = '';
-				let child = document.createElement('tr');
-				child.innerHTML = `<th>${_('aid')}</th>
-				<th>${_('backup-state')}</th>
-				<th>${_('backup-reason')}</th>
-				<th>${_('backup-date')}</th>
-				<th>${_('backup-fails')}</th>`;
-				_head.appendChild(child);
-				for (aid in data)
-				{
-					let child = document.createElement('tr');
-					if (data[aid]['reason'] in _class)
-						child.classList.add(_class[data[aid]['reason']]);
-					child.innerHTML = `<td>${aid}</td>
-					<td>${_(data[aid]['state'])}</td>
-					<td>${_(data[aid]['reason'])}</td>
-					<td>${_local_date(data[aid]['lastGoodBackupTime'] ?? 0)}</td>
-					<td>${data[aid]['deadCnt']}</td>`;
-					_body.appendChild(child);
-				}
-				_unblink('check-backup');
+				window.alert(`IP : ${data['ip']}
+ping : ${(data['ping'])?_('ping_ok'):_('ping_nok')}
+TCP 22 : ${(data['tcp22'])?_('con_success'):_('con_failed')}
+SSH : ${(data['ssh'])?_('con_success'):_('con_failed')}
+Rsync : ${data['rsync']}`);
 			})
 			.go();		
 	}
 
-	construct.prototype.check_access = function()
+	construct.prototype.update_backups_list = function()
 	{
-		_blink('check-access');
-		aja()
-			.method('get')
-			.url('/backuppc/check-access')
-			.on('200',function (data) {
-				let _head = document.getElementById('admin-console-head');
-				_head.innerHTML = '';
-				let _body = document.getElementById('admin-console-head');
-				_body.innerHTML = '';
-				let child = document.createElement('tr');
-				child.innerHTML = `<th>${_('aid')}</th>
-				<th>${_('login')}</th>
-				<th>IP</th>
-				<th>ping</th>
-				<th>TCP port 22</th>
-				<th>SSH</th>
-				<th>Rsync</th>`;
-				_head.appendChild(child);
-				for (let index = 0; index < data.length; index++)
-				{
-					let child = document.createElement('tr');
-					child.innerHTML = `<td>${data[index]['id']}</td>
-					<td>${data[index]['ssh-user']}</td>
-					<td>${data[index]['ip']}</td>
-					<td>${(data[index]['ping'])?_('ping_ok'):_('ping_nok')}</td>
-					<td>${(data[index]['tcp22'])?_('con_success'):_('con_failed')}</td>
-					<td>${(data[index]['ssh'])?_('con_success'):_('con_failed')}</td>
-					<td>${data[index]['rsync']}</td>`;
-					_body.appendChild(child);
-				}
-				_unblink('check-access');
-			})
-			.go();		
+		_update_backups_list();
 	}
 
 	construct.prototype.update_users_list = function()

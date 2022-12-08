@@ -348,7 +348,7 @@ share2path
 		{
 			$data = self::_perl_decode($matches[1]);
 			if ($data === null)
-				$data = ['json_error' => json_last_error_msg()];
+				throw new exception('json_error : %s',json_last_error_msg());
 		}
 		return $data;
 	}

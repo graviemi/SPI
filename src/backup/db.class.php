@@ -70,9 +70,9 @@ class db
 	}
 
 	// retourne tous les comptes de sauvegardes
-	public function backups() : SQLite3Result
+	public function backups() : map
 	{
-		return $this->query('SELECT * FROM backups');
+		return self::_oArray($this->query('SELECT * FROM backups'),'backup_id');
 	}
 
 	// retourne le compte de sauvegarde identifié par $backup_id
