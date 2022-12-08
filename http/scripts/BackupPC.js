@@ -58,7 +58,8 @@ var BackupPC = (function () {
 			'dump-all-to-trash' : 'jeter toutes les versions à la poubelle',
 			'backup-location' : 'emplacement de sauvegarde',
 			'path-in-cart' : 'Impossible : un élément enfant est dans le panier de récupération.',
-			'confirm' : 'Êtes-vous certain ?'
+			'confirm' : 'Êtes-vous certain ?',
+			'max-quota' : 'limite de quota pour'
 		},
 		'en_US': {
 			'lost_con': 'Connection lost. Reload page ?',
@@ -108,7 +109,8 @@ var BackupPC = (function () {
 			'dump-all-to-trash' : 'dump all versions to trash bin',
 			'backup-location' : 'backup location',
 			'path-in-cart' : 'Impossible : a child element is in the recovering cart.',
-			'confirm' : 'Are you sure ?'
+			'confirm' : 'Are you sure ?',
+			'max-quota' : 'quota limit for'
 		}	
 	};
 
@@ -485,18 +487,45 @@ var BackupPC = (function () {
 				_print_text_in('last-users-update',_local_date(Math.round(Date.now() / 1000)));
 				var users_list = document.getElementById('admin-users-list');
 				users_list.innerHTML = '';
-				for (user_id in data)
+				for (key in data)
 				{
 					let child = document.createElement('tr');
-					if (data[user_id]['quota'] >  data[user_id]['max_quota'])
+					if (data[key]['quota'] >  data[key]['max_quota'])
 						child.classList.add('bg-danger');
-					child.dataset.user_id = user_id;
+					child.dataset.key = key;
 					child.innerHTML = `<td></td>
-					<td data-key="user_id">${user_id}</td>
-					<td data-key="quota">${_human_size(data[user_id]['quota'])}</td>
-					<td data-key="max_quota">${_human_size(data[user_id]['max_quota'] ?? 0)}</td>
-					<td>${(data[user_id]['message_time'] == 0)?'-':_local_date(data[user_id]['message_time'])}</td>`;
+					<td>${key}</td>
+					<td data-key="${key}" data-index="quota" class="catalog-size">${_human_size(data[key]['quota'])}</td>
+					<td data-key="${key}" data-value="${data[key]['max_quota']}" class="catalog-size">
+						${_human_size(data[key]['max_quota'] ?? 0)}
+						<button type="button" class="btn btn-primary btn-sm bi-pen" onclick="backuppc.edit_quota(this.parentElement)"></button>
+					</td>
+					<td data-key="${key}" class="catalog-date">${(data[key]['message_time'] === null)?'-':_local_date(data[user_id]['message_time'])}</td>`;
 					users_list.appendChild(child);
+				}
+			})
+			.go();		
+	}
+
+	// mise à jour de la liste des utilisateurs
+	var _update_ip_addresses_list = function()
+	{
+		aja()
+			.method('get')
+			.url('/ip-addresses')
+			.on('200',function (data) {
+				_print_text_in('last-ip-addresses-update',_local_date(Math.round(Date.now() / 1000)));
+				var list = document.getElementById('admin-ip-addresses-list');
+				list.innerHTML = '';
+				for (key in data)
+				{
+					let child = document.createElement('tr');
+					child.dataset.key = key;
+					child.innerHTML = `<td></td>
+					<td data-key="${key}" data-index="backup_id">${data[key]['backup_id']}</td>
+					<td data-key="${key}" data-index="ip">${data[key]['ip']}</td>
+					<td data-key="${key}" data-index="used">${data[key]['used']}</td>`;
+					list.appendChild(child);
 				}
 			})
 			.go();		
@@ -571,6 +600,7 @@ var BackupPC = (function () {
 			.go();
 		if (document.getElementById('admin-backups') !== null)
 		{
+			_update_ip_addresses_list();
 			_update_users_list();
 		}
 	}
@@ -967,6 +997,27 @@ var BackupPC = (function () {
 	construct.prototype.update_users_list = function()
 	{
 		_update_users_list();
+	}
+
+	construct.prototype.update_ip_addresses_list = function()
+	{
+		_update_ip_addresses_list();
+	}
+
+	construct.prototype.edit_quota = function(element)
+	{
+		let max_quota = window.prompt(`${_('max-quota')} ${element.dataset.key}`,_human_size(element.dataset.value));
+		aja()
+			.method('get')
+			.url(`/users/set-max-quota:${element.dataset.key},${max_quota}`)
+			.on('200',function (data) {
+				if (data.name === 'error')
+					window.confirm(`erreur : ${data.data}`);
+				else if (data.name === 'message') {
+					_update_users_list();
+				}
+			})
+			.go();
 	}
 
 	return construct;

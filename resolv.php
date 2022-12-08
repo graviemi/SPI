@@ -21,4 +21,5 @@ if ((count($argv) === 3) && ($argv[1] === '-A'))
 
 if (($ip = network::resolv($argv[1] ?? '')) === null)
 	exit(1);
+_bootstrap::db()->increment_ip_use($ip);
 printf('%s %s%s',$ip,$argv[1],PHP_EOL);

@@ -12,9 +12,9 @@ namespace backup;
 			<tr>
 				<th class="catalog-command"></th>
 				<th><?= lang::uf('user-id') ?></th>
-				<th><?= lang::uf('used-quota') ?></th>
-				<th><?= lang::uf('max-quota') ?></th>
-				<th><?= lang::uf('last-reminder') ?></th>
+				<th class="catalog-size"><?= lang::uf('used-quota') ?></th>
+				<th class="catalog-size"><?= lang::uf('max-quota') ?></th>
+				<th class="catalog-date"><?= lang::uf('last-reminder') ?></th>
 			</tr>
 		</thead>
 		<tbody id="admin-users-list"></tbody>

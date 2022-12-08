@@ -42,7 +42,9 @@ class services
 				'/backuppc/check-backup' => ['_service_check_backup','application/json',true],
 				'/backuppc/check-access' => ['_service_check_access','application/json',true],
 				'/backuppc/check-quota' => ['_service_check_quota','application/json',true],
-				'/users' => ['_service_users','application/json',true,false]
+				'/users' => ['_service_users','application/json',true,false],
+				'/users/set-max-quota' => ['_service_set_max_quota','application/json',true,false],
+				'/ip-addresses' => ['_service_ip_addresses','application/json',true,false]
 			],
 			'post' => [
 				'/backuppc/main' => ['_service_backuppc',null,true]
@@ -65,6 +67,19 @@ class services
 	protected static $username = null;
 	protected static $is_admin = false;
 	protected static $language = 'en_US';
+
+	protected static function _send($data)
+	{
+		echo json_encode($data).PHP_EOL;
+	}
+
+	public static function _message(string $type, string $message, string ...$args)
+	{
+		if (count($args) === 0)
+			self::_send(['name' => $type, 'data' => $message]);
+		else
+			self::_send(['name' => $type, 'data' => vsprintf($message,$args)]);
+	}
 
 	protected static function _get_language_path(string $path) : string
 	{
@@ -233,7 +248,7 @@ class services
 
 	protected static function _service_download(string $path)
 	{
-		if (preg_match('|^([^/]+)/(\d+)/([^/]+)/(.*)$|',urldecode($path),$matches))
+		if (preg_match('|^([^/]+)/(\d+)/([^/]+)/(.*)$|',$path,$matches))
 		{
 			header(sprintf("Content-Type: %s",type::mime($matches[4])));
 			passthru(sprintf('%s/BackupPC_zcat -h %s -n %s -s \'%s\' \'/%s\'',
@@ -335,11 +350,39 @@ class services
 		echo json_encode($data);
 	}
 
+	// renvoi la liste des utilisateurs avec leur quota.
 	protected static function _service_users()
 	{
 		$users = _bootstrap::db()->users();
 		$data = $users->toArray();
 		ksort($data);
+		echo json_encode($data);
+	}
+
+	// modifie le quota maximum d'un utilisateur.
+	protected static function _service_set_max_quota(string $params)
+	{
+		$power = ['o' => 0, 'k' => 1, 'm' => 2, 'g' => 3, 't' => 4, 'p' => 5];
+		if (preg_match('|^([^,]+),(\d+) *([KMGTP][bo]?)$|i',$params,$matches))
+		{
+			$quota = (int)$matches[2] * 1024 ** ($power[strtolower($matches[3][0])]);
+			if (_bootstrap::db()->update_max_quota($matches[1],$quota))
+				self::_message('message',$quota);
+			else
+				self::_message('error','database update error');
+		}
+		else
+			self::_message('error','syntax error : "%s"',$params);
+	}
+
+	// renvoi la liste des adresses IP connues visités.
+	protected static function _service_ip_addresses()
+	{
+		$ips = _bootstrap::db()->ips();
+		$data = $ips->toArray();
+		uasort($data, function($a ,$b) {
+			return strcmp($a['backup_id'],$b['backup_id']);
+		});
 		echo json_encode($data);
 	}
 
@@ -505,7 +548,7 @@ class services
 		if (preg_match('|^(/[^:?]+):(.*)$|',$uri,$matches))
 		{
 			$path = $matches[1];
-			$data = $matches[2] ?? null;
+			$data = urldecode($matches[2] ?? '');
 		}
 		if (isset(self::$services[$protocol][$method][$path]))
 		{
@@ -527,6 +570,7 @@ class services
 				}
 				self::$username = self::$session['username'];
 				self::$is_admin  = (array_search(self::$username,explode(' ',_bootstrap::get('BACKUPPC_ADMINS'))) !== false);
+//				error_log(sprintf('admin : %s',$method).PHP_EOL.PHP_EOL,3,'/etc/BackupPC/debug.log');
 				if (! (self::$is_admin || ($service[3] ?? true)))
 				{
 					server::json(403,'forbidden.');

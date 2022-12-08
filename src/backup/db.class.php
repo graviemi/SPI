@@ -92,9 +92,15 @@ class db
 	}
 
 	// retourne la liste des IP associées à un compte de sauvegarde
-	public function ips(string $backup_id) : SQLite3Result
+	public function ips() : map
 	{
-		return $this->query('SELECT * FROM ips WHERE backup_id = "%s"',$backup_id);
+		return self::_oArray($this->query('SELECT * FROM ips WHERE type = 0'),'ip');
+	}
+
+	// retourne la liste des IP associées à un compte de sauvegarde
+	public function backup_ips(string $backup_id) : map
+	{
+		return self::_oArray($this->query('SELECT * FROM ips WHERE backup_id = "%s"',$backup_id),'ip');
 	}
 
 	public function ip(string $ip) : ?array
@@ -129,6 +135,11 @@ class db
 		return $this->exec('UPDATE users SET quota = %d WHERE user_id = "%s"',$quota,$user_id);
 	}
 
+	public function update_max_quota(string $user_id, int $quota) : bool
+	{
+		return $this->exec('UPDATE users SET max_quota = %d WHERE user_id = "%s"',$quota,$user_id);
+	}
+
 	public function update_message_time(string $user_id, int $time) : bool
 	{
 		return $this->exec('UPDATE users SET message_time = %d WHERE user_id = "%s"',$time,$user_id);
@@ -146,7 +157,12 @@ class db
 
 	public function add_dynamic_ip(string $backup_id, string $ip) : bool
 	{
-		return $this->exec('REPLACE INTO ips (ip,type,backup_id) VALUES ("%s",1,"%s")',$ip,$backup_id);
+		return $this->exec('INSERT OR IGNORE INTO ips (ip,type,backup_id) VALUES ("%s",1,"%s")',$ip,$backup_id);
+	}
+
+	public function increment_ip_use(string $ip) : bool
+	{
+		return $this->exec('UPDATE ips SET used = used + 1 WHERE ip = "%s"',$ip);
 	}
 
 	public function remove_dynamic_ips(string $backup_id) : bool

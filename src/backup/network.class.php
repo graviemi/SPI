@@ -50,11 +50,8 @@ class network
 
 	public static function resolv(string $backup_id, bool $use_current = false) : ?string
 	{
-		$ips = [];
-		$result = _bootstrap::db()->ips($backup_id);
+		$ips = _bootstrap::db()->backup_ips($backup_id);
 		$backup = _bootstrap::db()->backup($backup_id);
-		while (($row = $result->fetchArray()) !== false)
-			$ips[$row['ip']] = $row;
 		if ($use_current && (($ssh_key = self::ssh_key($current = self::get_ip())) !== null))
 		{
 			if (isset($ips[$current]) && ($ips[$current]['type'] === 0) && ($backup['ssh_key'] === ''))
