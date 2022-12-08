@@ -1007,6 +1007,8 @@ var BackupPC = (function () {
 	construct.prototype.edit_quota = function(element)
 	{
 		let max_quota = window.prompt(`${_('max-quota')} ${element.dataset.key}`,_human_size(element.dataset.value));
+		if (max_quota === null)
+			return;
 		aja()
 			.method('get')
 			.url(`/users/set-max-quota:${element.dataset.key},${max_quota}`)
