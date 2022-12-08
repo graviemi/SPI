@@ -500,7 +500,7 @@ var BackupPC = (function () {
 						${_human_size(data[key]['max_quota'] ?? 0)}
 						<button type="button" class="btn btn-primary btn-sm bi-pen" onclick="backuppc.edit_quota(this.parentElement)"></button>
 					</td>
-					<td data-key="${key}" class="catalog-date">${(data[key]['message_time'] === null)?'-':_local_date(data[user_id]['message_time'])}</td>`;
+					<td data-key="${key}" class="catalog-date">${(data[key]['message_time'] === null)?'-':_local_date(data[key]['message_time'])}</td>`;
 					users_list.appendChild(child);
 				}
 			})
