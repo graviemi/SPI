@@ -327,7 +327,7 @@ class services
 			'ping' => ($ip !== null) && network::check_ping($ip),
 			'tcp22' => $tcp22 = (($ip !== null) && network::check_tcp($ip,22)),
 			'ssh' => $tcp22 && (network::check_ssh_rsync($ip,$backup['ssh_user'],$version,[['-i',_bootstrap::get('BACKUPPC_CONF_PATH').'/.ssh/id_rsa'],['-o','PasswordAuthentication=no']]) !== 255),
-			'rsync' => $version ?? _('unknown')
+			'rsync' => (preg_match('|^(version [^ ]+)|i',$version,$matches))?$matches[1]:($version ?? _('unknown'))
 		]);
 	}
 

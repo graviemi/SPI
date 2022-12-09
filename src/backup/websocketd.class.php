@@ -209,13 +209,19 @@ class websocketd
 		$tcp = ($ip !== null) && network::check_tcp($ip,22);
 		$code = -1;
 		if ($ip !== null)
+		{
 			$code = network::check_ssh_rsync($ip,$backup['ssh_user'],$version);
+			if (preg_match('|^(version [^ ]+)|i',$version,$matches))
+				$version = $matches[1];
+		}
 		else
 			$version = lang::_('unknown');
 		self::_send([
 			'name' => 'host',
 			'data' => [
-				'ip' => $ip.((isset(network::$ips[$ip]))?sprintf(' (%s)',lang::_('known-ip')):''),
+				'ip' => $ip,
+				'known' => isset(network::$ips[$ip]),
+				'used' => network::$ips[$ip]['used'] ?? 0,
 				'user' => $backup['ssh_user'],
 				'ping' => $ping,
 				'tcp' => $tcp,

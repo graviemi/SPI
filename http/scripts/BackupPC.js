@@ -11,6 +11,8 @@ var BackupPC = (function () {
 	// membres privés
 	var _text = {
 		'fr_FR': {
+			'known-ip': 'adresse IP connue',
+			'unknown-ip': 'adresse IP inconnue',
 			'lost_con': 'Connexion perdue. Recharger la page ?',
 			'Status_idle': 'oisif',
 			'Status_backup_starting': 'début de la sauvegarde',
@@ -63,6 +65,8 @@ var BackupPC = (function () {
 			'net-diag': 'diagnostic réseau'
 		},
 		'en_US': {
+			'known-ip': 'known IP address',
+			'unknown-ip': 'unknown IP address',
 			'lost_con': 'Connection lost. Reload page ?',
 			'Status_idle': 'idle',
 			'Status_backup_starting': 'backup starting',
@@ -275,7 +279,7 @@ var BackupPC = (function () {
 	var _display_host = function(data)
 	{
 		_can_save = (data.ip !== null);
-		_print_text_in('host-ip',data.ip ?? _('not-found'));
+		_print_text_in('host-ip',`${data.ip ?? _('not-found')} (${(data.known)?_('known-ip'):_('unknown-ip')})`);
 		_print_text_in('status-ip',data.ip);
 		_print_text_in('host-user',data.user);
 		_print_text_in('status-ping',(data.ping)?_('ping_ok'):_('ping_nok'));			
@@ -926,7 +930,6 @@ var BackupPC = (function () {
 			.body({
 				'saved':document.getElementById('saved-paths').value,
 				'excluded':document.getElementById('excluded-paths').value,
-				'ips':document.getElementById('visited-ips').value
 			})
 			.on('200',function (obj) {
 				window.alert(obj.message);
