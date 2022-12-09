@@ -5,11 +5,11 @@ namespace backup;
 ?><div class="container">
 	<label for="saved-paths" class="form-label"><?= lang::uf('saved_paths') ?> :</label>
 	<div class="input-group">
-	  <textarea class="form-control" rows="3" id="saved-paths" aria-describedby="saved-path"></textarea>
+		<textarea class="form-control" rows="3" id="saved-paths" aria-describedby="saved-path"></textarea>
 	</div>
 	<label for="excluded-paths" class="form-label"><?= lang::uf('excluded_paths') ?> :</label>
 	<div class="input-group">
-	  <textarea class="form-control" rows="4" id="excluded-paths" aria-describedby="excluded-paths"></textarea>
+		<textarea class="form-control" rows="3" id="excluded-paths" aria-describedby="excluded-paths"></textarea>
 	</div>
 	<div>
 		<ul><?php

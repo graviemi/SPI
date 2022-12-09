@@ -10,11 +10,13 @@ class network
 	public static $error_message;
 	public static $return_code;
 
-	public static $key_hash = [
+	protected static $key_hash = [
 		'ssh-ed25519' => 0,
 		'ecdsa-sha2-nistp256' => 1,
 		'ssh-rsa' => 2
 	];
+
+	public static $ips; 
 
 	public static function get_ip()
 	{
@@ -50,11 +52,11 @@ class network
 
 	public static function resolv(string $backup_id, bool $use_current = false) : ?string
 	{
-		$ips = _bootstrap::db()->backup_ips($backup_id);
+		self::$ips = _bootstrap::db()->backup_ips($backup_id);
 		$backup = _bootstrap::db()->backup($backup_id);
 		if ($use_current && (($ssh_key = self::ssh_key($current = self::get_ip())) !== null))
 		{
-			if (isset($ips[$current]) && ($ips[$current]['type'] === 0) && ($backup['ssh_key'] === $backup_id))
+			if (isset(self::$ips[$current]) && (self::$ips[$current]['type'] === 0) && ($backup['ssh_key'] === $backup_id))
 			{
 				_bootstrap::db()->update_ssh_key($backup_id,$ssh_key);
 				return $current;
@@ -62,7 +64,7 @@ class network
 			if ($backup['ssh_key'] === $ssh_key)
 				return $current;
 		}
-		foreach ($ips as $ip => $data)
+		foreach (self::$ips as $ip => $data)
 		{
 			if (($ssh_key = self::ssh_key($ip)) === null)
 				continue;

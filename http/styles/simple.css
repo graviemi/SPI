@@ -89,8 +89,33 @@ body {
 	white-space: nowrap;
 }
 
+.cell-login {
+	with:120px;
+	text-align: center;
+}
+
 .one-button {
 	width: 70px;
+	text-align: center;
+}
+
+.ip-address {
+	width: 150px;
+	text-align: center;
+}
+
+.diag-ping, .diag-tcp, .diag-ssh {
+	width: 50px;
+	text-align: center;
+}
+
+.diag-rsync {
+	width: 300px;
+	text-align: center;
+}
+
+.cell-count {
+	width: 100px;
 	text-align: center;
 }
 

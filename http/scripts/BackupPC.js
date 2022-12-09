@@ -59,7 +59,8 @@ var BackupPC = (function () {
 			'backup-location' : 'emplacement de sauvegarde',
 			'path-in-cart' : 'Impossible : un élément enfant est dans le panier de récupération.',
 			'confirm' : 'Êtes-vous certain ?',
-			'max-quota' : 'limite de quota pour'
+			'max-quota' : 'limite de quota pour',
+			'net-diag': 'diagnostic réseau'
 		},
 		'en_US': {
 			'lost_con': 'Connection lost. Reload page ?',
@@ -110,7 +111,8 @@ var BackupPC = (function () {
 			'backup-location' : 'backup location',
 			'path-in-cart' : 'Impossible : a child element is in the recovering cart.',
 			'confirm' : 'Are you sure ?',
-			'max-quota' : 'quota limit for'
+			'max-quota' : 'quota limit for',
+			'net-diag': 'network diagnostic'
 		}	
 	};
 
@@ -498,15 +500,20 @@ var BackupPC = (function () {
 					let child = document.createElement('tr');
 					if (data[aid]['reason'] in _class)
 						child.classList.add(_class[data[aid]['reason']]);
-					child.innerHTML = `<td data-key="${aid}">
-						<button type="button" class="btn btn-primary btn-sm bi-wifi" onclick="backuppc.check_access(this.parentElement)"></button>
+					child.innerHTML = `<td data-key="${aid}" class="cell-center">
+						<button type="button" class="btn btn-primary btn-sm bi-broadcast" onclick="backuppc.check_access(this)" title="${_('net-diag')}"></button>
 					</td>
 					<td>${aid}</td>
-					<td>${_(data[aid]['user_id'])}</td>
-					<td>${_(data[aid]['ssh_user'])}</td>
-					<td>${_(data[aid]['reason'])}</td>
+					<td class="cell-login">${data[aid]['user_id']}</td>
+					<td class="cell-login">${data[aid]['ssh_user']}</td>
+					<td>${_(data[aid]['reason'] ?? '-')}</td>
 					<td class="catalog-date">${_local_date(data[aid]['lastGoodBackupTime'] ?? 0)}</td>
-					<td>${data[aid]['deadCnt']}</td>`;
+					<td class="cell-count">${data[aid]['deadCnt'] ?? '0'}</td>
+					<td class="ip-address"><span class="bi-question"></span></td>
+					<td class="diag-ping"><span class="bi-question"></span></td>
+					<td class="diag-tcp"><span class="bi-question"></span></td>
+					<td class="diag-ssh"><span class="bi-question"></span></td>
+					<td class="diag-rsync"><span class="bi-question"></span></td>`;
 					body.appendChild(child);
 				}
 			})
@@ -559,8 +566,8 @@ var BackupPC = (function () {
 					child.dataset.key = key;
 					child.innerHTML = `<td></td>
 					<td data-key="${key}" data-index="backup_id">${data[key]['backup_id']}</td>
-					<td data-key="${key}" data-index="ip">${data[key]['ip']}</td>
-					<td data-key="${key}" data-index="used">${data[key]['used']}</td>`;
+					<td data-key="${key}" data-index="ip" class="ip-address">${data[key]['ip']}</td>
+					<td data-key="${key}" data-index="used" class="cell-count">${data[key]['used']}</td>`;
 					list.appendChild(child);
 				}
 			})
@@ -586,22 +593,18 @@ var BackupPC = (function () {
 			else if (obj.name === 'log')
 				console.log(obj.data);
 			else if (obj.name === 'error')
-				window.confirm(`erreur : ${obj.data}`);
+				window.alert(`erreur : ${obj.data}`);
 			else if (obj.name === 'message')
 				window.alert(obj.data);
 			else if (obj.name === 'next_wakeup')
 				_print_text_in('next-wakeup',(new Date(obj.data * 1000)).toLocaleString());
 			else if (obj.name === 'host')
 			{
-				console.log(obj.data);
 				_display_host(obj.data);
 				_unblink('update-host');
 			}
 			else if (obj.name === 'status')
-			{
-				console.log(obj.data);
 				_display_status(obj.data);
-			}
 			else
 				console.log(obj);
 		}
@@ -919,10 +922,11 @@ var BackupPC = (function () {
 	{
 		aja()
 			.method('put')
-			.url(`/backuppc/write_configuration:${_backup_id}`)
+			.url(`/write_configuration:${_backup_id}`)
 			.body({
 				'saved':document.getElementById('saved-paths').value,
-				'excluded':document.getElementById('excluded-paths').value
+				'excluded':document.getElementById('excluded-paths').value,
+				'ips':document.getElementById('visited-ips').value
 			})
 			.on('200',function (obj) {
 				window.alert(obj.message);
@@ -932,15 +936,20 @@ var BackupPC = (function () {
 
 	construct.prototype.check_access = function(element)
 	{
+		element.setAttribute('disabled','');
+		element.classList.add('working');
 		aja()
 			.method('get')
-			.url(`/access:${element.dataset.key}`)
+			.url(`/access:${element.parentElement.dataset.key}`)
 			.on('200',function (data) {
-				window.alert(`IP : ${data['ip']}
-ping : ${(data['ping'])?_('ping_ok'):_('ping_nok')}
-TCP 22 : ${(data['tcp22'])?_('con_success'):_('con_failed')}
-SSH : ${(data['ssh'])?_('con_success'):_('con_failed')}
-Rsync : ${data['rsync']}`);
+				tr = element.parentElement.parentElement;
+				tr.querySelector('.ip-address').innerText = data['ip'];
+				tr.querySelector('.diag-ping').firstChild.className = (data['ping'])?'text-success bi-check-lg':'text-danger bi-x-lg';
+				tr.querySelector('.diag-tcp').firstChild.className = (data['tcp22'])?'text-success bi-check-lg':'text-danger bi-x-lg';
+				tr.querySelector('.diag-ssh').firstChild.className = (data['ssh'])?'text-success bi-check-lg':'text-danger bi-x-lg';
+				tr.querySelector('.diag-rsync').innerText = data['rsync'];
+				element.removeAttribute('disabled');
+				element.classList.remove('working');
 			})
 			.go();		
 	}

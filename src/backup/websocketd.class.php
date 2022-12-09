@@ -215,7 +215,7 @@ class websocketd
 		self::_send([
 			'name' => 'host',
 			'data' => [
-				'ip' => $ip,
+				'ip' => $ip.((isset(network::$ips[$ip]))?sprintf(' (%s)',lang::_('known-ip')):''),
 				'user' => $backup['ssh_user'],
 				'ping' => $ping,
 				'tcp' => $tcp,
@@ -333,6 +333,7 @@ class websocketd
 		}
 		if (isset(self::$services[$path]))
 		{
+			$session_id = null;
 			self::$stdin = fopen('php://stdin','r');
 			if (isset($_SERVER['HTTP_COOKIE']))
 			{
@@ -344,6 +345,11 @@ class websocketd
 						$session_id = $matches[1];
 						break;
 					}
+				}
+				if ($session_id === null)
+				{
+					self::_message('error','no session cookie');
+					return false;
 				}
 			}
 			else

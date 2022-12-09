@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS ips (
 	ip TEXT PRIMARY KEY,
 	type INTEGER DEFAULT 0,
 	backup_id TEXT REFERENCES backups(backup_id) ON DELETE CASCADE,
-	used INTEGER
+	used INTEGER DEFAULT 0
 );
 
 CREATE INDEX IF NOT EXISTS account ON ips(backup_id);

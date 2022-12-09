@@ -57,7 +57,7 @@ class db
 	// retourne tous les utilisateurs possédants un compte de sauvegarde
 	public function users() : map
 	{
-		return self::_oArray($this->query('SELECT * FROM users'),'user_id');
+		return $this->_oArray($this->query('SELECT * FROM users'),'user_id');
 	}
 
 	public function user(string $user_id) : ?array
@@ -72,7 +72,7 @@ class db
 	// retourne tous les comptes de sauvegardes
 	public function backups() : map
 	{
-		return self::_oArray($this->query('SELECT * FROM backups'),'backup_id');
+		return $this->_oArray($this->query('SELECT * FROM backups'),'backup_id');
 	}
 
 	// retourne le compte de sauvegarde identifié par $backup_id
@@ -94,13 +94,13 @@ class db
 	// retourne la liste de toutes les adresses IP
 	public function ips() : map
 	{
-		return self::_oArray($this->query('SELECT * FROM ips WHERE type = 0'),'ip');
+		return $this->_oArray($this->query('SELECT * FROM ips WHERE type = 0'),'ip');
 	}
 
 	// retourne la liste des adresses IP associées à un compte de sauvegarde
 	public function backup_ips(string $backup_id) : map
 	{
-		return self::_oArray($this->query('SELECT * FROM ips WHERE backup_id = "%s"',$backup_id),'ip');
+		return $this->_oArray($this->query('SELECT * FROM ips WHERE backup_id = "%s"',$backup_id),'ip');
 	}
 
 	public function ip(string $ip) : ?array
@@ -150,14 +150,19 @@ class db
 		return $this->exec('DELETE FROM users WHERE user_id = "%s"',$user_id);
 	}
 
-	public function remove_ip(string $ip, string $backup_id) : bool
+	public function add_ip(string $backup_id, string $ip) : bool
+	{
+		return $this->exec('INSERT OR IGNORE INTO ips (ip,type,backup_id,used) VALUES ("%s",0,"%s",0)',$ip,$backup_id);
+	}
+
+	public function remove_ip(string $backup_id, string $ip) : bool
 	{
 		return $this->exec('DELETE FROM ips WHERE ip = "%s" AND backup_id = "%s"',$ip,$backup_id);
 	}
 
 	public function add_dynamic_ip(string $backup_id, string $ip) : bool
 	{
-		return $this->exec('INSERT OR IGNORE INTO ips (ip,type,backup_id) VALUES ("%s",1,"%s")',$ip,$backup_id);
+		return $this->exec('INSERT OR IGNORE INTO ips (ip,type,backup_id,used) VALUES ("%s",1,"%s",0)',$ip,$backup_id);
 	}
 
 	public function increment_ip_use(string $ip) : bool

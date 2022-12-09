@@ -52,7 +52,7 @@ class services
 				'/login' => ['_service_login',null,false],
 				'/backuppc/catalog' => ['_service_catalog','application/json',true],
 				'/record' => ['_service_record',null,true],
-				'/backuppc/write_configuration' => ['_service_write_configuration','application/json',true]
+				'/write_configuration' => ['_service_write_configuration','application/json',true]
 			]
 		]
 	];
@@ -292,6 +292,11 @@ class services
 //		error_log($configuration,3,'/etc/backuppc/conf.log');
 		file_put_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id),$configuration);
 		file_put_contents($exclude_path,$data['excluded']);
+/*		if (! _bootstrap::db()->set_ips($backup_ip,preg_split('|\s+|',$data['saved'],-1,PREG_SPLIT_NO_EMPTY)))
+		{
+			echo json_encode(['message' => lang::uf('config_error')]);
+			throw new exception('cannot add ips %s : SQL error',implode(', ',$ips));
+		}*/
 		echo json_encode(['message' => lang::uf('config_applied')]);
 	}
 
@@ -316,13 +321,13 @@ class services
 	{
 		$backup = _bootstrap::db()->backup($backup_id);
 		$ip = network::resolv($backup_id);
-		$version = _('inconnu');
+		$version = null;
 		echo json_encode([
 			'ip' => $ip ?? _('inconnu'),
 			'ping' => ($ip !== null) && network::check_ping($ip),
 			'tcp22' => $tcp22 = (($ip !== null) && network::check_tcp($ip,22)),
 			'ssh' => $tcp22 && (network::check_ssh_rsync($ip,$backup['ssh_user'],$version,[['-i',_bootstrap::get('BACKUPPC_CONF_PATH').'/.ssh/id_rsa'],['-o','PasswordAuthentication=no']]) !== 255),
-			'rsync' => $version
+			'rsync' => $version ?? _('unknown')
 		]);
 	}
 

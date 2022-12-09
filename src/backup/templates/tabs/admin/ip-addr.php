@@ -12,7 +12,7 @@ namespace backup;
 				<th class="catalog-command"></th>
 				<th><?= lang::uf('backup-id') ?></th>
 				<th><?= lang::uf('ip-addr') ?></th>
-				<th><?= lang::uf('used') ?></th>
+				<th class="cell-count"><?= lang::uf('used') ?></th>
 			</tr>
 		</thead>
 		<tbody id="admin-ip-addresses-list"></tbody>
