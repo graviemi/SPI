@@ -11,8 +11,10 @@ var BackupPC = (function () {
 	// membres privés
 	var _text = {
 		'fr_FR': {
-			'known-ip': 'adresse IP connue',
-			'unknown-ip': 'adresse IP inconnue',
+			'registered-ip': 'adresse IP enregistrée',
+			'unregistered-ip': 'adresse IP non enregistrée',
+			'registered-ip-help': 'cette adresse IP est régulièrement visitée par le serveur permettant une sauvegarde automatique.',
+			'unregistered-ip-help': 'cette adresse IP n\'est pas connue du serveur, la sauvegarde doit être déclenchée manuellement.',
 			'lost_con': 'Connexion perdue. Recharger la page ?',
 			'Status_idle': 'oisif',
 			'Status_backup_starting': 'début de la sauvegarde',
@@ -65,8 +67,10 @@ var BackupPC = (function () {
 			'net-diag': 'diagnostic réseau'
 		},
 		'en_US': {
-			'known-ip': 'known IP address',
-			'unknown-ip': 'unknown IP address',
+			'registered-ip': 'registered IP address',
+			'unregistered-ip': 'unregistered IP address',
+			'registered-ip-help': 'this IP address is visited by the server regularly allowing automatic backup.',
+			'unregistered-ip-help': 'this IP address is unknown to the server, backup must be manually triggered.',
 			'lost_con': 'Connection lost. Reload page ?',
 			'Status_idle': 'idle',
 			'Status_backup_starting': 'backup starting',
@@ -121,9 +125,11 @@ var BackupPC = (function () {
 	};
 
 	var _class = {
-		'Reason_backup_done': 'bg-success',
-		'Reason_backup_failed': 'bg-danger',
-		'Reason_no_ping': 'bg-warning'
+		'Reason_backup_done': 'status-success',
+		'Reason_backup_failed': 'status-danger',
+		'Reason_no_ping': 'status-warning',
+		'Status_backup_starting': 'bg-success',
+		'Status_backup_in_progress': 'bg-success'
 	};
 
 	var _actions = {
@@ -269,6 +275,18 @@ var BackupPC = (function () {
 	{
 		if (_backup_id === null)
 			return ;
+		_print_text_in('host-ip','...');
+		_print_text_in('ip-status','');
+		_print_text_in('status-ip','...');
+		_print_text_in('host-user','...');
+		_print_text_in('status-ping','...');
+		_print_text_in('status-tcp','...');
+		_print_text_in('status-ssh','...');
+		_print_text_in('status-rsync','...');
+		_print_text_in('backup-status','...');
+		_print_text_in('backup-reason','...');
+		_print_text_in('backup-dead-count','...');
+		_print_text_in('lastGood','...');
 		_blink('update-host');
 		_status_ws.send(JSON.stringify({
 			'command':'host',
@@ -279,7 +297,25 @@ var BackupPC = (function () {
 	var _display_host = function(data)
 	{
 		_can_save = (data.ip !== null);
-		_print_text_in('host-ip',`${data.ip ?? _('not-found')} (${(data.known)?_('known-ip'):_('unknown-ip')})`);
+		_print_text_in('host-ip',`${data.ip ?? _('not-found')}`);
+		if (data.ip === null)
+		{
+			_print_text_in('ip-status','');
+			document.getElementById('ip-status').removeAttribute('title');
+			document.getElementById('ip-status').className = '';
+		}
+		else if (data.known)
+		{
+			_print_text_in('ip-status',`(${_('registered-ip')})`);
+			document.getElementById('ip-status').setAttribute('title',`${_('registered-ip-help')}`);
+			document.getElementById('ip-status').className = 'help';
+		}
+		else
+		{
+			_print_text_in('ip-status',`(${_('unregistered-ip')})`);
+			document.getElementById('ip-status').setAttribute('title',`${_('unregistered-ip-help')}`);
+			document.getElementById('ip-status').className = 'help text-warning';
+		}
 		_print_text_in('status-ip',data.ip);
 		_print_text_in('host-user',data.user);
 		_print_text_in('status-ping',(data.ping)?_('ping_ok'):_('ping_nok'));			
@@ -502,15 +538,16 @@ var BackupPC = (function () {
 				for (aid in data)
 				{
 					let child = document.createElement('tr');
-					if (data[aid]['reason'] in _class)
-						child.classList.add(_class[data[aid]['reason']]);
+					let state = ((! ('reason' in data[aid])) || (data[aid]['reason'] === ''))?(data[aid]['state'] ?? 'unknown'):(data[aid]['reason'] ?? 'unkown');
+					if (state in _class)
+						child.classList.add(_class[state]);
 					child.innerHTML = `<td data-key="${aid}" class="cell-center">
 						<button type="button" class="btn btn-primary btn-sm bi-broadcast" onclick="backuppc.check_access(this)" title="${_('net-diag')}"></button>
 					</td>
 					<td>${aid}</td>
 					<td class="cell-login">${data[aid]['user_id']}</td>
 					<td class="cell-login">${data[aid]['ssh_user']}</td>
-					<td>${_(data[aid]['reason'] ?? '-')}</td>
+					<td>${_(state)}</td>
 					<td class="catalog-date">${_local_date(data[aid]['lastGoodBackupTime'] ?? 0)}</td>
 					<td class="cell-count">${data[aid]['deadCnt'] ?? '0'}</td>
 					<td class="ip-address"><span class="bi-question"></span></td>

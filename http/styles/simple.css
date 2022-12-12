@@ -119,6 +119,22 @@ body {
 	text-align: center;
 }
 
+.help {
+	cursor:help;
+}
+
+.status-warning {
+	background-color: #ffffe0;
+}
+
+.status-danger {
+	background-color: #ffe0e0;
+}
+
+.status-success {
+	background-color: #e0ffe0;
+}
+
 #backup-catalog a, #parent-directory {
 	cursor: pointer;
 	text-decoration: none;

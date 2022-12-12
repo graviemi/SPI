@@ -27,7 +27,11 @@ class db
 	protected function _connect()
 	{
 		if (! is_a($this->db,'SQLite3'))
+		{
 			$this->db = new SQLite3($this->path);
+			$this->db->enableExceptions(true);
+			$this->db->exec('PRAGMA foreign_keys = ON');
+		}
 	}
 
 	public function exec(string $sql,...$args) : bool
@@ -100,7 +104,7 @@ class db
 	// retourne la liste des adresses IP associées à un compte de sauvegarde
 	public function backup_ips(string $backup_id) : map
 	{
-		return $this->_oArray($this->query('SELECT * FROM ips WHERE backup_id = "%s"',$backup_id),'ip');
+		return $this->_oArray($this->query('SELECT * FROM ips WHERE backup_id = "%s" ORDER BY used DESC',$backup_id),'ip');
 	}
 
 	public function ip(string $ip) : ?array

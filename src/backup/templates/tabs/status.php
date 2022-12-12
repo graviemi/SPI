@@ -8,7 +8,7 @@ namespace backup;
 	</div>
 	<div class="row align-items-center">
 		<div class="col text-end fw-bold"><?= lang::uf('current-ip') ?> :</div>
-		<div class="col"><span id="host-ip"><?= lang::_('unknown') ?></span></div>
+		<div class="col"><span id="host-ip"><?= lang::_('unknown') ?></span> <span id="ip-status" class="help"><?= lang::_('unknown') ?></span></div>
 	</div>
 	<div class="row align-items-center">
 		<div class="col text-end fw-bold"><?= lang::uf('login') ?> :</div>
