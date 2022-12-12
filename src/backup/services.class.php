@@ -285,7 +285,7 @@ class services
 		$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
 		$data = @json_decode(file_get_contents('php://input'),true);
 //		error_log(print_r($data,true),3,'/etc/backuppc/conf.log');
-		$configuration['RsyncShareName'] = preg_split('|\s+|',$data['saved'],-1,PREG_SPLIT_NO_EMPTY);
+		$configuration['RsyncShareName'] = preg_split('|[\r\n]+|',$data['saved'],-1,PREG_SPLIT_NO_EMPTY);
 		$exclude_path = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id);
 		$configuration['RsyncArgsExtra'] = ['--exclude-from',$exclude_path];
 //		error_log(print_r($configuration,true),3,'/etc/backuppc/conf.log');
