@@ -15,7 +15,8 @@ var BackupPC = (function () {
 			'unregistered-ip': 'adresse IP non enregistrée',
 			'registered-ip-help': 'cette adresse IP est régulièrement visitée par le serveur permettant une sauvegarde automatique.',
 			'unregistered-ip-help': 'cette adresse IP n\'est pas connue du serveur, la sauvegarde doit être déclenchée manuellement.',
-			'lost_con': 'Connexion perdue. Recharger la page ?',
+			'lost_con': 'Connexion perdue.\nRecharger la page ?',
+			'session-expired': 'Session expirée.\nRecharger la page ?',
 			'Status_idle': 'oisif',
 			'Status_backup_starting': 'début de la sauvegarde',
 			'Status_backup_in_progress': 'sauvegarde en cours',
@@ -64,14 +65,17 @@ var BackupPC = (function () {
 			'path-in-cart' : 'Impossible : un élément enfant est dans le panier de récupération.',
 			'confirm' : 'Êtes-vous certain ?',
 			'max-quota' : 'limite de quota pour',
-			'net-diag': 'diagnostic réseau'
+			'net-diag': 'diagnostic réseau',
+			'rm-backup': 'supprimer ce compte',
+			'remove-backup-confirm': (name) => `ATTENTION !\nVous vous apprêtez à supprimer "${name}",\nainsi que tous ses fichiers sauvegardés !\nVoulez-vous continuer ? (irréversible)`
 		},
 		'en_US': {
 			'registered-ip': 'registered IP address',
 			'unregistered-ip': 'unregistered IP address',
 			'registered-ip-help': 'this IP address is visited by the server regularly allowing automatic backup.',
 			'unregistered-ip-help': 'this IP address is unknown to the server, backup must be manually triggered.',
-			'lost_con': 'Connection lost. Reload page ?',
+			'lost_con': 'Connection lost.\nReload page ?',
+			'session-expired': 'Session expired.\nReload page ?',
 			'Status_idle': 'idle',
 			'Status_backup_starting': 'backup starting',
 			'Status_backup_in_progress': 'backup in progress',
@@ -120,8 +124,10 @@ var BackupPC = (function () {
 			'path-in-cart' : 'Impossible : a child element is in the recovering cart.',
 			'confirm' : 'Are you sure ?',
 			'max-quota' : 'quota limit for',
-			'net-diag': 'network diagnostic'
-		}	
+			'net-diag': 'network diagnostic',
+			'rm-backup': 'supprimer ce compte',
+			'remove-backup-confirm': (name) => `WARNING !\nYou\'re about to remove "${name}",\nand all its saved files !\nDo you want to continue ? (irreversible)`
+		}
 	};
 
 	var _class = {
@@ -224,6 +230,11 @@ var BackupPC = (function () {
 		let button = document.getElementById(id);
 		button.removeAttribute('disabled');
 		button.classList.remove('working');
+	}
+
+	var _jaja = function(url)
+	{
+		return aja;
 	}
 
 	var _log = function(data)
@@ -542,6 +553,7 @@ var BackupPC = (function () {
 					if (state in _class)
 						child.classList.add(_class[state]);
 					child.innerHTML = `<td data-key="${aid}" class="cell-center">
+						<button type="button" class="btn btn-danger btn-sm bi-trash" onclick="backuppc.remove_backup(this)" title="${_('rm-backup')}"></button>
 						<button type="button" class="btn btn-primary btn-sm bi-broadcast" onclick="backuppc.check_access(this)" title="${_('net-diag')}"></button>
 					</td>
 					<td>${aid}</td>
@@ -619,6 +631,10 @@ var BackupPC = (function () {
 	function construct(language)
 	{
 		_language = language;
+		aja().on('403',function (obj) {
+			if (window.confirm(_('session-expired')))
+				location.reload();
+		});
 		_status_ws = new (BackupPCWebSocket())('/websocket/status');
 		_status_ws.onopen = function (event) {
 			_update_host();
@@ -988,6 +1004,23 @@ var BackupPC = (function () {
 				tr.querySelector('.diag-tcp').firstChild.className = (data['tcp22'])?'text-success bi-check-lg':'text-danger bi-x-lg';
 				tr.querySelector('.diag-ssh').firstChild.className = (data['ssh'])?'text-success bi-check-lg':'text-danger bi-x-lg';
 				tr.querySelector('.diag-rsync').innerText = data['rsync'];
+				element.removeAttribute('disabled');
+				element.classList.remove('working');
+			})
+			.go();		
+	}
+
+	construct.prototype.remove_backup = function(element)
+	{
+		if (! window.confirm(_('remove-backup-confirm')(element.parentElement.dataset.key)))
+			return;
+		element.setAttribute('disabled','');
+		element.classList.add('working');
+		aja()
+			.method('get')
+			.url(`/backups/remove:${element.parentElement.dataset.key}`)
+			.on('200',function (data) {
+				_update_backups_list();
 				element.removeAttribute('disabled');
 				element.classList.remove('working');
 			})

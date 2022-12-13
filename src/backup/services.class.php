@@ -8,7 +8,8 @@ use tools\session,
 	tools\template,
 	tools\http\server,
 	tools\type,
-	tools\shell;
+	tools\shell,
+	tools\fs;
 
 class services
 {
@@ -43,7 +44,8 @@ class services
 				'/users' => ['_service_users','application/json',true,false],
 				'/users/set-max-quota' => ['_service_set_max_quota','application/json',true,false],
 				'/ip-addresses' => ['_service_ip_addresses','application/json',true,false],
-				'/backups' => ['_service_backups','application/json',true,false]
+				'/backups' => ['_service_backups','application/json',true,false],
+				'/backups/remove' => ['_service_backups_remove','application/json',true,false]
 			],
 			'post' => [
 				'/backuppc/main' => ['_service_backuppc',null,true]
@@ -300,6 +302,7 @@ class services
 		echo json_encode(['message' => lang::uf('config_applied')]);
 	}
 
+	// renvoie la liste des comptes de sauvegarde
 	protected static function _service_backups()
 	{
 		$status = backuppc::get_status_hosts();
@@ -314,6 +317,19 @@ class services
 		}
 		ksort($data);
 		echo json_encode($data);
+	}
+
+	// supprime un compte de sauvegarde avec tous les fichiers.
+	protected static function _service_backups_remove(string $backup_id)
+	{
+		fs::remove(_bootstrap::get('BACKUPPC_TOP_PATH').'/pc/'.$backup_id);
+		backuppc::hosts_remove($backup_id);
+		_bootstrap::db()->remove_backup($backup_id);
+		_bootstrap::db()->remove_orphans($backup_id);
+		$root = _bootstrap::get('BACKUPPC_CONF_PATH').'/pc';
+		@unlink($root.'/'.$backup_id.'.pl');
+		@unlink($root.'/'.$backup_id.'.pl.old');
+		@unlink($root.'/'.$backup_id.'.excludes.txt');
 	}
 
 	// vérfie les accès réseau à un compte de sauvegarde

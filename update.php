@@ -95,30 +95,6 @@ if ((($data = posix_getpwnam('backuppc')) !== false) && (! is_file($data['dir'].
 	change($data['dir'].'/.ssh/id_rsa.pub',0644,'backuppc','backuppc');
 }
 
-$ca_root = _bootstrap::get('CA_ROOT');
-$crt_path = sprintf('%s/crt.pem',$ca_root);
-if (! is_dir($ca_root) || (! is_file($crt_path)))
-{
-	echo 'génération de la CA BackupPC...'.PHP_EOL;
-	@mkdir($ca_root,0750,true);
-	chgrp($ca_root,'backuppc');
-	$cnf_path = sprintf('%s/openssl-ca.cnf',$ca_root);
-	template_update(__DIR__.'/installation/openssl-ca.cnf.php',$cnf_path);
-	$key_path = sprintf('%s/key.pem',$ca_root);
-	$csr_path = sprintf('%s/csr.pem',$ca_root);
-	echo 'création de la clé...'.PHP_EOL;
-	pipe_to('openssl genrsa -passout stdin -out %s 2048',_bootstrap::get('CA_KEY_PW'),$key_path);
-	change($key_path,0640,'root','backuppc');
-	echo 'création CSR...'.PHP_EOL;
-	execute('openssl req -new -config %s -key %s -subj %s -sha256 -out %s',$cnf_path,$key_path,_bootstrap::get('X509_ID_PREFIX'),$csr_path);
-	echo 'auto-signature...'.PHP_EOL;
-	pipe_to('openssl x509 -req -passin stdin -in %s -signkey %s -sha256 -days %s -out %s',_bootstrap::get('CA_KEY_PW'),$csr_path,$key_path,_bootstrap::get('CA_VALIDITY_DAYS'),$crt_path);
-	change($crt_path,0644,'root','root');
-	unlink($csr_path);
-	touch($ca_root.'/index');
-	execute('openssl ca -config %s -gencrl -out %s/crl.pem',$cnf_path,$ca_root);
-}
-
 if (template_update(__DIR__.'/installation/backup.conf.php','/etc/apache2/sites-available/backup.conf'))
 {
 	echo "Mise à jour de la configuration apache.\n";
@@ -186,13 +162,23 @@ $files = [
 	'DumpPostUserCmd.php',
 	'resolv.php',
 	'update_quotas.php',
-	'bpc.php',
 	'services.php',
 	'websocket.php',
 	'src',
 	'http',
 	'languages'
 ];
+
+$remove = [
+	'bpc.php',
+	'lookup.php',
+	'clean.php',
+	'list.php',
+	'check.php'
+];
+
+foreach ($remove as $name)
+	@unlink(_bootstrap::get('HTTP_ROOT').'/'.$name);
 
 $sources = '';
 foreach ($files as $name)
@@ -202,7 +188,7 @@ $root = _bootstrap::get('HTTP_ROOT');
 exec(sprintf('rsync -vrtp --delete %s %s/',$sources,$root));
 chmod($root,0755);
 
-echo "Mise à jour base de données...\n";
+/*echo "Mise à jour base de données...\n";
 $sql = _bootstrap::db();
 $sql->exec(file_get_contents(__DIR__.'/installation/sqlite-db.sql'));
 $result = $sql->query('SELECT * FROM users');
@@ -228,4 +214,4 @@ if (is_file($root.'/dynhosts.host.db4'))
 	}
 }
 
-change($root.'/backuppc.db',0644,'backuppc','backuppc');
+change($root.'/backuppc.db',0644,'backuppc','backuppc');*/

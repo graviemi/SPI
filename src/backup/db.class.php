@@ -73,6 +73,16 @@ class db
 		return $row;
 	}
 
+	public function remove_user(string $user_id) : bool
+	{
+		return $this->exec('DELETE FROM users WHERE user_id = "%s"',$user_id);
+	}
+
+	public function remove_orphans() : bool
+	{
+		return $this->exec('DELETE FROM users WHERE user_id NOT IN (SELECT user_id FROM backups)');
+	}
+
 	// retourne tous les comptes de sauvegardes
 	public function backups() : map
 	{
@@ -93,6 +103,12 @@ class db
 	public function user_backups(string $user_id) : SQLite3Result
 	{
 		return $this->query('SELECT * FROM backups WHERE user_id = "%s"',$user_id);
+	}
+
+	// supprime un compte de sauvegarde
+	public function remove_backup(string $backup_id) : bool
+	{
+		return $this->exec('DELETE FROM backups WHERE backup_id = "%s"',$backup_id);
 	}
 
 	// retourne la liste de toutes les adresses IP
@@ -129,11 +145,6 @@ class db
 		return $this->exec('UPDATE backups SET ssh_key = "%s" WHERE backup_id = "%s"',$ssh_key,$backup_id);
 	}
 
-	public function remove_backup(string $backup_id) : bool
-	{
-		return $this->exec('DELETE FROM backups WHERE backup_id = "%s"',$backup_id);
-	}
-
 	public function update_quota(string $user_id, int $quota) : bool
 	{
 		return $this->exec('UPDATE users SET quota = %d WHERE user_id = "%s"',$quota,$user_id);
@@ -147,11 +158,6 @@ class db
 	public function update_message_time(string $user_id, int $time) : bool
 	{
 		return $this->exec('UPDATE users SET message_time = %d WHERE user_id = "%s"',$time,$user_id);
-	}
-
-	public function remove_user(string $user_id) : bool
-	{
-		return $this->exec('DELETE FROM users WHERE user_id = "%s"',$user_id);
 	}
 
 	public function add_ip(string $backup_id, string $ip) : bool
