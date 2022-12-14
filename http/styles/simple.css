@@ -110,13 +110,19 @@ body {
 }
 
 .diag-rsync {
-	width: 300px;
+	width: 150px;
 	text-align: center;
 }
 
 .cell-count {
 	width: 100px;
 	text-align: center;
+}
+
+.cell-state {
+	width: 200px;
+	text-align: center;
+	cursor: default;
 }
 
 .help {

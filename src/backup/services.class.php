@@ -274,11 +274,7 @@ class services
 	// lit la configuration d'un compte de sauvegarde.
 	protected static function _service_read_configuration(string $backup_id)
 	{
-		if (! backuppc::user_own(self::$username,$backup_id))
-		{
-			server::json(403,'forbidden.');
-			return ;
-		}
+		if (! self::_own($backup_id)) return;
 		$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
 		$data = [];
 		$excluded_path = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id);
@@ -290,11 +286,7 @@ class services
 	// enregistre la configuration d'un compte de sauvegarde.
 	protected static function _service_write_configuration(string $backup_id)
 	{
-		if (! backuppc::user_own(self::$username,$backup_id))
-		{
-			server::json(403,'forbidden.');
-			return ;
-		}
+		if (! self::_own($backup_id)) return;
 		$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
 		$data = @json_decode(file_get_contents('php://input'),true);
 //		error_log(print_r($data,true),3,'/etc/backuppc/conf.log');
@@ -549,7 +541,7 @@ class services
 		return 'true';
 	}
 
-	public static function response(string $protocol, string $method, string $uri, string $language)
+	public static function response(string $protocol, string $verb, string $uri, string $language)
 	{
 		// error_log(sprintf('%s %s %s',$protocol,$method,$uri).PHP_EOL,3,'/etc/BackupPC/debug.log');
 /*		if (strlen($path) >= _bootstrap::get('URI_MAX_LEN'))
@@ -568,9 +560,9 @@ class services
 			$path = $matches[1];
 			$data = urldecode($matches[2] ?? '');
 		}
-		if (isset(self::$services[$protocol][$method][$path]))
+		if (isset(self::$services[$protocol][$verb][$path]))
 		{
-			$service = self::$services[$protocol][$method][$path];
+			$service = self::$services[$protocol][$verb][$path];
 			self::$memcached = new \Memcached();
 			self::$memcached->addServer('127.0.0.1',11211);
 			self::$session = new session(
@@ -583,6 +575,7 @@ class services
 				// error_log(sprintf('username : %s',self::$session['username']).PHP_EOL,3,'/etc/BackupPC/debug.log');
 				if (! isset(self::$session['username']))
 				{
+					server::status(403,'forbidden.');
 					require __DIR__.'/templates/login.php';
 					return;
 				}
@@ -598,7 +591,7 @@ class services
 			if ($service[1] !== null)
 				header('Content-Type: '.$service[1]);
 			$method = $service[0];
-			// error_log(sprintf('service : %s',$method).PHP_EOL.PHP_EOL,3,'/etc/BackupPC/debug.log');
+			error_log(sprintf('%s - % 15s % 15s % 6s % 4s %s %s %s'.PHP_EOL,date('Y-m-d H:i:s'),network::get_ip(),self::$username ?? 'anonymous',$protocol,$verb,$uri,$language,$method),3,'/var/log/BackupPC/access.log');
 			self::$method($data);
 		}
 		else

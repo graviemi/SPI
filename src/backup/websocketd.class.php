@@ -248,7 +248,7 @@ class websocketd
 				self::_send(['name' => 'next_wakeup','data' => $next_wakeup]);
 			}
 			$wait = ($job === false)?$next_wakeup - $time + 1:1;
-			self::_message('log','J\'écoute (%d secondes).',$wait);
+//			self::_message('log','J\'écoute (%d secondes).',$wait);
 			stream_set_blocking(STDIN,0);
 			$read = [STDIN];
 			$write = [];

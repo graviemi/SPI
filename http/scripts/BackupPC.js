@@ -68,7 +68,8 @@ var BackupPC = (function () {
 			'net-diag': 'diagnostic réseau',
 			'rm-backup': 'supprimer ce compte',
 			'remove-backup-confirm': (name) => `ATTENTION !\nVous vous apprêtez à supprimer "${name}",\nainsi que tous ses fichiers sauvegardés !\nVoulez-vous continuer ? (irréversible)`,
-			'register-ip-warning':'ATTENTION !\nN\'enregistrez cette addresse IP que si elle est associée de façon permanente à cette machine.\nContinuer ?'
+			'register-ip-warning':'ATTENTION !\nN\'enregistrez cette addresse IP que si elle est associée de façon permanente à cette machine.\nContinuer ?',
+			'session-expired':'Votre session a expiré.\nRecharger la page ?'
 		},
 		'en_US': {
 			'registered-ip': 'registered IP address',
@@ -128,7 +129,8 @@ var BackupPC = (function () {
 			'net-diag': 'network diagnostic',
 			'rm-backup': 'supprimer ce compte',
 			'remove-backup-confirm': (name) => `WARNING !\nYou\'re about to remove "${name}",\nand all its saved files !\nDo you want to continue ? (irreversible)`,
-			'register-ip-warning': 'WARNING !\nRegister this IP address only if it is permanently associated to this machine.\nContinue ?'
+			'register-ip-warning': 'WARNING !\nRegister this IP address only if it is permanently associated to this machine.\nContinue ?',
+			'session-expired':'Your session has expired.\nReload page ?'
 		}
 	};
 
@@ -235,9 +237,12 @@ var BackupPC = (function () {
 		button.classList.remove('working');
 	}
 
-	var _jaja = function(url)
+	var _aja = function(url)
 	{
-		return aja;
+		return aja().on('403',function (obj) {
+			if (window.confirm(_('session-expired')))
+				location.reload();
+		});
 	}
 
 	var _log = function(data)
@@ -383,7 +388,7 @@ var BackupPC = (function () {
 		if (path === null)
 			return ;
 		_path = path;
-		aja()
+		_aja()
 			.method('put')
 			.url('/backuppc/catalog')
 			.body({'path':_path})
@@ -509,7 +514,7 @@ var BackupPC = (function () {
 
 	var _update_archives = function()
 	{
-		aja()
+		_aja()
 			.url('/backuppc/list_archives')
 			.on('200',function (list) {
 				let backup_archives = document.getElementById('backup-archives');
@@ -531,7 +536,7 @@ var BackupPC = (function () {
 
 	var _update_config = function()
 	{
-		aja()
+		_aja()
 			.method('get')
 			.url(`/backuppc/read_configuration:${_backup_id}`)
 			.body({'path':_path})
@@ -545,7 +550,7 @@ var BackupPC = (function () {
 	// mise à jour de la liste des sauvegardes
 	var _update_backups_list = function()
 	{
-		aja()
+		_aja()
 			.method('get')
 			.url('/backups')
 			.on('200',function (data) {
@@ -565,7 +570,7 @@ var BackupPC = (function () {
 					<td>${aid}</td>
 					<td class="cell-login">${data[aid]['user_id']}</td>
 					<td class="cell-login">${data[aid]['ssh_user']}</td>
-					<td>${_(state)}</td>
+					<td class="cell-state" title="${data[aid]['error'] ?? ''}">${_(state)}</td>
 					<td class="catalog-date">${_local_date(data[aid]['lastGoodBackupTime'] ?? 0)}</td>
 					<td class="cell-count">${data[aid]['deadCnt'] ?? '0'}</td>
 					<td class="ip-address"><span class="bi-question"></span></td>
@@ -582,7 +587,7 @@ var BackupPC = (function () {
 	// mise à jour de la liste des utilisateurs
 	var _update_users_list = function()
 	{
-		aja()
+		_aja()
 			.method('get')
 			.url('/users')
 			.on('200',function (data) {
@@ -612,7 +617,7 @@ var BackupPC = (function () {
 	// mise à jour de la liste des utilisateurs
 	var _update_ip_addresses_list = function()
 	{
-		aja()
+		_aja()
 			.method('get')
 			.url('/ip-addresses')
 			.on('200',function (data) {
@@ -637,10 +642,6 @@ var BackupPC = (function () {
 	function construct(language)
 	{
 		_language = language;
-		aja().on('403',function (obj) {
-			if (window.confirm(_('session-expired')))
-				location.reload();
-		});
 		_status_ws = new (BackupPCWebSocket())('/websocket/status');
 		_status_ws.onopen = function (event) {
 			_update_host();
@@ -675,7 +676,7 @@ var BackupPC = (function () {
 			if (window.confirm(_('lost_con')))
 				location.reload();
 		}
-		aja()
+		_aja()
 			.url('/backuppc/list')
 			.on('200',function (list) {
 				if (list.length === 0)
@@ -713,7 +714,7 @@ var BackupPC = (function () {
 	// déconnecte l'utilisateur
 	construct.prototype.logout = function()
 	{
-		aja()
+		_aja()
 			.url('/logout')
 			.on('200', function (data) {
 				location.reload();
@@ -747,7 +748,7 @@ var BackupPC = (function () {
 			alert('current IP is null');
 			return;
 		}
-		aja()
+		_aja()
 			.method('get')
 			.url(`/ip-addresses/register:${_backup_id},${_current_ip}`)
 			.on('200',function (data) {
@@ -867,7 +868,7 @@ var BackupPC = (function () {
 	/* suppression d'une archive zip sur le serveur */
 	construct.prototype.delete_archive = function(name)
 	{
-		aja()
+		_aja()
 			.url(`/backuppc/delete_archive:${name}`)
 			.on('200',function (data) {
 				_update_archives();
@@ -1006,7 +1007,7 @@ var BackupPC = (function () {
 
 	construct.prototype.write_config = function()
 	{
-		aja()
+		_aja()
 			.method('put')
 			.url(`/write_configuration:${_backup_id}`)
 			.body({
@@ -1023,7 +1024,7 @@ var BackupPC = (function () {
 	{
 		element.setAttribute('disabled','');
 		element.classList.add('working');
-		aja()
+		_aja()
 			.method('get')
 			.url(`/access:${element.parentElement.dataset.key}`)
 			.on('200',function (data) {
@@ -1045,7 +1046,7 @@ var BackupPC = (function () {
 			return;
 		element.setAttribute('disabled','');
 		element.classList.add('working');
-		aja()
+		_aja()
 			.method('get')
 			.url(`/backups/remove:${element.parentElement.dataset.key}`)
 			.on('200',function (data) {
@@ -1076,7 +1077,7 @@ var BackupPC = (function () {
 		let max_quota = window.prompt(`${_('max-quota')} ${element.dataset.key}`,_human_size(element.dataset.value));
 		if (max_quota === null)
 			return;
-		aja()
+		_aja()
 			.method('get')
 			.url(`/users/set-max-quota:${element.dataset.key},${max_quota}`)
 			.on('200',function (data) {

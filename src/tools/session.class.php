@@ -52,6 +52,12 @@ class session implements arrayaccess,countable
 		$this->identifier->forget();
 	}
 
+	public function touch()
+	{
+		$this->handler->touch();
+		$this->identifier->touch();
+	}
+
 	public function __get($key)
 	{
 		return $this->offsetGet($key);
