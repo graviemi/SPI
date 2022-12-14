@@ -44,6 +44,7 @@ class services
 				'/users' => ['_service_users','application/json',true,false],
 				'/users/set-max-quota' => ['_service_set_max_quota','application/json',true,false],
 				'/ip-addresses' => ['_service_ip_addresses','application/json',true,false],
+				'/ip-addresses/register' => ['_service_register_ip','application/json',true,false],
 				'/backups' => ['_service_backups','application/json',true,false],
 				'/backups/remove' => ['_service_backups_remove','application/json',true,false]
 			],
@@ -80,6 +81,16 @@ class services
 			self::_send(['name' => $type, 'data' => $message]);
 		else
 			self::_send(['name' => $type, 'data' => vsprintf($message,$args)]);
+	}
+
+	protected static function _own(string $backup_id) : bool
+	{
+		if (! backuppc::user_own(self::$username,$backup_id))
+		{
+			server::json(403,'forbidden.');
+			return false;
+		}		
+		return true;
 	}
 
 	protected static function _get_language_path(string $path) : string
@@ -381,6 +392,16 @@ class services
 			return strcmp($a['backup_id'],$b['backup_id']);
 		});
 		echo json_encode($data);
+	}
+
+	// ajoute une IP visité.
+	protected static function _service_register_ip(string $params)
+	{
+		list($backup_id,$ip) = explode(',',$params);
+		if (! self::_own($backup_id)) return;
+		if (_bootstrap::db()->add_ip($backup_id,$ip))
+			return;
+		server::json(400,'error registering IP %s',$ip);
 	}
 
 	// renvoi la clé publique SSH du compte backuppc du serveur

@@ -38,6 +38,7 @@ return [
 	'tcp22' => 'port 22 TCP connection',
 	'ssh' => 'SSH connection',
 	'rsync' => 'Rsync version',
+	'register-ip' => 'register this IP address',
 	'name' => 'name',
 	'size' => 'size',
 	'date' => 'date',

@@ -67,7 +67,8 @@ var BackupPC = (function () {
 			'max-quota' : 'limite de quota pour',
 			'net-diag': 'diagnostic réseau',
 			'rm-backup': 'supprimer ce compte',
-			'remove-backup-confirm': (name) => `ATTENTION !\nVous vous apprêtez à supprimer "${name}",\nainsi que tous ses fichiers sauvegardés !\nVoulez-vous continuer ? (irréversible)`
+			'remove-backup-confirm': (name) => `ATTENTION !\nVous vous apprêtez à supprimer "${name}",\nainsi que tous ses fichiers sauvegardés !\nVoulez-vous continuer ? (irréversible)`,
+			'register-ip-warning':'ATTENTION !\nN\'enregistrez cette addresse IP que si elle est associée de façon permanente à cette machine.\nContinuer ?'
 		},
 		'en_US': {
 			'registered-ip': 'registered IP address',
@@ -126,7 +127,8 @@ var BackupPC = (function () {
 			'max-quota' : 'quota limit for',
 			'net-diag': 'network diagnostic',
 			'rm-backup': 'supprimer ce compte',
-			'remove-backup-confirm': (name) => `WARNING !\nYou\'re about to remove "${name}",\nand all its saved files !\nDo you want to continue ? (irreversible)`
+			'remove-backup-confirm': (name) => `WARNING !\nYou\'re about to remove "${name}",\nand all its saved files !\nDo you want to continue ? (irreversible)`,
+			'register-ip-warning': 'WARNING !\nRegister this IP address only if it is permanently associated to this machine.\nContinue ?'
 		}
 	};
 
@@ -146,7 +148,8 @@ var BackupPC = (function () {
 
 	var _backup_id, // current select path
 		_path,		// current catalog directory
-		_status_ws;
+		_status_ws,
+		_current_ip;
 	var	_language = 'en_US';
 	var _can_save = false;
 	var _backup = false;
@@ -286,6 +289,7 @@ var BackupPC = (function () {
 	{
 		if (_backup_id === null)
 			return ;
+		_change_button('register-ip',false);
 		_print_text_in('host-ip','...');
 		_print_text_in('ip-status','');
 		_print_text_in('status-ip','...');
@@ -307,6 +311,7 @@ var BackupPC = (function () {
 
 	var _display_host = function(data)
 	{
+		_current_ip = data.ip;
 		_can_save = (data.ip !== null);
 		_print_text_in('host-ip',`${data.ip ?? _('not-found')}`);
 		if (data.ip === null)
@@ -329,10 +334,11 @@ var BackupPC = (function () {
 		}
 		_print_text_in('status-ip',data.ip);
 		_print_text_in('host-user',data.user);
-		_print_text_in('status-ping',(data.ping)?_('ping_ok'):_('ping_nok'));			
-		_print_text_in('status-tcp',(data.tcp)?_('con_success'):_('con_failed'));			
-		_print_text_in('status-ssh',(data.ssh)?_('con_success'):_('con_failed'));			
-		_print_text_in('status-rsync',data.rsync);			
+		_print_text_in('status-ping',(data.ping)?_('ping_ok'):_('ping_nok'));
+		_print_text_in('status-tcp',(data.tcp)?_('con_success'):_('con_failed'));
+		_print_text_in('status-ssh',(data.ssh)?_('con_success'):_('con_failed'));
+		_print_text_in('status-rsync',data.rsync);
+		_change_button('register-ip',(! data.known));
 		_update_status();
 	}
 
@@ -640,7 +646,7 @@ var BackupPC = (function () {
 			_update_host();
 		}
 		_status_ws.onmessage = function (event) {
-			console.log(event.data);
+//			console.log(event.data);
 			let obj = JSON.parse(event.data);
 			if (obj.name === 'unauthorized')
 			{
@@ -730,6 +736,29 @@ var BackupPC = (function () {
 	{
 		_update_host();
 	}
+
+	// enregistre l'IP actuelle
+	construct.prototype.register_ip = function()
+	{
+		if (! window.confirm(_('register-ip-warning')))
+			return;
+		if (_current_ip === null)
+		{
+			alert('current IP is null');
+			return;
+		}
+		aja()
+			.method('get')
+			.url(`/ip-addresses/register:${_backup_id},${_current_ip}`)
+			.on('200',function (data) {
+				_update_host();
+			})
+			.on('400',function (data) {
+				alert(data);
+			})
+			.go();
+	}
+
 
 	/* mise à jour du catalogue des fichiers du nouveau chemin contenu dans l'attribut
 	   dataset.path de la ligne de tableau (tr) de l'élément HTML passé en paramètre.*/
@@ -1024,7 +1053,7 @@ var BackupPC = (function () {
 				element.removeAttribute('disabled');
 				element.classList.remove('working');
 			})
-			.go();		
+			.go();
 	}
 
 	construct.prototype.update_backups_list = function()

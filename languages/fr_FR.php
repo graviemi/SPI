@@ -38,6 +38,7 @@ return [
 	'tcp22' => 'connexion TCP port 22',
 	'ssh' => 'connexion SSH',
 	'rsync' => 'rsync',
+	'register-ip' => 'enregistrer cette adresse IP',
 	'name' => 'nom',
 	'size' => 'taille',
 	'date' => 'date',

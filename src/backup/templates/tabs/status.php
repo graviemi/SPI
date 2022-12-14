@@ -60,4 +60,7 @@ namespace backup;
 		<div class="col text-end fw-bold">RSync :</div>
 		<div class="col"><span id='status-rsync'><?= lang::_('missing') ?></span></div>
 	</div>
+	<div class="text-center">
+		<button id="register-ip" type="button" class="btn btn-primary btn-sm" disabled="" onclick="backuppc.register_ip()"><?= lang::uf('register-ip') ?></button>
+	</div>
 </div>
