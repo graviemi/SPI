@@ -42,4 +42,6 @@ then
 fi
 pubkey
 record $USERNAME $HOSTNAME
+echo "<?= $this['end_message'] ?>"
+read -s -n1 key
 rm $SELF

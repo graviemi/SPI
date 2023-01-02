@@ -83,6 +83,11 @@ class fs
 			return '';
 	}
 
+	public static function unlink($path)
+	{
+		return is_file($path) && is_writable($path) && unlink($path);
+	}
+
 	public static function remove($path)
 	{
 		return file_exists($path) && self::recurse($path, function(string $path) : bool {

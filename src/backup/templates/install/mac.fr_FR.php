@@ -20,7 +20,7 @@
 		</ol>
 		<p>Phase 3 : Installation du compte utilisateur.</p>
 		<ol>
-			<li>Cliquer sur <a href="/install/macos-user" download="Backup-account-installation-macos.sh">le lien de téléchargement de "Backup-account-installation-macos.sh"</a> le programme d'installation du compte utilisateur.</li>
+			<li>Cliquer sur <a href="/install:macos-user.sh" download="Backup-account-installation-macos.sh">le lien de téléchargement de "Backup-account-installation-macos.sh"</a> le programme d'installation du compte utilisateur.</li>
 			<li>Ouvrir une fenêtre de terminal et exécuter le programme avec l'interpréteur "bash" (sans privilèges) : "bash Backup-account-installation-macos.sh"</li>
 			<li>Entrer votre mot de passe pour autoriser l'ajout dans le "trousseau d'accès" de MacOS.</li>
 		</ol>

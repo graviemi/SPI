@@ -24,10 +24,6 @@ class services
 		'https' => [
 			'get' => [
 				'/install' => ['_service_install',null,true],
-				'/install/win10-host' => ['_service_win10_host','text/plain; charset=us-ascii',true],
-				'/install/win10-user' => ['_service_win10_user','text/plain; charset=us-ascii',true],
-				'/install/linux-user' => ['_service_linux_user','text/plain; charset=utf-8',true],
-				'/install/macos-user' => ['_service_macos_user','text/plain; charset=utf-8',true],
 				'/ip' => ['_service_ip','text/plain',false],
 				'/infos' => ['_service_infos',null,true,false],
 				'/pubkey' => ['_service_pubkey','text/plain; charset=us-ascii',false],
@@ -44,9 +40,12 @@ class services
 				'/users' => ['_service_users','application/json',true,false],
 				'/users/set-max-quota' => ['_service_set_max_quota','application/json',true,false],
 				'/ip-addresses' => ['_service_ip_addresses','application/json',true,false],
-				'/ip-addresses/register' => ['_service_register_ip','application/json',true,false],
+				'/ip-addresses/register' => ['_service_register_ip','application/json',true,true],
+				'/ip-addresses/remove' => ['_service_remove_ip','application/json',true,false],
 				'/backups' => ['_service_backups','application/json',true,false],
-				'/backups/remove' => ['_service_backups_remove','application/json',true,false]
+				'/backups/remove' => ['_service_backups_remove','application/json',true,false],
+				'/backups/ips' => ['_service_add_ip','application/json',true,false],
+				'/backups/add-ip' => ['_service_add_ip','application/json',true,false]
 			],
 			'post' => [
 				'/backuppc/main' => ['_service_backuppc',null,true]
@@ -330,9 +329,9 @@ class services
 		_bootstrap::db()->remove_backup($backup_id);
 		_bootstrap::db()->remove_orphans($backup_id);
 		$root = _bootstrap::get('BACKUPPC_CONF_PATH').'/pc';
-		@unlink($root.'/'.$backup_id.'.pl');
-		@unlink($root.'/'.$backup_id.'.pl.old');
-		@unlink($root.'/'.$backup_id.'.excludes.txt');
+		fs::unlink($root.'/'.$backup_id.'.pl');
+		fs::unlink($root.'/'.$backup_id.'.pl.old');
+		fs::unlink($root.'/'.$backup_id.'.excludes.txt');
 	}
 
 	// vérfie les accès réseau à un compte de sauvegarde
@@ -386,7 +385,7 @@ class services
 		echo json_encode($data);
 	}
 
-	// ajoute une IP visité.
+	// enregistre une IP.
 	protected static function _service_register_ip(string $params)
 	{
 		list($backup_id,$ip) = explode(',',$params);
@@ -394,6 +393,24 @@ class services
 		if (_bootstrap::db()->add_ip($backup_id,$ip))
 			return;
 		server::json(400,'error registering IP %s',$ip);
+	}
+
+	// supprime une IP.
+	protected static function _service_remove_ip(string $params)
+	{
+		list($backup_id,$ip) = explode(',',$params);
+		if (_bootstrap::db()->remove_ip($backup_id,$ip))
+			return;
+		server::json(400,'error removing IP %s',$ip);
+	}
+
+	// supprime une IP.
+	protected static function _service_add_ip(string $params)
+	{
+		list($backup_id,$ip) = explode(',',$params);
+		if (_bootstrap::db()->add_ip($backup_id,$ip))
+			return;
+		server::json(400,'error adding IP %s',$ip);
 	}
 
 	// renvoi la clé publique SSH du compte backuppc du serveur
@@ -449,6 +466,22 @@ class services
 
 	protected static function _service_install(string $data = null)
 	{
+		if (is_string($data))
+		{
+			header('Content-Type: text/plain; charset=utf-8');
+			$path = sprintf('%s/templates/scripts/%s.php',__DIR__,$data);
+			if (is_file($path) && is_readable($path))
+			{
+				$script = new template($path,_bootstrap::configuration());
+				$script['session_id'] = self::$session->id();
+				$script['username'] = self::$username;
+				$script['end_message'] = lang::_('installation_complete');
+				echo $script;
+			}
+			else
+				server::not_found();
+			return;
+		}
 		$html = new template(__DIR__.'/templates/install.php',_bootstrap::configuration());
 		$html['win'] = self::_get_language_path(__DIR__.'/templates/install/win.php');
 		$html['mac'] = self::_get_language_path(__DIR__.'/templates/install/mac.php');
@@ -456,36 +489,6 @@ class services
 		$html['vpn_warning'] = lang::_('vpn_warning');
 		$html['warning'] = lang::_('script_warning');
 		echo $html;
-	}
-
-	protected static function _service_win10_host()
-	{
-		$script = new template(__DIR__.'/templates/scripts/win10-host.ps1.php',_bootstrap::configuration());
-		echo $script;
-	}
-
-	protected static function _service_win10_user()
-	{
-		$script = new template(__DIR__.'/templates/scripts/win10-user.ps1.php',_bootstrap::configuration());
-		$script['session_id'] = self::$session->id();
-		$script['username'] = self::$username;
-		echo $script;
-	}
-
-	protected static function _service_linux_user()
-	{
-		$script = new template(__DIR__.'/templates/scripts/linux-user.sh.php',_bootstrap::configuration());
-		$script['session_id'] = self::$session->id();
-		$script['username'] = self::$username;
-		echo $script;
-	}
-
-	protected static function _service_macos_user()
-	{
-		$script = new template(__DIR__.'/templates/scripts/macos-user.sh.php',_bootstrap::configuration());
-		$script['session_id'] = self::$session->id();
-		$script['username'] = self::$username;
-		echo $script;
 	}
 
 	// interface simplifiée

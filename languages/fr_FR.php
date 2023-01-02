@@ -114,5 +114,11 @@ return [
 	'empty-trash' => 'vider la poubelle',
 	'backup-num' => 'sauvegarde',
 	'backup-dir' => 'répertoire sauvegardé',
-	'parent-dir' => 'répertoire parent'
+	'parent-dir' => 'répertoire parent',
+	'backup-ssh-user' => 'identifiant SSH',
+	'backup-ssh-key' => 'clé SSH',
+	'add-new-ip-address' => 'ajouter une nouvelle adresse IP',
+	'save' => 'enregistrer',
+	'cancel' => 'annuler',
+	'installation_complete' => 'Installation terminée. Appuyez sur une touche.'
 ];

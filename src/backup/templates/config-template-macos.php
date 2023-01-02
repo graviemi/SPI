@@ -9,7 +9,7 @@ foreach ($this['shares'] as $path)
 }
 
 ?>];
-$Conf{RsyncArgsExtra} = ['--exclude-from','<?= $this['exclude_path']  ?>'];
+$Conf{RsyncArgsExtra} = ['--exclude-from','<?= $this['excludes_path']  ?>'];
 $Conf{RsyncArgs} = [
     '--super',
     '--recursive',
@@ -28,3 +28,4 @@ $Conf{RsyncArgs} = [
     '--log-format=log: %o %i %B %8U,%8G %9l %f%L',
     '--stats'
 ];
+$Conf{RsyncClientPath} = '/usr/local/bin/rsync';

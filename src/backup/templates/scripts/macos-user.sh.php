@@ -37,4 +37,22 @@ HOSTNAME=$(hostname)
 XDG_DOCUMENTS_DIR="$HOME/Documents"
 pubkey
 record $USERNAME $HOSTNAME
+
+# installation de homebrew
+if which brew &> /dev/null
+then
+	echo "HomeBrew already installed."
+elif script="$(curl -fsL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+then
+	if (bash -c "$script")
+	then
+		brew install rsync
+	else
+		echo "Error installing homebrew. Please contact support."
+	fi
+else
+	echo "Error installing homebrew. Please contact support."
+fi
+echo "<?= $this['end_message'] ?>"
+read -s -n1 key
 rm $0

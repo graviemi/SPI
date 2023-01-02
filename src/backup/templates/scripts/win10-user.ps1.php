@@ -42,3 +42,5 @@ else {
 
 UpdatePubKey
 RecordHost
+echo "<?= $this['end_message'] ?>"
+pause

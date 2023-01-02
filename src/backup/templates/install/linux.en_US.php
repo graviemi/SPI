@@ -9,7 +9,7 @@
 		</ol>
 		<p>Step 2 : User account installation.</p>
 		<ol>
-			<li>Download <a href="/install/linux-user" download="Backup-account-installation-linux.sh">"Backup-account-installation-linux.sh"</a> the install script.</li>
+			<li>Download <a href="/install:linux-user.sh" download="Backup-account-installation-linux.sh">"Backup-account-installation-linux.sh"</a> the install script.</li>
 			<li>Open a terminal window and launch the script with "bash" (without privileges) : "bash Backup-account-installation-linux.sh"</li>
 		</ol>
 	</div>

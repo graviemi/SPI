@@ -113,5 +113,11 @@ return [
 	'empty-trash' => 'empty trash bin',
 	'backup-num' => 'backup',
 	'backup-dir' => 'backed up directory',
-	'parent-dir' => 'répertoire parent'	
+	'parent-dir' => 'parent directory',
+	'backup-ssh-user' => 'SSH login',
+	'backup-ssh-key' => 'SSH key',
+	'add-new-ip-address' => 'add a new IP address',
+	'save' => 'save',
+	'cancel' => 'cancel',
+	'installation_complete' => 'Installation complete. Hit any key.'
 ];

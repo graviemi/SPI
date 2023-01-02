@@ -37,3 +37,6 @@ ClientAliveInterval 60"
 }
 
 Start-Process "powershell.exe" -Verb Runas -Wait -ArgumentList "-Command & { $($code -replace '"', '\"') }"
+
+echo "<?= $this['end_message'] ?>"
+pause

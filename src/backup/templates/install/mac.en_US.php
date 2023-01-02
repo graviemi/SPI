@@ -19,7 +19,7 @@
 		</ol>
 		<p>Step 3 : user account installation.</p>
 		<ol>
-			<li>Download <a href="/install/macos-user" download="Backup-account-installation-macos.sh">"Backup-account-installation-macos.sh"</a> the install script.</li>
+			<li>Download <a href="/install:macos-user.sh" download="Backup-account-installation-macos.sh">"Backup-account-installation-macos.sh"</a> the install script.</li>
 			<li>Open terminal, go to the "Download" directory and execute the script with "bash" (without privileges) : "bash Backup-account-installation-macos.sh"</li>
 			<li>Enter your password to autorise MacOS "Keychain access" add.</li>
 		</ol>
