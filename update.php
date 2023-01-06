@@ -140,6 +140,13 @@ if (must_update(__DIR__.'/config.php',_bootstrap::get('HTTP_ROOT').'/config.php'
 	change(_bootstrap::get('BACKUPPC_CONF_PATH').'/config.pl',0640,'backuppc','backuppc');*/
 }
 
+// Mise à jour rotation des logs
+if (must_update(__DIR__.'/installation/backuppc.logrotate','/etc/logrotate.d/backuppc'))
+{
+	echo "Mise à jour rotation des logs\n";
+	copy(__DIR__.'/installation/backuppc.logrotate','/etc/logrotate.d/backuppc');
+}
+
 template_update(__DIR__.'/installation/config.pl.php',_bootstrap::get('BACKUPPC_CONF_PATH').'/config.pl');
 
 if (template_update(__DIR__.'/installation/backuppc.service.php','/etc/systemd/system/backuppc.service'))
@@ -151,9 +158,7 @@ if (template_update(__DIR__.'/installation/backuppc.service.php','/etc/systemd/s
 }
 
 if (template_update(__DIR__.'/installation/cron.php','/etc/cron.d/backuppc'))
-{
 	echo "Installation du cron.\n";
-}
 
 $files = [
 	'bootstrap.php',
@@ -166,7 +171,8 @@ $files = [
 	'websocket.php',
 	'src',
 	'http',
-	'languages'
+	'languages',
+	'templates'
 ];
 
 $remove = [

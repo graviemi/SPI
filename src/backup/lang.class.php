@@ -13,16 +13,16 @@ class lang
 
 	public static function _(string $key) : string
 	{
-		return self::$data[$key] ?? '_missing_';
+		return self::$data[$key] ?? $key;
 	}
 
 	public static function uf(string $key) : string
 	{
-		return ucfirst(self::$data[$key] ?? '_missing_');
+		return ucfirst(self::$data[$key] ?? $key);
 	}
 
 	public static function get(string $key)
 	{
-		return self::$data[$key] ?? null;
+		return self::$data[$key] ?? $key;
 	}
 }

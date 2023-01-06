@@ -30,6 +30,7 @@ class services
 				'/logout' => ['_service_logout','application/json',true],
 				'/backuppc/main' => ['_service_backuppc',null,true],
 				'/backuppc/simple' => ['_service_simple',null,true],
+				'/template' => ['_service_template','text/html; Content-Type: utf-8',false,true],
 				'/backuppc/list' => ['_service_list','application/json',true],
 				'/backuppc/list_archives' => ['_service_list_archives','application/json',true],
 				'/backuppc/read_configuration' => ['_service_read_configuration','application/json',true],
@@ -45,7 +46,8 @@ class services
 				'/backups' => ['_service_backups','application/json',true,false],
 				'/backups/remove' => ['_service_backups_remove','application/json',true,false],
 				'/backups/ips' => ['_service_add_ip','application/json',true,false],
-				'/backups/add-ip' => ['_service_add_ip','application/json',true,false]
+				'/backups/add-ip' => ['_service_add_ip','application/json',true,false],
+				'/backups/get' => ['_service_get_backup','application/json',true,false]
 			],
 			'post' => [
 				'/backuppc/main' => ['_service_backuppc',null,true]
@@ -54,7 +56,8 @@ class services
 				'/login' => ['_service_login',null,false],
 				'/backuppc/catalog' => ['_service_catalog','application/json',true],
 				'/record' => ['_service_record',null,true],
-				'/write_configuration' => ['_service_write_configuration','application/json',true]
+				'/write_configuration' => ['_service_write_configuration','application/json',true],
+				'/backups/save' => ['_service_backups_save','application/json',true,false]
 			]
 		]
 	];
@@ -111,6 +114,21 @@ class services
 	protected static function _service_infos()
 	{
 		phpinfo();
+	}
+
+	// renvoi un patron en html
+	protected static function _service_template(string $template_name)
+	{
+		$path = sprintf('%s/templates/%s.php',_bootstrap::$root,$template_name);
+		if (is_file($path) && is_readable($path))
+		{
+			$contents = new template($path,[]);
+			echo $contents;
+		}
+		else
+			server::not_found();
+/*		$configuration = new template(sprintf('%s/templates/config-template-%s.php',__DIR__,$data['system']),$data);
+		file_put_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id),$configuration);*/
 	}
 
 	// liste les machines de l'utilisateur
@@ -282,26 +300,30 @@ class services
 		echo json_encode($data);
 	}
 
+	protected static function _write_configuration(string $backup_id, array $data)
+	{
+		$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
+		$configuration['RsyncShareName'] = preg_split('|[\r\n]+|',$data['saved'],-1,PREG_SPLIT_NO_EMPTY);
+		$exclude_path = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id);
+		$configuration['RsyncArgsExtra'] = ['--exclude-from',$exclude_path];
+		return file_put_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id),$configuration)
+			&& file_put_contents($exclude_path,$data['excluded']);
+	}
+
 	// enregistre la configuration d'un compte de sauvegarde.
 	protected static function _service_write_configuration(string $backup_id)
 	{
 		if (! self::_own($backup_id)) return;
-		$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
 		$data = @json_decode(file_get_contents('php://input'),true);
-//		error_log(print_r($data,true),3,'/etc/backuppc/conf.log');
-		$configuration['RsyncShareName'] = preg_split('|[\r\n]+|',$data['saved'],-1,PREG_SPLIT_NO_EMPTY);
-		$exclude_path = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id);
-		$configuration['RsyncArgsExtra'] = ['--exclude-from',$exclude_path];
-//		error_log(print_r($configuration,true),3,'/etc/backuppc/conf.log');
-//		error_log($configuration,3,'/etc/backuppc/conf.log');
-		file_put_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id),$configuration);
-		file_put_contents($exclude_path,$data['excluded']);
-/*		if (! _bootstrap::db()->set_ips($backup_ip,preg_split('|\s+|',$data['saved'],-1,PREG_SPLIT_NO_EMPTY)))
+		if (json_last_error() !== JSON_ERROR_NONE)
 		{
-			echo json_encode(['message' => lang::uf('config_error')]);
-			throw new exception('cannot add ips %s : SQL error',implode(', ',$ips));
-		}*/
-		echo json_encode(['message' => lang::uf('config_applied')]);
+			self::_message('error',json_last_error_msg());
+			return ;
+		}
+		if (self::_write_configuration($backup_id,$data))
+			self::_message('message',lang::uf('config_applied'));
+		else
+			self::_message('error','error saving configuration.');
 	}
 
 	// renvoie la liste des comptes de sauvegarde
@@ -332,6 +354,30 @@ class services
 		fs::unlink($root.'/'.$backup_id.'.pl');
 		fs::unlink($root.'/'.$backup_id.'.pl.old');
 		fs::unlink($root.'/'.$backup_id.'.excludes.txt');
+	}
+
+	protected static function _service_backups_save(string $backup_id)
+	{
+		$data = @json_decode(file_get_contents('php://input'),true);
+		self::_write_configuration($backup_id,$data);
+		_bootstrap::db()->update_backup($backup_id,$data['ssh_user'],$data['ssh_key'],$data['comment']);
+		$ips = [];
+		foreach (_bootstrap::db()->backup_ips($backup_id) as $ip => $values)
+			$ips[$ip] = 0;
+		foreach (preg_split('|\s+|',$data['ips']) as $n => $ip)
+		{
+			if (isset($ips[$ip]))
+				$ips[$ip] = 1;
+			else
+				$ips[$ip] = 2;
+		}
+		foreach ($ips as $ip => $action)
+		{
+			if ($action === 0)
+				_bootstrap::db()->remove_ip($backup_id,$ip);
+			elseif ($action === 2)
+				_bootstrap::db()->add_ip($backup_id,$ip);
+		}
 	}
 
 	// vérfie les accès réseau à un compte de sauvegarde
@@ -411,6 +457,21 @@ class services
 		if (_bootstrap::db()->add_ip($backup_id,$ip))
 			return;
 		server::json(400,'error adding IP %s',$ip);
+	}
+
+	// renvoi les informations d'un compte de sauvegarde.
+	protected static function _service_get_backup(string $backup_id)
+	{
+		$data = _bootstrap::db()->backup($backup_id);
+		$ips = [];
+		foreach ((_bootstrap::db()->backup_ips($backup_id))->toArray() as $ip => $values)
+			$ips[] = $ip;
+		$data['ips'] = implode(PHP_EOL,$ips);
+		$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
+		$excluded_path = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id);
+		$data['excluded'] = (is_readable($excluded_path))?file_get_contents($excluded_path):'';
+		$data['saved'] = implode(PHP_EOL,$configuration['RsyncShareName']);
+		echo json_encode($data);
 	}
 
 	// renvoi la clé publique SSH du compte backuppc du serveur

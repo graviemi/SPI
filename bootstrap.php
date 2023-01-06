@@ -30,6 +30,13 @@ class _bootstrap
 		require $path;
 	}
 
+	public static function debug(string $message, string ...$args)
+	{
+		if (count($args) !== 0)
+			$message = vsprintf($message,$args);
+		error_log($message.PHP_EOL,3,self::get('BACKUPPC_CONF_PATH').'/debug.log');
+	}
+
 	public static function log_error(string $message)
 	{
 		error_log($message,3,self::$root.'/'.self::LOG_FILE);

@@ -90,7 +90,7 @@ body {
 }
 
 .cell-login {
-	with:120px;
+	with:100px;
 	text-align: center;
 }
 
@@ -120,13 +120,17 @@ body {
 }
 
 .cell-state {
-	width: 200px;
+	width: 180px;
 	text-align: center;
 	cursor: default;
 }
 
 .help {
 	cursor:help;
+}
+
+.action {
+	cursor: pointer;
 }
 
 .status-warning {

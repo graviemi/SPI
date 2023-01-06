@@ -105,6 +105,12 @@ class db
 		return $this->query('SELECT * FROM backups WHERE user_id = "%s"',$user_id);
 	}
 
+	// met à jour un compte de sauvegarde
+	public function update_backup(string $backup_id, string $ssh_user, string $ssh_key, string $comment) : bool
+	{
+		return $this->exec('UPDATE backups SET ssh_key = "%s", ssh_user = "%s", comment = "%s" WHERE backup_id = "%s"',$ssh_key,$ssh_user,$comment,$backup_id);
+	}
+
 	// supprime un compte de sauvegarde
 	public function remove_backup(string $backup_id) : bool
 	{

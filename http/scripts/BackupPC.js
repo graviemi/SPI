@@ -67,9 +67,19 @@ var BackupPC = (function () {
 			'max-quota' : 'limite de quota pour',
 			'net-diag': 'diagnostic réseau',
 			'rm-backup': 'supprimer ce compte',
+			'add-ip': 'enregistrer une nouvelle adresse IP',
+			'new-ip-for': 'Nouvelle adresse IP pour',
+			'syntax-error': 'Erreur de syntaxe',
 			'remove-backup-confirm': (name) => `ATTENTION !\nVous vous apprêtez à supprimer "${name}",\nainsi que tous ses fichiers sauvegardés !\nVoulez-vous continuer ? (irréversible)`,
 			'register-ip-warning':'ATTENTION !\nN\'enregistrez cette addresse IP que si elle est associée de façon permanente à cette machine.\nContinuer ?',
-			'session-expired':'Votre session a expiré.\nRecharger la page ?'
+			'session-expired':'Votre session a expiré.\nRecharger la page ?',
+			'backup-launch':'Démarrer une sauvegarde',
+			'backup-new-ip':'Enregistrer une nouvelle IP',
+			'backup-ssh-key':'Mettre à jour la clé SSH',
+			'backup-configure':'Configurer',
+			'backup-disable':'Désactiver',
+			'backup-destroy':'Détruire',
+			'successful-save':'sauvegarde réussie'
 		},
 		'en_US': {
 			'registered-ip': 'registered IP address',
@@ -128,9 +138,19 @@ var BackupPC = (function () {
 			'max-quota' : 'quota limit for',
 			'net-diag': 'network diagnostic',
 			'rm-backup': 'supprimer ce compte',
+			'add-ip': 'register a new IP address',
+			'new-ip-for': 'New IP address for',
+			'syntax-error': 'Syntax error',
 			'remove-backup-confirm': (name) => `WARNING !\nYou\'re about to remove "${name}",\nand all its saved files !\nDo you want to continue ? (irreversible)`,
 			'register-ip-warning': 'WARNING !\nRegister this IP address only if it is permanently associated to this machine.\nContinue ?',
-			'session-expired':'Your session has expired.\nReload page ?'
+			'session-expired':'Your session has expired.\nReload page ?',
+			'backup-launch':'Launch backup',
+			'backup-new-ip':'Register new IP',
+			'backup-ssh-key':'Update SSH key',
+			'backup-configure':'Configure',
+			'backup-disable':'Disable',
+			'backup-destroy':'Destroy',
+			'successful-save':'successfully saved'
 		}
 	};
 
@@ -169,6 +189,25 @@ var BackupPC = (function () {
 		if (_language in _text)
 			return (text in _text[_language])?_text[_language][text]:text;
 		return (text in _text.en_US)?_text.en_US[text]:text;
+	}
+
+	var _obj2html = function(obj)
+	{
+		if (typeof obj === 'string' || obj instanceof String)
+			return document.createTextNode(obj);
+		const el = document.createElement(obj.tag);
+		if ('attributes' in obj)
+		{
+			for (name in obj.attributes)
+				el.setAttribute(name,obj.attributes[name]);
+		}
+		if ('childs' in obj)
+		{
+			for (child of obj.childs)
+				el.appendChild(_obj2html(child));
+		}
+
+		return el;
 	}
 
 	var _human_size = function(size)
@@ -343,7 +382,7 @@ var BackupPC = (function () {
 		_print_text_in('status-tcp',(data.tcp)?_('con_success'):_('con_failed'));
 		_print_text_in('status-ssh',(data.ssh)?_('con_success'):_('con_failed'));
 		_print_text_in('status-rsync',data.rsync);
-		_change_button('register-ip',(! data.known));
+		_change_button('register-ip',data.ping && data.tcp && data.ssh && (! data.known));
 		_update_status();
 	}
 
@@ -550,11 +589,23 @@ var BackupPC = (function () {
 	// mise à jour de la liste des sauvegardes
 	var _update_backups_list = function()
 	{
+//						<button type="button" class="btn btn-danger btn-sm bi-trash" onclick="backuppc.remove_backup(this)" title="${_('rm-backup')}"></button>
+//						<button type="button" class="btn btn-primary btn-sm bi-pen" data-backupid="${aid}" onclick="backuppc.edit_backup(this)" title="${_('add-ip')}"></button>
 		_aja()
 			.method('get')
 			.url('/backups')
 			.on('200',function (data) {
 				_print_text_in('last-backups-update',_local_date(Math.round(Date.now() / 1000)));
+/*				const dropdown_menu = `<ul class="dropdown-menu">
+	<li class="dropdown-item action">${_('backup-launch')}</li>
+	<li class="dropdown-item action">${_('backup-new-ip')}</li>
+	<li class="dropdown-item action">${_('backup-ssh-key')}</li>
+	<li class="dropdown-item action" onclick="alert('bijour')">${_('backup-configure')}</li>
+	<li class="dropdown-divider"></li>
+	<li class="dropdown-item action text-warning">${_('backup-disable')}</li>
+	<li class="dropdown-divider"></li>
+	<li class="dropdown-item action text-danger">${_('backup-destroy')}</li>
+</ul>`;*/
 				let body = document.getElementById('admin-backups-list');
 				body.innerHTML = '';
 				for (aid in data)
@@ -563,11 +614,14 @@ var BackupPC = (function () {
 					let state = ((! ('reason' in data[aid])) || (data[aid]['reason'] === ''))?(data[aid]['state'] ?? 'unknown'):(data[aid]['reason'] ?? 'unkown');
 					if (state in _class)
 						child.classList.add(_class[state]);
+//						<a class="dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" href="#">${aid}</a>
+//						${dropdown_menu}
 					child.innerHTML = `<td data-key="${aid}" class="cell-center">
-						<button type="button" class="btn btn-danger btn-sm bi-trash" onclick="backuppc.remove_backup(this)" title="${_('rm-backup')}"></button>
 						<button type="button" class="btn btn-primary btn-sm bi-broadcast" onclick="backuppc.check_access(this)" title="${_('net-diag')}"></button>
 					</td>
-					<td>${aid}</td>
+					<td>
+						<a href="#" data-key="${aid}" onclick="backuppc.edit_backup(this)">${aid}</a>
+					</td>
 					<td class="cell-login">${data[aid]['user_id']}</td>
 					<td class="cell-login">${data[aid]['ssh_user']}</td>
 					<td class="cell-state" title="${data[aid]['error'] ?? ''}">${_(state)}</td>
@@ -627,15 +681,29 @@ var BackupPC = (function () {
 				for (key in data)
 				{
 					let child = document.createElement('tr');
-					child.dataset.key = key;
-					child.innerHTML = `<td></td>
-					<td data-key="${key}" data-index="backup_id">${data[key]['backup_id']}</td>
-					<td data-key="${key}" data-index="ip" class="ip-address">${data[key]['ip']}</td>
-					<td data-key="${key}" data-index="used" class="cell-count">${data[key]['used']}</td>`;
+					child.dataset.ip = data[key]['ip'];
+					child.dataset.backup_id = data[key]['backup_id'];
+					child.innerHTML = `<td class="cell-center">
+						<button type="button" class="btn btn-danger btn-sm bi-trash" onclick="backuppc.remove_ip(this)"></button>
+					</td>
+					<td data-index="backup_id">${data[key]['backup_id']}</td>
+					<td data-index="ip" class="ip-address">${data[key]['ip']}</td>
+					<td data-index="used" class="cell-count">${data[key]['used']}</td>`;
 					list.appendChild(child);
 				}
 			})
-			.go();		
+			.go();
+	}
+
+	var _close_tab = function(backup_id)
+	{
+		const tab = document.getElementById(`${backup_id}-tab`);
+		const contents = document.getElementById(`edit-${backup_id}`);
+		bootstrap.Tab.getInstance(tab).dispose();
+		tab.remove();
+		contents.remove();
+		const backups = new bootstrap.Tab(document.getElementById('backups-tab'));
+		backups.show();
 	}
 
 	// constructeur
@@ -1017,7 +1085,7 @@ var BackupPC = (function () {
 			.on('200',function (obj) {
 				window.alert(obj.message);
 			})
-			.go();		
+			.go();
 	}
 
 	construct.prototype.check_access = function(element)
@@ -1040,17 +1108,133 @@ var BackupPC = (function () {
 			.go();		
 	}
 
-	construct.prototype.remove_backup = function(element)
+	construct.prototype.edit_backup = function(element)
 	{
-		if (! window.confirm(_('remove-backup-confirm')(element.parentElement.dataset.key)))
+		const backup_id = element.dataset.key;
+		if (document.getElementById(`${backup_id}-tab`) !== null)
+		{
+			(new bootstrap.Tab(document.getElementById(`${backup_id}-tab`))).show();
+			return;
+		}
+		const admin_tabs = document.getElementById('admin-backups');
+		const admin_contents = document.getElementById('admin-backups-content');
+		const tab = document.createElement('li');
+		tab.className = 'nav_item';
+		const button = document.createElement('button');
+		button.className = 'nav-link';
+		button.id = `${backup_id}-tab`;
+		button.innerText = backup_id;
+		button.setAttribute('data-bs-target',`#edit-${backup_id}`);
+		tab.appendChild(button);
+		const tab_contents = document.createElement('div');
+		tab_contents.className = 'tab-pane fade flex-container';
+		tab_contents.id = `edit-${backup_id}`;
+		tab_contents.setAttribute('role','tabpanel');
+		tab_contents.setAttribute('aria-labelledby',`${backup_id}-tab`);
+		admin_contents.appendChild(tab_contents);
+		admin_tabs.appendChild(tab);
+		const tabTrigger = new bootstrap.Tab(button)
+		button.addEventListener('click', event => {
+			event.preventDefault();
+			tabTrigger.show();
+		});
+		tabTrigger.show();
+		_aja()
+			.method('get')
+			.type('html')
+			.url('/template:edit-backup')
+			.on('200',function (data) {
+				tab_contents.innerHTML = data;
+				tab_contents.querySelectorAll('button').forEach(
+					function (node,index) {
+						node.setAttribute('data-backup_id',backup_id);
+					}
+				);
+				_aja()
+					.method('get')
+					.url(`/backups/get:${backup_id}`)
+					.on('200',function (data) {
+						for (name in data)
+						{
+							const el = tab_contents.querySelector(`[name=${name}]`);
+							if (el === null)
+								continue;
+							el.value = data[name];
+						}
+					})
+					.go();
+			})
+			.go();
+	}
+
+	construct.prototype.close_tab = function(element)
+	{
+		_close_tab(element.dataset.backup_id);
+	}
+
+	construct.prototype.save_backup = function(element)
+	{
+		const backup_id = element.dataset.backup_id;
+		element.setAttribute('disabled','');
+		element.classList.add('working');
+		const tab_contents = document.getElementById(`edit-${backup_id}`);
+		const fields = tab_contents.querySelectorAll('[name]:not([readonly])');
+		const data = {};
+		for (field of fields)
+			data[field.getAttribute('name')] = field.value;
+		console.log(data);
+		_aja()
+			.method('put')
+			.url(`/backups/save:${backup_id}`)
+			.body(data)
+			.on('200',function (obj) {
+				window.alert(_('successful-save'));
+				_update_ip_addresses_list();
+				_close_tab(backup_id);
+			})
+			.on('400',function (obj) {
+			})
+			.go();
+
+	}
+
+	construct.prototype.disable_backup = function(element)
+	{
+		window.alert('not implemented');
+	}
+
+	construct.prototype.destroy_backup = function(element)
+	{
+		const backup_id = element.dataset.backup_id;
+		if (! window.confirm(_('remove-backup-confirm')(backup_id)))
 			return;
 		element.setAttribute('disabled','');
 		element.classList.add('working');
 		_aja()
 			.method('get')
-			.url(`/backups/remove:${element.parentElement.dataset.key}`)
+			.url(`/backups/remove:${backup_id}`)
 			.on('200',function (data) {
+				element.removeAttribute('disabled');
+				element.classList.remove('working');
 				_update_backups_list();
+				_update_ip_addresses_list();
+				_close_tab(backup_id);
+			})
+			.go();
+	}
+
+	construct.prototype.remove_ip = function(element)
+	{
+		if (! window.confirm(_('confirm')))
+			return;
+		element.setAttribute('disabled','');
+		element.classList.add('working');
+		let dataset = element.parentElement.parentElement.dataset;
+		_aja()
+			.method('get')
+			.url(`/ip-addresses/remove:${dataset.backup_id},${dataset.ip}`)
+			.on('200',function (data) {
+				_update_ip_addresses_list();
 				element.removeAttribute('disabled');
 				element.classList.remove('working');
 			})

@@ -44,7 +44,7 @@ class network
 		{
 			if ((self::$error_code !== 255)
 				&& (count($output) > 0)
-				&& preg_match('|^rsync\h+(version\h+[^\n\r]+)|',$output[0],$matches))
+				&& preg_match('|^rsync\h+version\h+([\d.]+)|',$output[0],$matches))
 				$rsync_version = $matches[1];
 		}
 		return self::$error_code;
