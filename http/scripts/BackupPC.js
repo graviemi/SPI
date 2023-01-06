@@ -1083,7 +1083,7 @@ var BackupPC = (function () {
 				'excluded':document.getElementById('excluded-paths').value,
 			})
 			.on('200',function (obj) {
-				window.alert(obj.message);
+				window.alert(obj.data);
 			})
 			.go();
 	}
