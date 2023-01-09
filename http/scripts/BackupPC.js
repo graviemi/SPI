@@ -280,7 +280,7 @@ var BackupPC = (function () {
 	{
 		return aja().on('403',function (obj) {
 			if (window.confirm(_('session-expired')))
-				location.reload();
+				setTimeout(function () {location.reload()},1000);
 		});
 	}
 
@@ -617,11 +617,11 @@ var BackupPC = (function () {
 //						<a class="dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" href="#">${aid}</a>
 //						${dropdown_menu}
 					child.innerHTML = `<td data-key="${aid}" class="cell-center">
+						<button type="button" class="btn btn-success btn-sm bi-caret-right" onclick="backuppc.launch_backup(this)" title="${_('launch-backup')}"></button>
 						<button type="button" class="btn btn-primary btn-sm bi-broadcast" onclick="backuppc.check_access(this)" title="${_('net-diag')}"></button>
+						<button type="button" class="btn btn-primary btn-sm bi-tools" onclick="backuppc.edit_backup(this)" title="${_('config-backup')}"></button>
 					</td>
-					<td>
-						<a href="#" data-key="${aid}" onclick="backuppc.edit_backup(this)">${aid}</a>
-					</td>
+					<td>${aid}</td>
 					<td class="cell-login">${data[aid]['user_id']}</td>
 					<td class="cell-login">${data[aid]['ssh_user']}</td>
 					<td class="cell-state" title="${data[aid]['error'] ?? ''}">${_(state)}</td>
@@ -1088,6 +1088,22 @@ var BackupPC = (function () {
 			.go();
 	}
 
+	construct.prototype.launch_backup = function(element)
+	{
+		const backup_id = element.parentElement.dataset.key;
+		element.setAttribute('disabled','');
+		element.classList.add('working');
+		_aja()
+			.method('get')
+			.url(`/backups/launch:${backup_id}`)
+			.on('200',function (data) {
+				element.removeAttribute('disabled');
+				element.classList.remove('working');
+				setTimeout(_update_backups_list,1000);
+			})
+			.go();		
+	}
+
 	construct.prototype.check_access = function(element)
 	{
 		element.setAttribute('disabled','');
@@ -1110,7 +1126,7 @@ var BackupPC = (function () {
 
 	construct.prototype.edit_backup = function(element)
 	{
-		const backup_id = element.dataset.key;
+		const backup_id = element.parentElement.dataset.key;
 		if (document.getElementById(`${backup_id}-tab`) !== null)
 		{
 			(new bootstrap.Tab(document.getElementById(`${backup_id}-tab`))).show();
@@ -1126,6 +1142,9 @@ var BackupPC = (function () {
 		button.innerText = backup_id;
 		button.setAttribute('data-bs-target',`#edit-${backup_id}`);
 		tab.appendChild(button);
+/*		const close_b = document.createElement('span');
+		close_b.className = 'bi-x-square';
+		tab.appendChild(close_b);*/
 		const tab_contents = document.createElement('div');
 		tab_contents.className = 'tab-pane fade flex-container';
 		tab_contents.id = `edit-${backup_id}`;
@@ -1182,15 +1201,14 @@ var BackupPC = (function () {
 		const data = {};
 		for (field of fields)
 			data[field.getAttribute('name')] = field.value;
-		console.log(data);
 		_aja()
 			.method('put')
 			.url(`/backups/save:${backup_id}`)
 			.body(data)
 			.on('200',function (obj) {
 				window.alert(_('successful-save'));
-				_update_ip_addresses_list();
 				_close_tab(backup_id);
+				_update_ip_addresses_list();
 			})
 			.on('400',function (obj) {
 			})

@@ -77,11 +77,9 @@ class websocketd
 		if (! backuppc::user_own(self::$username,$backup_id))
 		{
 			self::_message('message','not-owner');
-//			self::_message('message','sauvegarde impossible vous n\'êtes pas propriétaire du compte');
 			return false;
 		}
 		_bootstrap::db()->add_dynamic_ip($backup_id,network::get_ip());
-// Got reply: ok: requested backup of graviemi_michel-latitude-7480 (doIncr)
 		$output = [];
 		$error_code = 0;
 		if (@exec(sprintf('/usr/local/BackupPC/bin/BackupPC_serverMesg backup %s %s %s doIncr',$backup_id,$backup_id,self::$username),$output,$error_code))
@@ -92,20 +90,6 @@ class websocketd
 		else
 			self::_message('error','backup request failed');
 
-/*		$command = sprintf('%s/BackupPC_dump -i %s',_bootstrap::get('BACKUPPC_BIN_PATH'),$backup_id);
-		self::_exec($command,
-			function($stream) {
-				while (strlen($line = stream_get_line($stream,0,PHP_EOL)) > 0)
-				{
-					if (strncmp($line,'dump failed: DumpPreUserCmd returned error',42) === 0)
-						websocketd::_message('message','Votre quota est épuisé.');
-					elseif ($line === 'incr backup complete')
-						websocketd::_message('message','Sauvegarde terminée.');
-				}
-			},
-			function($stream) { websocketd::_message('log',stream_get_contents($stream)); }
-		);
-		_bootstrap::db()->update_quota(self::$username,backuppc::quota(self::$username));*/
 	}
 
 	protected static function _delete(string $path) : int

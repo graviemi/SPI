@@ -47,7 +47,8 @@ class services
 				'/backups/remove' => ['_service_backups_remove','application/json',true,false],
 				'/backups/ips' => ['_service_add_ip','application/json',true,false],
 				'/backups/add-ip' => ['_service_add_ip','application/json',true,false],
-				'/backups/get' => ['_service_get_backup','application/json',true,false]
+				'/backups/get' => ['_service_get_backup','application/json',true,false],
+				'/backups/launch' => ['_service_backup_launch','application/json',true,false]
 			],
 			'post' => [
 				'/backuppc/main' => ['_service_backuppc',null,true]
@@ -380,6 +381,21 @@ class services
 		}
 	}
 
+	// lance une sauvegarde manuelle
+	protected static function _service_backup_launch(string $backup_id)
+	{
+		_bootstrap::db()->add_dynamic_ip($backup_id,network::get_ip());
+		$output = [];
+		$error_code = 0;
+		if (@exec(sprintf('/usr/local/BackupPC/bin/BackupPC_serverMesg backup %s %s %s doIncr',$backup_id,$backup_id,self::$username),$output,$error_code))
+		{
+			if ($error_code !== 0)
+				self::_message('error',implode(PHP_EOL,$output));
+		}
+		else
+			self::_message('error','backup request failed');
+	}
+
 	// vérfie les accès réseau à un compte de sauvegarde
 	protected static function _service_access(string $backup_id)
 	{
@@ -572,8 +588,15 @@ class services
 			server::json(403,'forbidden');
 			return;
 		}
+		ldap_set_option(null,LDAP_OPT_X_TLS_REQUIRE_CERT,LDAP_OPT_X_TLS_NEVER);
 		if (($ldap = ldap_connect(_bootstrap::get('LDAP_URI'))) === false)
 			throw new exception('connexion serveur ldap impossible');
+//		ldap_set_option(null,LDAP_OPT_X_TLS_REQUIRE_CERT,LDAP_OPT_X_TLS_NEVER);
+		ldap_set_option($ldap,LDAP_OPT_PROTOCOL_VERSION,3);
+		ldap_set_option($ldap,LDAP_OPT_REFERRALS,0);
+		ldap_set_option(NULL, LDAP_OPT_DEBUG_LEVEL, 7);
+		if (! @ldap_start_tls($ldap))
+			throw new exception('échec de la connexion tls %s (%d)',ldap_error($ldap),ldap_errno($ldap));
 		if (($result = ldap_search($ldap,_bootstrap::get('LDAP_BASE'),
 			sprintf(_bootstrap::get('LDAP_REQUEST'),strtolower($identity['login'])),['dn'])) === false)
 		{
@@ -581,13 +604,12 @@ class services
 			return;
 		}
 		$data = ldap_get_entries($ldap,$result);
-		echo json_encode($data).PHP_EOL;
+//		echo json_encode($data).PHP_EOL;
 		if ((! is_array($data)) || ($data['count'] !== 1))
 		{
 			server::json(403,'forbidden');
 			return;
 		}
-		ldap_set_option($ldap,LDAP_OPT_PROTOCOL_VERSION,3);
 		if (@ldap_bind($ldap,$data[0]['dn'],$identity['password']) === true)
 		{
 			self::$session->start();

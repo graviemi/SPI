@@ -4,8 +4,8 @@
 
 $tabs = [
 	['catalog','files-catalog',true,'bi-hdd'],
-	['cart','recover-cart',false,'bi-cart',' <span id="cart-count" class="badge btn-info">0</span>'],
-	['trash','trash-bucket',false,'bi-trash',' <span id="trash-count" class="badge btn-danger">0</span>']
+	['cart','recover-cart',false,'bi-cart',' <span id="cart-count" class="badge text-bg-info">0</span>'],
+	['trash','trash-bucket',false,'bi-trash',' <span id="trash-count" class="badge text-bg-danger">0</span>']
 ];
 
 foreach ($tabs as $tab)
