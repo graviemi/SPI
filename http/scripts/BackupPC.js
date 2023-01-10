@@ -18,17 +18,18 @@ var BackupPC = (function () {
 			'lost_con': 'Connexion perdue.\nRecharger la page ?',
 			'session-expired': 'Session expirée.\nRecharger la page ?',
 			'Status_idle': 'oisif',
-			'Status_backup_starting': 'début de la sauvegarde',
-			'Status_backup_in_progress': 'sauvegarde en cours',
+			'Status_backup_starting': 'démarrage',
+			'Status_backup_in_progress': 'en cours',
 			'Status_restore_starting': 'début de la restauration',
 			'Status_restore_in_progress': 'restauration en cours',
 			'Status_link_pending': 'en attente de l\'édition de liens',
 			'Status_link_running': 'édition de liens en cours',
-			'Reason_backup_done': 'sauvegarde terminée',
+			'Reason_backup_done': 'terminé',
 			'Reason_restore_done': 'restauration terminée',
 			'Reason_archive_done': 'archivage terminé',
-			'Reason_nothing_to_do': 'rien à faire',
-			'Reason_backup_failed': 'la sauvegarde a échoué',
+			'Reason_nothing_to_do': 'bon',
+			'Reason_unplug': 'déconnecté',
+			'Reason_backup_failed': 'échec',
 			'Reason_restore_failed': 'la restauration a échoué',
 			'Reason_archive_failed': 'l\'archivage a échoué',
 			'Reason_no_ping': 'pas de ping',
@@ -89,17 +90,18 @@ var BackupPC = (function () {
 			'lost_con': 'Connection lost.\nReload page ?',
 			'session-expired': 'Session expired.\nReload page ?',
 			'Status_idle': 'idle',
-			'Status_backup_starting': 'backup starting',
-			'Status_backup_in_progress': 'backup in progress',
+			'Status_backup_starting': 'starting',
+			'Status_backup_in_progress': 'in progress',
 			'Status_restore_starting': 'restore starting',
 			'Status_restore_in_progress': 'restore in progress',
 			'Status_link_pending': 'link pending',
 			'Status_link_running': 'link running',
-			'Reason_backup_done': 'backup done',
+			'Reason_backup_done': 'done',
 			'Reason_restore_done': 'restore done',
 			'Reason_archive_done': 'archive done',
-			'Reason_nothing_to_do': 'nothing to do',
-			'Reason_backup_failed': 'backup failed',
+			'Reason_nothing_to_do': 'good',
+			'Reason_unplug': 'unplugged',
+			'Reason_backup_failed': 'fail',
 			'Reason_restore_failed': 'restore failed',
 			'Reason_archive_failed': 'archive failed',
 			'Reason_no_ping': 'no ping',
@@ -156,6 +158,7 @@ var BackupPC = (function () {
 
 	var _class = {
 		'Reason_backup_done': 'status-success',
+		'Reason_unplug': 'status-unplug',
 		'Reason_backup_failed': 'status-danger',
 		'Reason_no_ping': 'status-warning',
 		'Status_backup_starting': 'bg-success',
@@ -589,33 +592,21 @@ var BackupPC = (function () {
 	// mise à jour de la liste des sauvegardes
 	var _update_backups_list = function()
 	{
-//						<button type="button" class="btn btn-danger btn-sm bi-trash" onclick="backuppc.remove_backup(this)" title="${_('rm-backup')}"></button>
-//						<button type="button" class="btn btn-primary btn-sm bi-pen" data-backupid="${aid}" onclick="backuppc.edit_backup(this)" title="${_('add-ip')}"></button>
 		_aja()
 			.method('get')
 			.url('/backups')
 			.on('200',function (data) {
 				_print_text_in('last-backups-update',_local_date(Math.round(Date.now() / 1000)));
-/*				const dropdown_menu = `<ul class="dropdown-menu">
-	<li class="dropdown-item action">${_('backup-launch')}</li>
-	<li class="dropdown-item action">${_('backup-new-ip')}</li>
-	<li class="dropdown-item action">${_('backup-ssh-key')}</li>
-	<li class="dropdown-item action" onclick="alert('bijour')">${_('backup-configure')}</li>
-	<li class="dropdown-divider"></li>
-	<li class="dropdown-item action text-warning">${_('backup-disable')}</li>
-	<li class="dropdown-divider"></li>
-	<li class="dropdown-item action text-danger">${_('backup-destroy')}</li>
-</ul>`;*/
 				let body = document.getElementById('admin-backups-list');
 				body.innerHTML = '';
 				for (aid in data)
 				{
 					let child = document.createElement('tr');
 					let state = ((! ('reason' in data[aid])) || (data[aid]['reason'] === ''))?(data[aid]['state'] ?? 'unknown'):(data[aid]['reason'] ?? 'unkown');
+					if (data[aid]['error'] === 'lost network connection during backup')
+						state = 'Reason_unplug';
 					if (state in _class)
 						child.classList.add(_class[state]);
-//						<a class="dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" href="#">${aid}</a>
-//						${dropdown_menu}
 					child.innerHTML = `<td data-key="${aid}" class="cell-center">
 						<button type="button" class="btn btn-success btn-sm bi-caret-right" onclick="backuppc.launch_backup(this)" title="${_('launch-backup')}"></button>
 						<button type="button" class="btn btn-primary btn-sm bi-broadcast" onclick="backuppc.check_access(this)" title="${_('net-diag')}"></button>

@@ -1742,7 +1742,7 @@ $Conf{CompressLevel} = 3;
 # For rsync, this is passed onto rsync_bpc using the --timeout argument,
 # which is based on any I/O, so you could likely reduce this value.
 #
-$Conf{ClientTimeout} = 72000;
+$Conf{ClientTimeout} = 600;
 
 #
 # Maximum number of log files we keep around in each PC's directory

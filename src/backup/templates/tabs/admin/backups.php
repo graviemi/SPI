@@ -17,10 +17,10 @@ namespace backup;
 				<th class="cell-center"><?= lang::uf('backup-reason') ?></th>
 				<th class="cell-center"><?= lang::uf('backup-date') ?></th>
 				<th class="cell-count"><?= lang::uf('backup-fails') ?></th>
-				<th class="cell-center">IP</th>
-				<th class="cell-center">ping</th>
-				<th class="cell-center">TCP</th>
-				<th class="cell-center">SSH</th>
+				<th class="ip-address">IP</th>
+				<th class="cell-check">ping</th>
+				<th class="cell-check">TCP</th>
+				<th class="cell-check">SSH</th>
 				<th class="cell-center">Rsync</th>
 			</tr>
 		</thead>

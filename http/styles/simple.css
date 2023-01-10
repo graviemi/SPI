@@ -57,6 +57,10 @@ body {
 	font-weight: bold;
 }
 
+.fixed-table {
+	table-layout: fixed;
+}
+
 .catalog-name {
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -84,14 +88,16 @@ body {
 }
 
 .catalog-command {
-	width: 130px;
+	width: 150px;
 	text-align: center;
 	white-space: nowrap;
+	overflow: hidden;
 }
 
 .cell-login {
-	with:150px;
+	width: 160px;
 	text-align: center;
+	overflow: hidden;
 }
 
 .one-button {
@@ -100,7 +106,7 @@ body {
 }
 
 .ip-address {
-	width: 150px;
+	width: 160px;
 	text-align: center;
 }
 
@@ -110,17 +116,22 @@ body {
 }
 
 .diag-rsync {
-	width: 150px;
+	width: 120px;
 	text-align: center;
 }
 
 .cell-count {
-	width: 100px;
+	width: 80px;
+	text-align: center;
+}
+
+.cell-count {
+	width: 64px;
 	text-align: center;
 }
 
 .cell-state {
-	width: 180px;
+	width: 150px;
 	text-align: center;
 	cursor: default;
 }
@@ -135,6 +146,10 @@ body {
 
 .status-warning {
 	background-color: #ffffe0;
+}
+
+.status-unplug {
+	background-color: #a370f7;
 }
 
 .status-danger {
