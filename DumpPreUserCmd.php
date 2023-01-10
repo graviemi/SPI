@@ -12,6 +12,9 @@ use tools\template,
 if (($user = _bootstrap::db()->user($argv[1])) === null)
 	throw new exception('DumpPreUserCmd : user unknown "%s"',$argv[1]);
 
+if (isset($argv[2]) && (! file_exists($filename = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$argv[2]))))
+	touch($filename);
+
 if ($user['quota'] > $user['max_quota'])
 {
 	error_log(sprintf('%s : Quota de l\'utilisateur %s dépassé (%s / %s). Sauvegarde annulée'.PHP_EOL,date('d/m/Y H:i:s'),$argv[1],str::human_size($user['quota']),str::human_size($user['max_quota'])),3,_bootstrap::get('BACKUPPC_CONF_PATH').'/quotas.log');

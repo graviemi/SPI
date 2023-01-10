@@ -1834,8 +1834,8 @@ $Conf{MaxOldPerPCLogFiles} = 12;
 # needs to be a full path and you can't include shell syntax like
 # redirection and pipes; put that in a script if you need it.
 #
-$Conf{DumpPreUserCmd}     = '<?= $this['BACKUPPC_CONF_PATH'] ?>/DumpPreUserCmd.php $user';
-$Conf{DumpPostUserCmd}    = '<?= $this['BACKUPPC_CONF_PATH'] ?>/DumpPostUserCmd.php $user';
+$Conf{DumpPreUserCmd}     = '<?= $this['BACKUPPC_CONF_PATH'] ?>/DumpPreUserCmd.php $user $client';
+$Conf{DumpPostUserCmd}    = '<?= $this['BACKUPPC_CONF_PATH'] ?>/DumpPostUserCmd.php $user $client';
 $Conf{DumpPreShareCmd}    = undef;
 $Conf{DumpPostShareCmd}   = undef;
 $Conf{RestorePreUserCmd}  = undef;
