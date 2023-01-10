@@ -401,12 +401,13 @@ class services
 	{
 		$backup = _bootstrap::db()->backup($backup_id);
 		$ip = network::resolv($backup_id);
+		$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
 		$version = null;
 		echo json_encode([
 			'ip' => $ip ?? _('inconnu'),
 			'ping' => ($ip !== null) && network::check_ping($ip),
 			'tcp22' => $tcp22 = (($ip !== null) && network::check_tcp($ip,22)),
-			'ssh' => $tcp22 && (network::check_ssh_rsync($ip,$backup['ssh_user'],$version,[['-i',_bootstrap::get('BACKUPPC_CONF_PATH').'/.ssh/id_rsa'],['-o','PasswordAuthentication=no']]) !== 255),
+			'ssh' => $tcp22 && (network::check_ssh_rsync($ip,$backup['ssh_user'],$version,$configuration['RsyncClientPath']  ?? 'rsync',[['-i',_bootstrap::get('BACKUPPC_CONF_PATH').'/.ssh/id_rsa'],['-o','PasswordAuthentication=no']]) !== 255),
 			'rsync' => (preg_match('|^(version [^ ]+)|i',$version,$matches))?$matches[1]:($version ?? _('unknown'))
 		]);
 	}

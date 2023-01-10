@@ -205,7 +205,8 @@ class websocketd
 		$code = -1;
 		if ($ip !== null)
 		{
-			$code = network::check_ssh_rsync($ip,$backup['ssh_user'],$version);
+			$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
+			$code = network::check_ssh_rsync($ip,$backup['ssh_user'],$version,$configuration['RsyncClientPath']  ?? 'rsync');
 			if (preg_match('|^(version [^ ]+)|i',$version,$matches))
 				$version = $matches[1];
 		}

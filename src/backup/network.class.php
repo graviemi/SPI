@@ -33,14 +33,14 @@ class network
 		return @fclose(fsockopen($ip, $port, self::$error_code, self::$error_message, 1));
 	}
 
-	public static function check_ssh_rsync(string $ip, string $user, &$rsync_version, array $extra_args = []) : int
+	public static function check_ssh_rsync(string $ip, string $user, &$rsync_version, string $rsync_path = 'rsync', array $extra_args = []) : int
 	{
 		$extra = '';
 		foreach ($extra_args as $values)
 			$extra .= sprintf(' %s %s',$values[0],$values[1]);
 		$output = [];
 		$rsync_version = null;
-		if (@exec(sprintf('ssh -o StrictHostKeyChecking=no -o ConnectTimeout=1%s %s@%s "rsync --version"',$extra,$user,$ip),$output,self::$error_code) !== false)
+		if (@exec(sprintf('ssh -o StrictHostKeyChecking=no -o ConnectTimeout=1%s %s@%s "%s --version"',$extra,$user,$ip,$rsync_path),$output,self::$error_code) !== false)
 		{
 			if ((self::$error_code !== 255)
 				&& (count($output) > 0)
