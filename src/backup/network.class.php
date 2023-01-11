@@ -76,7 +76,8 @@ class network
 			if ($ssh_key === $backup['ssh_key'])
 				return $ip;
 		}
-		return null;
+		foreach (self::$ips as $ip => $data)
+			return $ip;
 	}
 
 	public static function ssh_key(string $ip) : ?string
