@@ -2,9 +2,17 @@
 
 namespace backup;
 
-?><div class="top-bar">
-	<?= lang::uf('last-update') ?> : <span id="last-backups-update"></span>
-	<button type="button" class="btn btn-primary btn-sm bi-arrow-repeat" onclick="backuppc.update_backups_list()"></button>
+?><div class="row top-bar">
+	<div class="col">
+		<?= lang::uf('last-update') ?> : <span id="last-backups-update"></span>
+		<button type="button" class="btn btn-primary btn-sm bi-arrow-repeat" onclick="backuppc.update_backups_list()"></button>
+	</div>
+	<div class="col text-end">
+		<span id="backups-total"></span> /
+		<span id="backups-no-ping"></span> /
+		<span id="backups-fail"></span> /
+		<span id="backups-unplug"></span>
+	</div>
 </div>
 <div class="scrollable">
 	<table class="table table-hover">

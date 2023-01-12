@@ -598,6 +598,7 @@ var BackupPC = (function () {
 			.on('200',function (data) {
 				_print_text_in('last-backups-update',_local_date(Math.round(Date.now() / 1000)));
 				let body = document.getElementById('admin-backups-list');
+				let counts = [0,0,0];
 				body.innerHTML = '';
 				for (aid in data)
 				{
@@ -605,6 +606,17 @@ var BackupPC = (function () {
 					let state = ((! ('reason' in data[aid])) || (data[aid]['reason'] === ''))?(data[aid]['state'] ?? 'unknown'):(data[aid]['reason'] ?? 'unkown');
 					if (data[aid]['error'] === 'lost network connection during backup')
 						state = 'Reason_unplug';
+					switch (state) {
+						case 'Reason_unplug':
+							counts[0]++;
+							break;
+						case 'Reason_backup_failed':
+							counts[1]++;
+							break;
+						case 'Reason_no_ping':
+							counts[2]++;
+							break;
+					}
 					if (state in _class)
 						child.classList.add(_class[state]);
 					child.innerHTML = `<td data-key="${aid}" class="cell-center">
@@ -625,6 +637,10 @@ var BackupPC = (function () {
 					<td class="diag-rsync"><span class="bi-question"></span></td>`;
 					body.appendChild(child);
 				}
+				document.getElementById('backups-total').innerText = `total : ${Object.keys(data).length}`;
+				document.getElementById('backups-unplug').innerText = `${_('Reason_unplug')} : ${counts[0]}`;
+				document.getElementById('backups-fail').innerText = `${_('Reason_backup_failed')} : ${counts[1]}`;
+				document.getElementById('backups-no-ping').innerText = `${_('Reason_no_ping')} : ${counts[2]}`;
 			})
 			.go();		
 	}
