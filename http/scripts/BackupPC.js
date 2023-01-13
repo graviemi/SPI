@@ -28,7 +28,7 @@ var BackupPC = (function () {
 			'Reason_restore_done': 'restauration terminée',
 			'Reason_archive_done': 'archivage terminé',
 			'Reason_nothing_to_do': 'bon',
-			'Reason_unplug': 'déconnecté',
+			'Reason_unplug': 'déconnexion',
 			'Reason_backup_failed': 'échec',
 			'Reason_restore_failed': 'la restauration a échoué',
 			'Reason_archive_failed': 'l\'archivage a échoué',
@@ -100,7 +100,7 @@ var BackupPC = (function () {
 			'Reason_restore_done': 'restore done',
 			'Reason_archive_done': 'archive done',
 			'Reason_nothing_to_do': 'good',
-			'Reason_unplug': 'unplugged',
+			'Reason_unplug': 'disconnection',
 			'Reason_backup_failed': 'fail',
 			'Reason_restore_failed': 'restore failed',
 			'Reason_archive_failed': 'archive failed',
@@ -185,6 +185,7 @@ var BackupPC = (function () {
 	var _catalog = {};
 	var _cart = {};
 	var _trash = {};
+	var _reloaded = false;
 
 	// méthodes privées
 	var _ = function(text)
@@ -194,6 +195,14 @@ var BackupPC = (function () {
 		return (text in _text.en_US)?_text.en_US[text]:text;
 	}
 
+	var _reload = function()
+	{
+		if (! _reloaded)
+		{
+			_reloaded = true; 
+			location.reload();
+		}
+	}
 	var _obj2html = function(obj)
 	{
 		if (typeof obj === 'string' || obj instanceof String)
@@ -283,7 +292,7 @@ var BackupPC = (function () {
 	{
 		return aja().on('403',function (obj) {
 			if (window.confirm(_('session-expired')))
-				setTimeout(function () {location.reload()},1000);
+				_reload();
 		});
 	}
 
@@ -598,7 +607,7 @@ var BackupPC = (function () {
 			.on('200',function (data) {
 				_print_text_in('last-backups-update',_local_date(Math.round(Date.now() / 1000)));
 				let body = document.getElementById('admin-backups-list');
-				let counts = [0,0,0];
+				let counts = [0,0,0,0];
 				body.innerHTML = '';
 				for (aid in data)
 				{
@@ -615,6 +624,10 @@ var BackupPC = (function () {
 							break;
 						case 'Reason_no_ping':
 							counts[2]++;
+							break;
+						case 'Status_backup_starting':
+						case 'Status_backup_in_progress':
+							counts[3]++;
 							break;
 					}
 					if (state in _class)
@@ -638,6 +651,7 @@ var BackupPC = (function () {
 					body.appendChild(child);
 				}
 				document.getElementById('backups-total').innerText = `total : ${Object.keys(data).length}`;
+				document.getElementById('backups-running').innerText = `${_('Status_backup_in_progress')} : ${counts[3]}`;
 				document.getElementById('backups-unplug').innerText = `${_('Reason_unplug')} : ${counts[0]}`;
 				document.getElementById('backups-fail').innerText = `${_('Reason_backup_failed')} : ${counts[1]}`;
 				document.getElementById('backups-no-ping').innerText = `${_('Reason_no_ping')} : ${counts[2]}`;
@@ -727,7 +741,7 @@ var BackupPC = (function () {
 			if (obj.name === 'unauthorized')
 			{
 				window.confirm(obj.data)
-				location.reload();
+				_reload();
 			}
 			else if (obj.name === 'log')
 				console.log(obj.data);
@@ -749,7 +763,7 @@ var BackupPC = (function () {
 		}
 		_status_ws.onclose = function (event) {
 			if (window.confirm(_('lost_con')))
-				location.reload();
+				_reload();
 		}
 		_aja()
 			.url('/backuppc/list')
@@ -792,7 +806,7 @@ var BackupPC = (function () {
 		_aja()
 			.url('/logout')
 			.on('200', function (data) {
-				location.reload();
+				_reload();
 			})
 			.go();
 	}
@@ -1297,6 +1311,33 @@ var BackupPC = (function () {
 				}
 			})
 			.go();
+	}
+
+	construct.prototype.in_depth_diagnose = function(element)
+	{
+		const backup_id = element.dataset.backup_id;
+		const output = document.getElementById('console_output');
+		let ws = new (BackupPCWebSocket())(`/websocket/diagnose:${backup_id}`);
+		ws.onopen = function () {
+			console.log('ouverte');
+		}
+		ws.onclose = function () {
+			console.log('fermée');
+		}
+		ws.onmessage = function (event) {
+			console.log(event.data);
+			let obj = JSON.parse(event.data);
+			console.log(obj);
+			if (obj.name === 'line')
+			{
+				el = document.createElement(obj.tag);
+				if ('cls' in obj)
+					el.className = obj.cls;
+				el.innerText = obj.txt;
+				output.appendChild(el);
+			}
+		}
+		ws.connect();
 	}
 
 	return construct;
