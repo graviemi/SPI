@@ -130,7 +130,7 @@ $Conf{PoolV3Enabled} = 0;
 # are no user backup requests then this is the maximum number
 # of simultaneous backups.
 #
-$Conf{MaxBackups} = 8;
+$Conf{MaxBackups} = 4;
 
 #
 # Additional number of simultaneous backups that users can run.
@@ -469,7 +469,7 @@ $Conf{FullPeriod} = 6.97;
 # time taken for the backup, plus the granularity of $Conf{WakeupSchedule}
 # will make the actual backup interval a bit longer.
 #
-$Conf{IncrPeriod} = 0.97;
+$Conf{IncrPeriod} = 0.47;
 
 #
 # In V4+, full/incremental backups are decoupled from whether the stored
