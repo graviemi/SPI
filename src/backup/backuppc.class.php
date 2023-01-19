@@ -172,7 +172,7 @@ share2path
 					$dir = new directory(substr($name,7));
 					foreach ($dir->catalog() as $entry)
 					{
-						if (isset($entry['digest']))
+						if (isset($entry['digest']) && (($entry['size'] ?? 0) > 0))
 							self::$digests[$entry['digest']] = $entry['size'];
 					}
 				}
@@ -191,14 +191,12 @@ share2path
 	public static function quota(string $username)
 	{
 		self::$digests = [];
-		$rootdir = _bootstrap::get('BACKUPPC_TOP_PATH').'/pc';
-		$list = scandir($rootdir);
-		$prefix = $username.'_';
-		$len = strlen($prefix);
-		foreach ($list as $name)
+		$list = _bootstrap::db()->user_backups($username);
+		foreach ($list as $backup_id => $data)
 		{
-			if (strncmp($name,$prefix,$len) === 0)
-				self::_quota($rootdir.'/'.$name);
+			$backups = self::read_backups($backup_id);
+			foreach ($backups as $number => $values)
+				self::_quota(sprintf('%s/pc/%s/%s',_bootstrap::get('BACKUPPC_TOP_PATH'),$backup_id,$number));
 		}
 		$quota = 0;
 		foreach (self::$digests as $digest => $size)
