@@ -170,7 +170,8 @@ class websocketd
 			return;
 		}
 		self::_line('p','lead border-bottom','SSH connection test');
-		$code = shell::exec(sprintf('ssh -vvv %s@%s /bin/true',$backup['ssh_user'],$ip),function ($txt) { self::_stdout($txt); },function ($txt) { self::_stderr($txt); });
+		$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
+		$code = shell::exec(sprintf('ssh -vvv -o ConnectTimeout=1 %s@%s "%s --version"',$backup['ssh_user'],$ip,$configuration['RsyncClientPath']  ?? 'rsync'),function ($txt) { self::_stdout($txt); },function ($txt) { self::_stderr($txt); });
 		if ($code !== 0)
 		{
 			self::_line('p','text-danger','SSH connection failed.');
