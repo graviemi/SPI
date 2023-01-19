@@ -20,8 +20,7 @@ class db
 
 	public function __destruct()
 	{
-		if (is_a($this->db,'SQLite3'))
-			$this->db->close();
+		$this->_disconnect();
 	}
 
 	protected function _connect()
@@ -34,20 +33,28 @@ class db
 		}
 	}
 
+	public function _disconnect()
+	{
+		if (is_a($this->db,'SQLite3'))
+			$this->db->close();
+	}
+
 	public function exec(string $sql,...$args) : bool
 	{
 		$this->_connect();
-		if (count($args) === 0)
-			return $this->db->exec($sql);
-		return $this->db->exec(vsprintf($sql,$args));
+/*		if (count($args) === 0)
+			return $this->db->exec($sql);*/
+		$result = $this->db->exec(vsprintf($sql,$args));
+		return $result;
 	}
 
 	public function query(string $sql,...$args) : SQLite3Result
 	{
 		$this->_connect();
-		if (count($args) === 0)
-			return $this->db->query($sql);
-		return $this->db->query(vsprintf($sql,$args));
+/*		if (count($args) === 0)
+			return $this->db->query($sql);*/
+		$result = $this->db->query(vsprintf($sql,$args));
+		return $result;
 	}
 
 	protected function _oArray(SQLite3Result $result, string $key) : map
@@ -100,9 +107,9 @@ class db
 	}
 
 	// retourne les comptes de sauvegarde de l'utilisateur $user_id
-	public function user_backups(string $user_id) : SQLite3Result
+	public function user_backups(string $user_id) : map
 	{
-		return $this->query('SELECT * FROM backups WHERE user_id = "%s"',$user_id);
+		return $this->_oArray($this->query('SELECT * FROM backups WHERE user_id = "%s"',$user_id),'backup_id');
 	}
 
 	// met à jour un compte de sauvegarde
