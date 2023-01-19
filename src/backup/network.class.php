@@ -10,13 +10,13 @@ class network
 	public static $error_message;
 	public static $return_code;
 
-	protected static $key_hash = [
+	public static $key_hash = [
 		'ssh-ed25519' => 0,
 		'ecdsa-sha2-nistp256' => 1,
 		'ssh-rsa' => 2
 	];
 
-	public static $ips; 
+	public static $ips;
 
 	public static function get_ip()
 	{
@@ -30,7 +30,7 @@ class network
 
 	public static function check_tcp(string $ip, string $port) : bool
 	{
-		return @fclose(fsockopen($ip, $port, self::$error_code, self::$error_message, 1));
+		return @fclose(@fsockopen($ip, $port, self::$error_code, self::$error_message, 1));
 	}
 
 	public static function check_ssh_rsync(string $ip, string $user, &$rsync_version, string $rsync_path = 'rsync', array $extra_args = []) : int
@@ -50,7 +50,7 @@ class network
 		return self::$error_code;
 	}
 
-	public static function resolv(string $backup_id, bool $use_current = false) : ?string
+	public static function resolv(string $backup_id, bool $use_current = false, bool $register_use = false) : ?string
 	{
 		self::$ips = _bootstrap::db()->backup_ips($backup_id);
 		$backup = _bootstrap::db()->backup($backup_id);
@@ -62,7 +62,11 @@ class network
 				return $current;
 			}
 			if ($backup['ssh_key'] === $ssh_key)
+			{
+				if ($register_use)
+					_bootstrap::db()->increment_ip_use($ip);
 				return $current;
+			}
 		}
 		foreach (self::$ips as $ip => $data)
 		{
@@ -74,7 +78,11 @@ class network
 				return $ip;
 			}
 			if ($ssh_key === $backup['ssh_key'])
+			{
+				if ($register_use)
+					_bootstrap::db()->increment_ip_use($ip);
 				return $ip;
+			}
 		}
 		foreach (self::$ips as $ip => $data)
 			return $ip;
