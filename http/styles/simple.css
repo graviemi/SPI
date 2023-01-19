@@ -136,6 +136,10 @@ body {
 	cursor: default;
 }
 
+.text-stderr {
+	color: #f47a00;
+}
+
 .help {
 	cursor:help;
 }

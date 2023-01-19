@@ -1317,6 +1317,7 @@ var BackupPC = (function () {
 	{
 		const backup_id = element.dataset.backup_id;
 		const output = document.getElementById('console_output');
+		output.innerHTML = '';
 		let ws = new (BackupPCWebSocket())(`/websocket/diagnose:${backup_id}`);
 		ws.onopen = function () {
 			console.log('ouverte');

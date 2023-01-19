@@ -76,6 +76,19 @@ foreach ($tabs as $tab)
 
 ?>
 		</div>
+		<div id="console_window" tabindex="-1" class="modal">
+			<div class="modal-dialog modal-fullscreen"> <!-- modal-dialog-scrollable-->
+				<div class="modal-content">
+					<div class="modal-header">
+						<h1 class="modal-title fs-5" id="exampleModalLabel">Console</h1>
+						<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+					</div>
+					<div class="modal-body">
+						<div id="console_output" style="font-family: monospace"></div>
+					</div>
+				</div>
+			</div>
+		</div>
 		<script src="/public/scripts/bootstrap.bundle.min.js"></script>
 		<script src="/public/scripts/aja.min.js"></script>
 		<script src="/public/scripts/BackupPC.js"></script>

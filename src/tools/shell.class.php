@@ -42,7 +42,7 @@ class shell
 			foreach ($pipes as $pipe)
 				fclose($pipe);
 			proc_close($process);
-			return $status['exitcode'];
+			return (int)$status['exitcode'];
 		}
 		else
 			throw new exception('échec proc_open \'%s\'',$command);

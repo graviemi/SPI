@@ -41,6 +41,8 @@ namespace backup;
 			<button type="button" class="btn btn-primary btn-sm" onclick="backuppc.save_backup(this)"><?= lang::uf('save') ?></button>
 		</div>
 		<div class="col">
+			<button type="button" class="btn btn-primary btn-sm" disabled="" onclick="backuppc.verify_ssh_key(this)"><?= lang::uf('verify-ssh-key') ?></button>
+			<button type="button" class="btn btn-primary btn-sm" data-bs-target="#console_window" data-bs-toggle="modal" onclick="backuppc.in_depth_diagnose(this)"><?= lang::uf('in-depth-analysis') ?></button>
 			<button type="button" class="btn btn-warning btn-sm" disabled="" onclick="backuppc.disable_backup(this)"><?= lang::uf('backup-disable') ?></button>
 			<button type="button" class="btn btn-danger btn-sm" onclick="backuppc.destroy_backup(this)"><?= lang::uf('backup-destroy') ?></button>
 		</div>

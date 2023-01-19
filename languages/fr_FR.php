@@ -105,6 +105,8 @@ return [
 	'close' => 'fermer',
 	'backup-disable' => 'désactiver',
 	'backup-destroy' => 'détruire',
+	'verify-ssh-key' => 'verifier la clé SSH',
+	'in-depth-analysis' => 'diagnostic approfondi',
 	'backup-reason' => 'état',
 	'backup-date' => 'dernière sauvegarde',
 	'backup-fails' => 'échecs',

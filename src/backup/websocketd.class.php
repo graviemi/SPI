@@ -4,17 +4,18 @@ namespace backup;
 
 use tools\session,
 	tools\session\simple,
-	tools\session\memcached;
+	tools\session\memcached,
+	tools\shell;
 
 class websocketd
 {
 	protected static $services = [
 		'/dump' => '_service_dump',
-		'/delete' => '_service_delete',
+//		'/delete' => '_service_delete',
 		'/trash' => '_service_trash',
 		'/zipCreate' => '_service_zipCreate',
 		'/status' => '_service_status',
-		'/infos' => '_service_infos'
+		'/diagnose' => '_service_diagnose'
 	];
 	protected static $stdin;
 	protected static $session;
@@ -89,7 +90,100 @@ class websocketd
 		}
 		else
 			self::_message('error','backup request failed');
+	}
 
+	protected static function _line(string $tab, string $class, string $txt, string ...$args)
+	{
+		if (trim($txt) === '')
+			return;
+		_bootstrap::debug($txt);
+		echo json_encode([
+			'name' => 'line',
+			'tag' => $tab,
+			'cls' => $class,
+			'txt' => vsprintf($txt,$args)
+		]).PHP_EOL;
+	}
+
+	protected static function _stdout($stream)
+	{
+		if (($txt = stream_get_contents($stream)) === false)
+			self::_line('p','','stdout stream false');
+		else
+			self::_line('p','text-primary',str_replace('%','%%',$txt));
+	}
+
+	protected static function _stderr($stream)
+	{
+		if (($txt = stream_get_contents($stream)) === false)
+			self::_line('p','','stderr stream false');
+		else
+			self::_line('p','text-stderr',str_replace('%','%%',$txt));
+	}
+
+	protected static function _service_diagnose(string $backup_id)
+	{
+		if (array_search(self::$username,explode(' ',_bootstrap::get('BACKUPPC_ADMINS'))) === false)
+		{
+			self::_message('error','administrator\'s rights required');
+			return false;
+		}
+		self::_line('p','lead border-bottom','Search valid host IP');
+		$backup = _bootstrap::db()->backup($backup_id);
+		self::_line('p','','known host ssh key : %s',$backup['ssh_key']);
+		$ips = _bootstrap::db()->backup_ips($backup_id);
+		$found = false;
+		foreach ($ips as $ip => $data)
+		{
+			$prefered = null;
+			$level = 255;
+			$return_code = 0;
+			self::_line('p','text-decoration-underline','test IP : %s',$ip);
+			$code = shell::exec(sprintf('ping -c 1 -n -W 1 %s',$ip),function ($txt) { self::_stdout($txt); },function ($txt) { self::_stderr($txt); });
+			if ($code !== 0)
+				self::_line('p','text-danger','Ping failed.');
+			else
+				self::_line('p','text-success','Ping succeeded.');
+			$output = [];
+			if (exec(sprintf('/usr/bin/ssh-keyscan -T 1 %s 2>> /dev/null',$ip),$output,$return_code) === false)
+			{
+				self::_stderr('ssh-keyscan command failed with error code : %d',$return_code);
+				return;
+			}
+			foreach ($output as $line)
+			{
+				if (preg_match('|^[^ ]+ +([0-9a-z-]+) +([^ ]+)|',$line,$matches))
+				{
+					if ($found = ($matches[1].$matches[2] === $backup['ssh_key']))
+					{
+						self::_line('p','text-success','found matching %s ssh key : %s',$matches[1],$matches[2]);
+						break 2;
+					}
+					else
+						self::_line('p','','found %s ssh key : %s',$matches[1],$matches[2]);
+				}
+			}
+		}
+		if (! $found)
+		{
+			self::_line('p','text-danger','no valid IP found.');
+			return;
+		}
+		self::_line('p','lead border-bottom','SSH connection test');
+		$code = shell::exec(sprintf('ssh -vvv %s@%s /bin/true',$backup['ssh_user'],$ip),function ($txt) { self::_stdout($txt); },function ($txt) { self::_stderr($txt); });
+		if ($code !== 0)
+		{
+			self::_line('p','text-danger','SSH connection failed.');
+			return;
+		}
+		else
+			self::_line('p','text-success','SSH connection succeeded.');
+/*		$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
+		self::_line('p','lead border-bottom','Rsync tests');
+		foreach ($configuration['RsyncShareName'] as $path)
+		{
+			$code = shell::exec(sprintf('rsync -r --dry-run %s@%s:%s ./',$backup['ssh_user'],$ip,$path),function ($txt) { self::_stdout($txt); },function ($txt) { self::_stderr($txt); });
+		}*/
 	}
 
 	protected static function _delete(string $path) : int
@@ -314,14 +408,6 @@ class websocketd
 			}
 		}
 		self::_message('log','Au revoir.');
-	}
-
-	protected static function _service_infos()
-	{
-		printf("backup_id:%s\n",self::$backup_id);
-		printf("username:%s\n",self::$username);
-		print_r($_SERVER);
-		echo PHP_EOL;
 	}
 
 	public static function response(string $path, string $language)
