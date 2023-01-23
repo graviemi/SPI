@@ -130,7 +130,14 @@ share2path
 
 	protected static function _perl_decode(string $string) : array
 	{
-		return json_decode(str_replace(['=>','undef','*::FH'],[':','null','null'],strtr($string,'()','{}')),true);
+//		$data = json_decode(str_replace(['=>','undef','*::FH'],[':','null','null'],strtr($string,'()','{}')),true,512,JSON_THROW_ON_ERROR);
+		$data = json_decode(str_replace(['=>','undef','*::FH'],[':','null','null'],strtr($string,'()','{}')),true);
+		if (json_last_error() !== JSON_ERROR_NONE)
+		{
+			_bootstrap::debug(json_last_error_msg());
+			return [];
+		}
+		return $data;
 	}
 
 	public static function backup_id(string $username, string $hostname) : string
