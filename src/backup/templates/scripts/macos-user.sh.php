@@ -34,13 +34,14 @@ function inst_rsync {
 	then
 		if (bash -c "$script")
 		then
-			brew install rsync
+			echo "HomeBrew successfully installed."
 		else
 			echo "Error installing homebrew. Please contact support."
 		fi
 	else
 		echo "Error installing homebrew. Please contact support."
 	fi
+	brew install rsync
 }
 
 if [ "$(id -u)" == "0" ]

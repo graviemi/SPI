@@ -520,7 +520,7 @@ class services
 	protected static function _service_record()
 	{
 		$data = json_decode(file_get_contents('php://input'),true);
-		// error_log(print_r($data,true).PHP_EOL,3,'/etc/BackupPC/debug.log');
+//		_bootstrap::debug(print_r($data,true));
 		$backup_id = backuppc::backup_id(self::$session['username'],$data['hostname']);
 		$data['excludes_path'] = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id);
 
