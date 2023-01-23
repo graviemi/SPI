@@ -526,8 +526,6 @@ class services
 
 		// création du fichier de configuration du compte
 		$configuration = new template(sprintf('%s/templates/config-template-%s.php',__DIR__,$data['system']),$data);
-		if (isset($data['rsync']))
-			$configuration['RsyncClientPath'] = $data['rsync'];
 		file_put_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id),$configuration);
 
 		// Ajout de la machine à la listes des adresses IP.

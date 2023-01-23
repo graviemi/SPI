@@ -28,4 +28,4 @@ $Conf{RsyncArgs} = [
     '--log-format=log: %o %i %B %8U,%8G %9l %f%L',
     '--stats'
 ];
-$Conf{RsyncClientPath} = '/usr/local/bin/rsync';
+$Conf{RsyncClientPath} = '<?= $this['rsync'] ?>';
