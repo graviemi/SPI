@@ -37,6 +37,7 @@ class services
 				'/backuppc/download' => ['_service_download',null,true],
 				'/backuppc/download_archive' => ['_service_download_archive',null,true],
 				'/backuppc/delete_archive' => ['_service_delete_archive','application/json',true],
+				'/stats' => ['_service_stats','application/json',true,true],
 				'/access' => ['_service_access','application/json',true,false],
 				'/users' => ['_service_users','application/json',true,false],
 				'/users/set-max-quota' => ['_service_set_max_quota','application/json',true,false],
@@ -327,6 +328,21 @@ class services
 			self::_message('error','error saving configuration.');
 	}
 
+	protected static function _service_stats()
+	{
+		$data = [];
+		$lines = file('/proc/meminfo',FILE_IGNORE_NEW_LINES || FILE_SKIP_EMPTY_LINES);
+		foreach ($lines as $line)
+		{
+			if (preg_match('|^([^:]+):\h*(\d+)|',$line,$matches))
+				$data[$matches[1]] = $matches[2];
+		}
+		$lines = file('/proc/loadavg',FILE_IGNORE_NEW_LINES || FILE_SKIP_EMPTY_LINES);
+		if (preg_match('|^([\d.]+) ([\d.]+) ([\d.]+)|',$lines[0],$matches))
+			$data['LoadAvg'] = array_slice($matches,1);
+		echo json_encode($data);
+	}
+
 	// renvoie la liste des comptes de sauvegarde
 	protected static function _service_backups()
 	{
@@ -510,6 +526,8 @@ class services
 
 		// création du fichier de configuration du compte
 		$configuration = new template(sprintf('%s/templates/config-template-%s.php',__DIR__,$data['system']),$data);
+		if (isset($data['rsync']))
+			$configuration['RsyncClientPath'] = $data['rsync'];
 		file_put_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id),$configuration);
 
 		// Ajout de la machine à la listes des adresses IP.

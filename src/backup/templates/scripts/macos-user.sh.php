@@ -21,8 +21,26 @@ function record {
 	local user=$1
 	local host=$2
 	local code
-	local data=$(printf '{"system":"macos","username":"%s","hostname":"%s","shares":["%s"]}' $USERNAME $HOSTNAME $XDG_DOCUMENTS_DIR)
+	local data=$(printf '{"system":"macos","username":"%s","hostname":"%s","shares":["%s"],"rsync":"%s"}' $USERNAME $HOSTNAME $XDG_DOCUMENTS_DIR $(which rsync))
 	curl -X PUT --cookie "BackupPC_session=<?= $this['session_id'] ?>" --data-raw "$data" https://<?= $this['SERVER_NAME'] ?>/record || error 10 "curl error"
+}
+
+function inst_rsync {
+	# installation de homebrew
+	if which brew &> /dev/null
+	then
+		echo "HomeBrew already installed."
+	elif script="$(curl -fsL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+	then
+		if (bash -c "$script")
+		then
+			brew install rsync
+		else
+			echo "Error installing homebrew. Please contact support."
+		fi
+	else
+		echo "Error installing homebrew. Please contact support."
+	fi
 }
 
 if [ "$(id -u)" == "0" ]
@@ -36,23 +54,9 @@ USERNAME=$(id -un)
 HOSTNAME=$(hostname)
 XDG_DOCUMENTS_DIR="$HOME/Documents"
 pubkey
+inst_rsync
 record $USERNAME $HOSTNAME
 
-# installation de homebrew
-if which brew &> /dev/null
-then
-	echo "HomeBrew already installed."
-elif script="$(curl -fsL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-then
-	if (bash -c "$script")
-	then
-		brew install rsync
-	else
-		echo "Error installing homebrew. Please contact support."
-	fi
-else
-	echo "Error installing homebrew. Please contact support."
-fi
 echo "<?= $this['end_message'] ?>"
 read -s -n1 key
 rm $0
