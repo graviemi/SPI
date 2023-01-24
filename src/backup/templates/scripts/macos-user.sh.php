@@ -29,24 +29,36 @@ function inst_rsync {
 	# installation de homebrew
 	if which brew &> /dev/null
 	then
-		echo "HomeBrew already installed."
+		osascript -e 'display notification "HomeBrew already installed." with title "Backup installation"'
 	elif script="$(curl -fsL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 	then
+		if ! osascript -e 'display dialog "The program will now install HomeBrew.\nThis may take several time.\nPlease do not interrupt the process.\nYou can go on your activities during the process." buttons ("OK") with title "Backup installation" with icon stop giving up after 10' 2> /dev/null
+		then
+			echo "interrupted by user."
+			exit 0
+		fi
+		echo $result
 		if (bash -c "$script")
 		then
-			echo "HomeBrew successfully installed."
+			osascript -e 'display notification "HomeBrew successfully installed." with title "Backup installation"'
 		else
-			echo "Error installing homebrew. Please contact support."
+			osascript -e 'display dialog "Error installing homebrew.\nPlease contact support." buttons ("OK") with title "Backup installation" with icon caution'
 		fi
 	else
-		echo "Error installing homebrew. Please contact support."
+		osascript -e 'display dialog "Error downloading homebrew.\nPlease contact support." buttons ("OK") with title "Backup installation" with icon caution'
 	fi
-	brew install rsync
+	osascript -e 'display notification "The program will now install Rsync.\nThis may take several time.\nPlease do not interrupt the process.\nYou can go on your activities during the process." with title "Backup installation"'
+	if brew install rsync
+	then
+		osascript -e 'display notification "Rsync successfully installed." with title "Backup installation"'
+	else
+		osascript -e 'display dialog "Error installing RSync.\nPlease contact support." buttons ("OK") with title "Backup installation" with icon caution'
+	fi
 }
 
 if [ "$(id -u)" == "0" ]
 then
-	echo "Ce script ne doit pas être lancé avec des privileges administrateur."
+	osascript -e 'display dialog "This script must not be executed with administrator privileges." buttons ("OK") with title "Backup installation" with icon caution'
 	exit 1
 fi
 
@@ -57,7 +69,5 @@ XDG_DOCUMENTS_DIR="$HOME/Documents"
 pubkey
 inst_rsync
 record $USERNAME $HOSTNAME
-
-echo "<?= $this['end_message'] ?>"
-read -s -n1 key
+osascript -e 'display dialog "Installation completed." buttons ("OK") with title "Backup installation" with icon note'
 rm $0
