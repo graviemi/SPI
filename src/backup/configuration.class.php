@@ -57,7 +57,7 @@ class configuration extends map
 					break;
 				}
 			}
-//			printf('position : %d, type : \'%s\', token : \'%s\''.PHP_EOL,$this->position,$this->type,$this->token);
+//			_bootstrap::debug('position : %d, type : \'%s\', token : \'%s\''.PHP_EOL,$this->position,$this->type,$this->token);
 		}
 		while ($this->type === 'ignore');
 		if (($this->position < $this->length) && ($this->type === null))
@@ -70,6 +70,8 @@ class configuration extends map
 		$this->_read_next();
 		while ($this->position < $this->length)
 		{
+			if ($this->type === 'c_bracket')
+				break;
 			switch ($this->type)
 			{
 				case 'int':
