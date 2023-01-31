@@ -76,8 +76,8 @@ foreach ($tabs as $tab)
 
 ?>
 		</div>
-		<div id="console_window" tabindex="-1" class="modal">
-			<div class="modal-dialog modal-fullscreen"> <!-- modal-dialog-scrollable-->
+<!--		<div id="console_window" tabindex="-1" class="modal">
+			<div class="modal-dialog modal-fullscreen">
 				<div class="modal-content">
 					<div class="modal-header">
 						<h1 class="modal-title fs-5" id="exampleModalLabel">Console</h1>
@@ -88,7 +88,7 @@ foreach ($tabs as $tab)
 					</div>
 				</div>
 			</div>
-		</div>
+		</div>-->
 		<script src="/public/scripts/bootstrap.bundle.min.js"></script>
 		<script src="/public/scripts/aja.min.js"></script>
 		<script src="/public/scripts/BackupPC.js"></script>

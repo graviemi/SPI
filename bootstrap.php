@@ -24,10 +24,12 @@ class _bootstrap
 
 	public static function load(string $class)
 	{
-		$path = sprintf('%s/src/%s.class.php',self::$root,strtr($class,'\\',DIRECTORY_SEPARATOR));
-		if (! is_file($path))
-			throw new \Exception(sprintf('Unable to find "%s"',$path),1);
-		require $path;
+		if (is_file($path = sprintf('%s/src/%s.class.php',self::$root,strtr($class,'\\',DIRECTORY_SEPARATOR))))
+			require $path;
+		elseif (is_file($path = sprintf('%s/src/%s.php',self::$root,strtr($class,'\\',DIRECTORY_SEPARATOR))))
+			require $path;
+		else
+			throw new \Exception(sprintf('Unable to find class "%s"',$class),1);
 	}
 
 	public static function debug(string $message, string ...$args)
@@ -38,18 +40,19 @@ class _bootstrap
 
 	public static function log_error(string $message)
 	{
-		error_log($message,3,self::$root.'/'.self::LOG_FILE);
+		error_log($message,3,self::get('BACKUPPC_TOP_PATH').'/'.self::LOG_FILE);
 	} 
 
 	public static function exception_handler($exception)
 	{
-		$message = '--------------------'.PHP_EOL;
+		$message = PHP_EOL.'--------------------'.PHP_EOL;
 		$message .= sprintf('date : %s'.PHP_EOL,date('Y/m/d H:i:s'));
-		$message .= sprintf('EXCEPTION : %s',$exception->getMessage());
-		$message .= sprintf(', %s (%s)',$exception->getFile(),$exception->getLine());
+		$message .= sprintf('EXCEPTION : "%s"',$exception->getMessage());
+		$message .= sprintf('%sin file "%s" line %s',PHP_EOL,$exception->getFile(),$exception->getLine());
 		foreach ($exception->getTrace() as $trace)
-			$message .= sprintf(', %s (%s)'.PHP_EOL,$trace['file'] ?? 'unknown',$trace['line'] ?? 'unknown');
-		error_log($message,3,self::$root.'/'.self::LOG_FILE);
+			$message .= sprintf('%scalled by "%s" line %s',PHP_EOL,$trace['file'] ?? 'unknown',$trace['line'] ?? 'unknown');
+		$message .= PHP_EOL;
+		self::log_error($message);
 	}
 
 	public static function error_handler($number, $message, $file, $line)
@@ -58,7 +61,7 @@ class _bootstrap
 		$message .= sprintf('date : %s'.PHP_EOL,date('Y/m/d H:i:s'));
 		$message .= sprintf('%s : %s'.PHP_EOL,self::$_errors[$number] ?? 'UNKNOWN ERROR',$message);
 		$message .= sprintf('%s on line %d'.PHP_EOL,$file,$line);
-		error_log($message,3,self::$root.'/'.self::LOG_FILE);
+		self::log_error($message);
 		return false;
 	}
 
@@ -83,11 +86,11 @@ class _bootstrap
 	public static function init()
 	{
 		self::$root = __DIR__;
-		ini_set('display_errors',1);
-		error_reporting(E_ALL);
+/*		ini_set('display_errors',1);
+		error_reporting(E_ALL);*/
 		spl_autoload_register('backup\_bootstrap::load',true,true);
 		set_exception_handler('backup\_bootstrap::exception_handler');
-		set_error_handler('backup\_bootstrap::error_handler');
+//		set_error_handler('backup\_bootstrap::error_handler');
 		date_default_timezone_set('Europe/Paris');
 		self::$lang = 'en_US';
 		if (isset($_SERVER['HTTP_ACCEPT_LANGUAGE']))

@@ -36,7 +36,9 @@ class configuration extends map
 
 	protected function _sample()
 	{
-		return substr($this->configuration,$this->position,10);
+		return substr($this->configuration,$this->position - 10,9)
+			.'>'.substr($this->configuration,$this->position,1)
+			.'<'.substr($this->configuration,$this->position + 1, 9);
 	}
 
 	protected function _read_next()
@@ -61,36 +63,36 @@ class configuration extends map
 		}
 		while ($this->type === 'ignore');
 		if (($this->position < $this->length) && ($this->type === null))
-			throw new exception(sprintf('Error Processing Configuration on %d : %s',$this->position,$this->_sample()), 1);
+			throw new exception(sprintf('Error Processing Configuration on character %d : %s',$this->position,$this->_sample()), 1);
+	}
+
+	protected function _read_value()
+	{
+		if ($this->type === 'int')
+			$value = (int)$this->token;
+		elseif ($this->type === 'str')
+			$value = preg_replace('|\\\\([\'\\\\])|','${1}',$this->token);
+		else
+			throw new exception('Error Processing Configuration value expected on character %d : %s',$this->position,$this->_sample());
+		$this->_read_next();
+		return $value; 
 	}
 
 	protected function _read_array()
 	{
 		$data = [];
 		$this->_read_next();
-		while ($this->position < $this->length)
+		if ($this->type !== 'c_bracket')
 		{
-			if ($this->type === 'c_bracket')
-				break;
-			switch ($this->type)
+			$data[] = $this->_read_value();
+			while ($this->type === 'comma')
 			{
-				case 'int':
-					$data[] =  (int)$this->token;
-					break;
-				case 'str':
-					$data[] = preg_replace('|\\\\([\'\\\\])|','${1}',$this->token);
-					break;
-				default:
-					throw new exception(sprintf('Error Processing Configuration on %d : %s',$this->position,$this->_sample()), 1);
-			}
-			$this->_read_next();
-			if ($this->type === 'comma')
 				$this->_read_next();
-			elseif ($this->type === 'c_bracket')
-				break;
-			else
-				throw new exception(sprintf('comma or closing bracket expected at %d : %s',$this->position,$this->_sample()), 1);
+				$data[] = $this->_read_value();
+			}
 		}
+		if ($this->type !== 'c_bracket')
+			throw new exception('comma or closing bracket expected on character %d : %s',$this->position,$this->_sample());
 		$this->_read_next();
 		return $data;
 	}
@@ -98,26 +100,13 @@ class configuration extends map
 	protected function _read_conf(string $key)
 	{
 		$this->_read_next();
-		switch ($this->type)
-		{
-			case 'o_bracket':
-				$this->data[$key] = $this->_read_array();
-				break;
-			case 'int':
-				$this->data[$key] = (int)$this->token;
-				$this->_read_next();
-				break;
-			case 'str':
-				$this->data[$key] = preg_replace('|\\\\([\'\\\\])|','${1}',$this->token);
-				$this->_read_next();
-				break;
-			default:
-				throw new exception(sprintf('Error Processing Configuration on %d : %s',$this->position,$this->_sample()), 1);
-		}
-		if ($this->type === 'semic')
-			$this->_read_next();
+		if ($this->type === 'o_bracket')
+			$this->data[$key] = $this->_read_array();
 		else
-			throw new exception(sprintf('semicolon expected at %d : %s',$this->position,$this->_sample()), 1);
+			$this->data[$key] = $this->_read_value();
+		if ($this->type !== 'semic')
+			throw new exception(sprintf('semicolon expected on character %d : %s',$this->position,$this->_sample()), 1);
+		$this->_read_next();
 	}
 
 	protected function _parse()
@@ -131,7 +120,7 @@ class configuration extends map
 					$this->_read_conf($this->token);
 					break;
 				default:
-					throw new exception(sprintf('Configuration directive expected at %d : \'%s\'',$this->position,$this->_sample()), 1);
+					throw new exception(sprintf('Configuration directive expected on character %d : \'%s\'',$this->position,$this->_sample()), 1);
 			}
 		}
 		return $this->data;

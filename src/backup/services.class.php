@@ -81,10 +81,7 @@ class services
 
 	public static function _message(string $type, string $message, string ...$args)
 	{
-		if (count($args) === 0)
-			self::_send(['name' => $type, 'data' => $message]);
-		else
-			self::_send(['name' => $type, 'data' => vsprintf($message,$args)]);
+		self::_send(['name' => $type, 'data' => vsprintf($message,$args)]);
 	}
 
 	protected static function _own(string $backup_id) : bool
@@ -294,12 +291,17 @@ class services
 	protected static function _service_read_configuration(string $backup_id)
 	{
 		if (! self::_own($backup_id)) return;
-		$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
-		$data = [];
-		$excluded_path = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id);
-		$data['excluded'] = (is_readable($excluded_path))?file_get_contents($excluded_path):'';
-		$data['saved'] = implode(PHP_EOL,$configuration['RsyncShareName']);
-		echo json_encode($data);
+		try {
+			$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
+			$data = [];
+			$excluded_path = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id);
+			$data['excluded'] = (is_readable($excluded_path))?file_get_contents($excluded_path):'';
+			$data['saved'] = implode(PHP_EOL,$configuration['RsyncShareName']);
+			echo json_encode($data);
+		}
+		catch (exception $e) {
+			server::message(422,'text/plain','exception : %s',$e->getMessage());
+		}
 	}
 
 	protected static function _write_configuration(string $backup_id, array $data)
@@ -308,6 +310,13 @@ class services
 		$configuration['RsyncShareName'] = preg_split('|[\r\n]+|',$data['saved'],-1,PREG_SPLIT_NO_EMPTY);
 		$exclude_path = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id);
 		$configuration['RsyncArgsExtra'] = ['--exclude-from',$exclude_path];
+		if (isset($data['rsync_path']))
+		{
+			if (strlen($data['rsync_path']) > 0)
+				$configuration['RsyncClientPath'] = $data['rsync_path'];
+			else
+				unset($configuration['RsyncClientPath']);
+		}
 		return file_put_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id),$configuration)
 			&& file_put_contents($exclude_path,$data['excluded']);
 	}
@@ -500,11 +509,17 @@ class services
 		foreach ((_bootstrap::db()->backup_ips($backup_id))->toArray() as $ip => $values)
 			$ips[] = $ip;
 		$data['ips'] = implode(PHP_EOL,$ips);
-		$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
-		$excluded_path = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id);
-		$data['excluded'] = (is_readable($excluded_path))?file_get_contents($excluded_path):'';
-		$data['saved'] = implode(PHP_EOL,$configuration['RsyncShareName']);
-		echo json_encode($data);
+		try {
+			$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
+			$excluded_path = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id);
+			$data['excluded'] = (is_readable($excluded_path))?file_get_contents($excluded_path):'';
+			$data['saved'] = implode(PHP_EOL,$configuration['RsyncShareName']);
+			$data['rsync_path'] = $configuration['RsyncClientPath'] ?? '';
+			echo json_encode($data);
+		}
+		catch (exception $e) {
+			server::message(422,'text/plain','exception : %s',$e->getMessage());
+		}
 	}
 
 	// renvoi la clé publique SSH du compte backuppc du serveur

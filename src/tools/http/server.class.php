@@ -69,17 +69,13 @@ class server
 	public static function message(int $status, string $content_type, string $message, string ...$args)
 	{
 		self::status($status);
-		if (count($args) > 0)
-			$message = vsprintf($message,$args);
 		header('Content-Type: '.$content_type);
-		echo $message;
+		echo vsprintf($message,$args);
 	} 
 
 	public static function json(int $status, string $message, string ...$args)
 	{
-		if (count($args) > 0)
-			$message = vsprintf($message,$args);
-		self::message($status,'Content-Type: application/json; charset=utf-8',json_encode(['message' => $message]));
+		self::message($status,'Content-Type: application/json; charset=utf-8',json_encode(['message' => vsprintf($message,$args)]));
 	} 
 
 	public static function send($path,$cache = true)

@@ -30,7 +30,8 @@ class network
 
 	public static function check_tcp(string $ip, string $port) : bool
 	{
-		return @fclose(@fsockopen($ip, $port, self::$error_code, self::$error_message, 1));
+		return (($h = @fsockopen($ip, $port, self::$error_code, self::$error_message, 1)) !== false)
+			&& @fclose($h);
 	}
 
 	public static function check_ssh_rsync(string $ip, string $user, &$rsync_version, string $rsync_path = 'rsync', array $extra_args = []) : int
@@ -48,6 +49,32 @@ class network
 				$rsync_version = $matches[1];
 		}
 		return self::$error_code;
+	}
+
+	public static function update_ssh_key(string $backup_id) : bool
+	{
+		$ips = _bootstrap::db()->backup_ips($backup_id);
+		$backup = _bootstrap::db()->backup($backup_id);
+		$keys_count = 0;
+		foreach ($ips as $ip => $data)
+		{
+			if (($ssh_key = self::ssh_key($ip)) === null)
+				continue;
+			$from_ip = $ip;
+			$keys_count++;
+		}
+		if (keys_count === 1)
+		{
+			$output = [];
+			_bootstrap::db()->update_ssh_key($backup_id,$ssh_key);
+			@exec(sprintf('ssh-keygen -f "%s/.ssh/known_hosts" -R "%s"',_bootstrap::get('BACKUPPC_CONF_PATH'),$from_ip),$output,self::$error_code);
+			if (self::$error_code !== 0)
+			{
+				
+			}
+			return true;
+		}
+		return false;
 	}
 
 	public static function resolv(string $backup_id, bool $use_current = false, bool $register_use = false) : ?string
@@ -94,10 +121,7 @@ class network
 		$level = 255;
 		$output = [];
 		if (exec(sprintf('/usr/bin/ssh-keyscan -T 1 %s 2>> /dev/null',$ip),$output,self::$return_code) === false)
-		{
-			error_log(sprintf("échec exec code : '%s'\n",self::$return_code),3,'/etc/BackupPC/resolv.log');
 			return null;
-		}
 		foreach ($output as $line)
 		{
 			if (preg_match('|^[^ ]+ +([0-9a-z-]+) +([^ ]+)|',$line,$matches))

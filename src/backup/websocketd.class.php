@@ -96,7 +96,7 @@ class websocketd
 	{
 		if (trim($txt) === '')
 			return;
-		_bootstrap::debug($txt);
+		_bootstrap::debug($txt,...$args);
 		echo json_encode([
 			'name' => 'line',
 			'tag' => $tab,
@@ -107,18 +107,14 @@ class websocketd
 
 	protected static function _stdout($stream)
 	{
-		if (($txt = stream_get_contents($stream)) === false)
-			self::_line('p','','stdout stream false');
-		else
-			self::_line('p','text-primary',str_replace('%','%%',$txt));
+		if (($txt = stream_get_contents($stream)) !== false)
+			self::_line('p','command-stdout',str_replace('%','%%',$txt));
 	}
 
 	protected static function _stderr($stream)
 	{
-		if (($txt = stream_get_contents($stream)) === false)
-			self::_line('p','','stderr stream false');
-		else
-			self::_line('p','text-stderr',str_replace('%','%%',$txt));
+		if (($txt = stream_get_contents($stream)) !== false)
+			self::_line('p','command-stderr',str_replace('%','%%',$txt));
 	}
 
 	protected static function _service_diagnose(string $backup_id)
@@ -128,7 +124,7 @@ class websocketd
 			self::_message('error','administrator\'s rights required');
 			return false;
 		}
-		self::_line('p','lead border-bottom','Search valid host IP');
+		self::_line('p','lead border-bottom text-primary','Search valid host IP');
 		$backup = _bootstrap::db()->backup($backup_id);
 		self::_line('p','','known host ssh key : %s',$backup['ssh_key']);
 		$ips = _bootstrap::db()->backup_ips($backup_id);
@@ -139,12 +135,14 @@ class websocketd
 			$level = 255;
 			$return_code = 0;
 			self::_line('p','text-decoration-underline','test IP : %s',$ip);
+			self::_line('p','text-primary','trying "ping -c 1 -n -W 1 %s"',$ip);
 			$code = shell::exec(sprintf('ping -c 1 -n -W 1 %s',$ip),function ($txt) { self::_stdout($txt); },function ($txt) { self::_stderr($txt); });
 			if ($code !== 0)
 				self::_line('p','text-danger','Ping failed.');
 			else
 				self::_line('p','text-success','Ping succeeded.');
 			$output = [];
+			self::_line('p','text-primary','trying "ssh-keyscan -T 1 %s"',$ip);
 			if (exec(sprintf('/usr/bin/ssh-keyscan -T 1 %s 2>> /dev/null',$ip),$output,$return_code) === false)
 			{
 				self::_stderr('ssh-keyscan command failed with error code : %d',$return_code);
@@ -169,18 +167,28 @@ class websocketd
 			self::_line('p','text-danger','no valid IP found.');
 			return;
 		}
-		self::_line('p','lead border-bottom','SSH connection test');
+		self::_line('p','text-success','Valid IP "%s" found.',$ip);
+		self::_line('p','lead border-bottom text-primary','SSH connection test');
 		$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
-		$code = shell::exec(sprintf('ssh -vvv -o ConnectTimeout=1 %s@%s "%s --version"',$backup['ssh_user'],$ip,$configuration['RsyncClientPath']  ?? 'rsync'),function ($txt) { self::_stdout($txt); },function ($txt) { self::_stderr($txt); });
+		self::_line('p','text-primary','trying "ssh -o ConnectTimeout=1 %s@%s exit"',$backup['ssh_user'],$ip);
+		$code = shell::exec(sprintf('ssh -o ConnectTimeout=1 %s@%s exit',$backup['ssh_user'],$ip),function ($txt) { self::_stdout($txt); },function ($txt) { self::_stderr($txt); });
 		if ($code !== 0)
 		{
 			self::_line('p','text-danger','SSH connection failed.');
 			return;
 		}
-		else
-			self::_line('p','text-success','SSH connection succeeded.');
+		self::_line('p','text-success','SSH connection succeeded.');
+		self::_line('p','lead border-bottom text-primary','Rsync tests');
+		$command = sprintf('%s --version',$configuration['RsyncClientPath']  ?? 'rsync');
+		self::_line('p','text-primary','trying "ssh -o ConnectTimeout=1 %s@%s %s"',$backup['ssh_user'],$ip,$command);
+		$code = shell::exec(sprintf('ssh -o ConnectTimeout=1 %s@%s %s',$backup['ssh_user'],$ip,$command),function ($txt) { self::_stdout($txt); },function ($txt) { self::_stderr($txt); });
+		if ($code !== 0)
+		{
+			self::_line('p','text-danger','"%s" command not found.',$configuration['RsyncClientPath']  ?? 'rsync');
+			return;
+		}
+		self::_line('p','text-success','found rsync command.');
 /*		$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
-		self::_line('p','lead border-bottom','Rsync tests');
 		foreach ($configuration['RsyncShareName'] as $path)
 		{
 			$code = shell::exec(sprintf('rsync -r --dry-run %s@%s:%s ./',$backup['ssh_user'],$ip,$path),function ($txt) { self::_stdout($txt); },function ($txt) { self::_stderr($txt); });
@@ -437,13 +445,13 @@ class websocketd
 				}
 				if ($session_id === null)
 				{
-					self::_message('error','no session cookie');
+					self::_message('unauthorized','no session cookie');
 					return false;
 				}
 			}
 			else
 			{
-				self::_message('error','no session cookie');
+				self::_message('unauthorized','no session cookie');
 				return false;
 			}
 			self::$memcached = new \Memcached();

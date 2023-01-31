@@ -140,6 +140,27 @@ body {
 	color: #f47a00;
 }
 
+.console {
+	height: 200px;
+	width: 100%;
+	overflow-y: scroll;
+	overflow-wrap: anywhere;
+	background-color: #f0f0f0;
+	padding: .375rem .75rem;
+	border: var(--bs-border-width) solid var(--bs-border-color);
+	border-radius: .375rem;
+}
+
+.command-stdout {
+	color:black;
+	font: normal 12px monospace;
+}
+
+.command-stderr {
+	color:red;
+	font: normal 12px monospace;
+}
+
 .help {
 	cursor:help;
 }

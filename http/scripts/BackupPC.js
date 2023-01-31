@@ -595,6 +595,9 @@ var BackupPC = (function () {
 				document.getElementById('saved-paths').value = config.saved;
 				document.getElementById('excluded-paths').value = config.excluded;
 			})
+			.on('422', function (message) {
+				alert(message);
+			})
 			.go();
 	};
 
@@ -1202,6 +1205,9 @@ var BackupPC = (function () {
 							el.value = data[name];
 						}
 					})
+					.on('422', function (message) {
+						alert(message);
+					})
 					.go();
 			})
 			.go();
@@ -1316,7 +1322,7 @@ var BackupPC = (function () {
 	construct.prototype.in_depth_diagnose = function(element)
 	{
 		const backup_id = element.dataset.backup_id;
-		const output = document.getElementById('console_output');
+		const output = document.getElementById(`edit-${backup_id}`).querySelector('.console');
 		output.innerHTML = '';
 		let ws = new (BackupPCWebSocket())(`/websocket/diagnose:${backup_id}`);
 		ws.onopen = function () {
@@ -1326,9 +1332,8 @@ var BackupPC = (function () {
 			console.log('fermée');
 		}
 		ws.onmessage = function (event) {
-			console.log(event.data);
+//			console.log(event.data);
 			let obj = JSON.parse(event.data);
-			console.log(obj);
 			if (obj.name === 'line')
 			{
 				el = document.createElement(obj.tag);
@@ -1337,6 +1342,9 @@ var BackupPC = (function () {
 				el.innerText = obj.txt;
 				output.appendChild(el);
 			}
+			else
+				console.log(obj);
+
 		}
 		ws.connect();
 	}
