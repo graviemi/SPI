@@ -16,3 +16,4 @@
 		</ol>
 	</div>
 </div>
+<div>Optionel : <a href="/install:win10-sshd-config.ps1" download="win10-sshd-config.ps1">mise à jour configuration SSHD</a></div>
