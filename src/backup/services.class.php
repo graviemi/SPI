@@ -362,7 +362,8 @@ class services
 		{
 			if (! isset($data[$backup_id]))
 				continue;
-			$data[$backup_id] = $status_data;
+//			foreach ($status_data as $key => $value)
+			$data[$backup_id] = array_merge($data[$backup_id],$status_data);
 			$data[$backup_id]['status'] = backuppc::status($status_data);
 		}
 		ksort($data);
