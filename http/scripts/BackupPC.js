@@ -427,7 +427,7 @@ var BackupPC = (function () {
 			_change_button('full_save',false);
 //			_change_button('stop_save',true);
 		}
-		_print_text_in('backup-status',`${_(data.state)}`);
+		_print_text_in('backup-status',`${_(data.status)}`);
 		_print_text_in('backup-reason',`${(data.reason.length > 0)?_(data.reason):''}`);
 		_print_text_in('backup-dead-count',data.deadCnt);
 		_print_text_in('lastGood',(data.lastGoodBackupTime === null)?'aucune':`${_local_date(data.lastGoodBackupTime)} (${_(data.type)})`);
@@ -614,10 +614,8 @@ var BackupPC = (function () {
 				body.innerHTML = '';
 				for (aid in data)
 				{
+					let state = data[aid]['status'];
 					let child = document.createElement('tr');
-					let state = ((! ('reason' in data[aid])) || (data[aid]['reason'] === ''))?(data[aid]['state'] ?? 'unknown'):(data[aid]['reason'] ?? 'unkown');
-					if (data[aid]['error'] === 'lost network connection during backup')
-						state = 'Reason_unplug';
 					switch (state) {
 						case 'Reason_unplug':
 							counts[0]++;
@@ -1326,10 +1324,8 @@ var BackupPC = (function () {
 		output.innerHTML = '';
 		let ws = new (BackupPCWebSocket())(`/websocket/diagnose:${backup_id}`);
 		ws.onopen = function () {
-			console.log('ouverte');
 		}
 		ws.onclose = function () {
-			console.log('fermée');
 		}
 		ws.onmessage = function (event) {
 //			console.log(event.data);

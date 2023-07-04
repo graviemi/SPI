@@ -338,6 +338,7 @@ share2path
 		if (preg_match('|^Got reply: %[^ ]+ = (.*);$|',$output[0],$matches))
 		{
 			$data = self::_perl_decode($matches[1]);
+			$data['status'] = self::status($data);
 			if ($data === null)
 				$data = ['json_error' => json_last_error_msg()];
 		}
@@ -356,6 +357,17 @@ share2path
 				throw new exception('json_error : %s',json_last_error_msg());
 		}
 		return $data;
+	}
+
+	public static function status(array $status)
+	{
+		if ($status['state'] === 'Status_idle')
+		{
+			if ($status['error'] === 'lost network connection during backup')
+				return 'Reason_unplug';
+			return $status['reason'];
+		}
+		return $status['state'];
 	}
 
 	protected static function hosts_lock(bool $exclusive = false)

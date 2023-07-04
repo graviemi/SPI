@@ -105,15 +105,15 @@ class websocketd
 		]).PHP_EOL;
 	}
 
-	protected static function _stdout($stream)
+	public static function _output($stream, string $class = 'command-stdout')
 	{
-		if (($txt = stream_get_contents($stream)) !== false)
-			self::_line('p','command-stdout',str_replace('%','%%',$txt));
+		while (($txt = fgets($stream)) !== false)
+			self::_line('p',$class,str_replace('%','%%',$txt));
 	}
 
 	protected static function _stderr($stream)
 	{
-		if (($txt = stream_get_contents($stream)) !== false)
+		while (($txt = fgets($stream)) !== false)
 			self::_line('p','command-stderr',str_replace('%','%%',$txt));
 	}
 
@@ -134,35 +134,36 @@ class websocketd
 			$prefered = null;
 			$level = 255;
 			$return_code = 0;
-			self::_line('p','text-decoration-underline','test IP : %s',$ip);
-			self::_line('p','text-primary','trying "ping -c 1 -n -W 1 %s"',$ip);
-			$code = shell::exec(sprintf('ping -c 1 -n -W 1 %s',$ip),function ($txt) { self::_stdout($txt); },function ($txt) { self::_stderr($txt); });
+			self::_line('p','text-decoration-underline text-primary','test IP : %s',$ip);
+			self::_line('p','text-primary','trying : "ping -c 1 -n -W 1 %s"',$ip);
+			$code = shell::exec(sprintf('ping -c 1 -n -W 1 %s',$ip),function ($txt) { self::_output($txt); },function ($txt) { self::_output($txt,'command-stderr'); });
 			if ($code !== 0)
 				self::_line('p','text-danger','Ping failed.');
 			else
 				self::_line('p','text-success','Ping succeeded.');
 			$output = [];
-			self::_line('p','text-primary','trying "ssh-keyscan -T 1 %s"',$ip);
-			if (exec(sprintf('/usr/bin/ssh-keyscan -T 1 %s 2>> /dev/null',$ip),$output,$return_code) === false)
+			self::_line('p','text-primary','trying : "ssh-keyscan -T 1 %s"',$ip);
+			$code = shell::exec(sprintf('/usr/bin/ssh-keyscan -T 1 %s',$ip),function ($stream) use (&$output) {
+				while (($txt = fgets($stream)) !== false)
+				{
+					$output[] = $txt;
+					self::_line('p','command-stdout',str_replace('%','%%',$txt));
+				}
+			}, function ($stream) { stream_get_contents($stream); });
+			if ($code !== 0)
 			{
-				self::_stderr('ssh-keyscan command failed with error code : %d',$return_code);
+				self::_line('p','text-danger','ssh-keyscan command failed with error code : %d',$code);
 				return;
 			}
+//			self::_line('pre','',print_r($output,true));
 			foreach ($output as $line)
 			{
-				if (preg_match('|^[^ ]+ +([0-9a-z-]+) +([^ ]+)|',$line,$matches))
-				{
-					if ($found = ($matches[1].$matches[2] === $backup['ssh_key']))
-					{
-						self::_line('p','text-success','found matching %s ssh key : %s',$matches[1],$matches[2]);
+				if (preg_match('|^[^ ]+ +([0-9a-z-]+) +([^\s]+)|',$line,$matches)
+					&& ($matches[1].$matches[2] === $backup['ssh_key']))
 						break 2;
-					}
-					else
-						self::_line('p','','found %s ssh key : %s',$matches[1],$matches[2]);
-				}
 			}
 		}
-		if (! $found)
+		if ($matches[1].$matches[2] !== $backup['ssh_key'])
 		{
 			self::_line('p','text-danger','no valid IP found.');
 			return;
@@ -170,8 +171,8 @@ class websocketd
 		self::_line('p','text-success','Valid IP "%s" found.',$ip);
 		self::_line('p','lead border-bottom text-primary','SSH connection test');
 		$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
-		self::_line('p','text-primary','trying "ssh -o ConnectTimeout=1 %s@%s exit"',$backup['ssh_user'],$ip);
-		$code = shell::exec(sprintf('ssh -o ConnectTimeout=1 %s@%s exit',$backup['ssh_user'],$ip),function ($txt) { self::_stdout($txt); },function ($txt) { self::_stderr($txt); });
+		self::_line('p','text-primary','trying : "ssh -o ConnectTimeout=1 %s@%s exit"',$backup['ssh_user'],$ip);
+		$code = shell::exec(sprintf('ssh -o ConnectTimeout=1 %s@%s exit',$backup['ssh_user'],$ip),function ($stream) { self::_output($stream); },function ($txt) { self::_stderr($txt); });
 		if ($code !== 0)
 		{
 			self::_line('p','text-danger','SSH connection failed.');
@@ -180,8 +181,8 @@ class websocketd
 		self::_line('p','text-success','SSH connection succeeded.');
 		self::_line('p','lead border-bottom text-primary','Rsync tests');
 		$command = sprintf('%s --version',$configuration['RsyncClientPath']  ?? 'rsync');
-		self::_line('p','text-primary','trying "ssh -o ConnectTimeout=1 %s@%s %s"',$backup['ssh_user'],$ip,$command);
-		$code = shell::exec(sprintf('ssh -o ConnectTimeout=1 %s@%s %s',$backup['ssh_user'],$ip,$command),function ($txt) { self::_stdout($txt); },function ($txt) { self::_stderr($txt); });
+		self::_line('p','text-primary','trying : "ssh -o ConnectTimeout=1 %s@%s %s"',$backup['ssh_user'],$ip,$command);
+		$code = shell::exec(sprintf('ssh -o ConnectTimeout=1 %s@%s "%s"',$backup['ssh_user'],$ip,$command),function ($stream) { self::_output($stream); },function ($txt) { self::_stderr($txt); });
 		if ($code !== 0)
 		{
 			self::_line('p','text-danger','"%s" command not found.',$configuration['RsyncClientPath']  ?? 'rsync');
@@ -347,7 +348,7 @@ class websocketd
 				self::_send(['name' => 'next_wakeup','data' => $next_wakeup]);
 			}
 			$wait = ($job === false)?$next_wakeup - $time + 1:1;
-//			self::_message('log','J\'écoute (%d secondes).',$wait);
+//			_bootstrap::log_error('J\'écoute (%d secondes).',$wait);
 			stream_set_blocking(STDIN,0);
 			$read = [STDIN];
 			$write = [];
@@ -363,7 +364,7 @@ class websocketd
 				$messages = explode(PHP_EOL,trim($content));
 				foreach ($messages as $message)
 				{
-					self::_message('log','message : %s',$message);
+//					self::_message('log','message : %s',$message);
 					$data = json_decode($message,true);
 					if (json_last_error() !== JSON_ERROR_NONE)
 					{
