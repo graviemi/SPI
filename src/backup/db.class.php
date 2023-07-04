@@ -30,6 +30,7 @@ class db
 			$this->db = new SQLite3($this->path);
 			$this->db->enableExceptions(true);
 			$this->db->exec('PRAGMA foreign_keys = ON');
+			$this->db->busyTimeout(1000);
 		}
 	}
 
