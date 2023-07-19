@@ -131,7 +131,7 @@ share2path
 	protected static function _perl_decode(string $string) : array
 	{
 //		$data = json_decode(str_replace(['=>','undef','*::FH'],[':','null','null'],strtr($string,'()','{}')),true,512,JSON_THROW_ON_ERROR);
-		$data = json_decode(str_replace(['=>','undef','*::FH'],[':','null','null'],strtr($string,'()','{}')),true);
+		$data = json_decode(str_replace(['=>','undef','*::FH'],[':','null','null'],strtr(addcslashes($string,'\\'),'()','{}')),true);
 		if (json_last_error() !== JSON_ERROR_NONE)
 		{
 			_bootstrap::debug(json_last_error_msg());
@@ -349,7 +349,8 @@ share2path
 	public static function get_status_hosts()
 	{
 		$data = [];
-		exec(sprintf('%s/BackupPC_serverMesg status hosts',_bootstrap::get('BACKUPPC_BIN_PATH')),$output,$code);
+		if (exec(sprintf('%s/BackupPC_serverMesg status hosts',_bootstrap::get('BACKUPPC_BIN_PATH')),$output,$code) === false)
+			throw new exception('BackupPC_serverMesg status hosts execution failed');
 		if (preg_match('|^Got reply: %Status = (.*);$|',$output[0],$matches))
 		{
 			$data = self::_perl_decode($matches[1]);
