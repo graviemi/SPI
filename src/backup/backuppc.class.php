@@ -364,9 +364,9 @@ share2path
 	{
 		if ($status['state'] === 'Status_idle')
 		{
-			if ($status['error'] === 'lost network connection during backup')
+			if (($status['error'] ?? null) === 'lost network connection during backup')
 				return 'Reason_unplug';
-			return $status['reason'];
+			return $status['reason'] ?? 'unknown';
 		}
 		return $status['state'];
 	}
