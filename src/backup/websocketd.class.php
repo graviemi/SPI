@@ -347,6 +347,11 @@ class websocketd
 				$next_wakeup = (int)($infos['nextWakeup'] ?? 0);
 				self::_send(['name' => 'next_wakeup','data' => $next_wakeup]);
 			}
+			if ($next_wakeup < $time)
+			{
+				self::_message('error','server is probably down.');
+				return ;
+			}
 			$wait = ($job === false)?$next_wakeup - $time + 1:1;
 //			_bootstrap::log_error('J\'écoute (%d secondes).',$wait);
 			stream_set_blocking(STDIN,0);
