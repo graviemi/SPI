@@ -23,5 +23,6 @@ return [
 	'EMAIL_DOMAIN' => '@**CHANGER**', // domaine de toutes les adresses emails
 	'EMAIL_FROM' => '**CHANGER**', // adresse de réponse EMAIL_FROM@EMAIL_DOMAIN
 	'EMAIL_ADMIN' => '**CHANGER**', // adresse de l'administrateur du serveur EMAIL_ADMIN@EMAIL_DOMAIN
-	'DOCUMENTATION_URL' => '/install' // URL de la documentation d'installation.
+	'DOCUMENTATION_URL' => '/install', // URL de la documentation d'installation.
+	'MIN_RATE' => 1024 // débit minimun de la liaison réseau en octets par seconde. Utilisé pour fixer le temps d'éxecution maximum du script au moment du téléchargement
 ];

@@ -183,7 +183,11 @@ class services
 		if (($path = self::_verify_name($name)) === false)
 			server::json(404,'not found.');
 		else
+		{
+			$size = filesize($path);
+			set_time_limit(round($size / _bootstrap::get('MIN_RATE')));
 			server::send($path,'no-cache',null);
+		}
 	}
 
 	// supprime une archive précédemment créée 
