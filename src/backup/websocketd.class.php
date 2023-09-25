@@ -393,11 +393,8 @@ class websocketd
 						$status['authorized'] = $user['max_quota'];
 						self::_send(['name' => 'status','data' => $status]);
 					}
-					elseif ($status['state'] === 'Status_backup_starting')
-					{
-						$status['state'] = 'Status_backup_in_progress';
+					else
 						self::_send(['name' => 'status','data' => $status]);
-					}
 				}
 				else
 				{
