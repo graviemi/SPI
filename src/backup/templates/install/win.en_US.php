@@ -16,5 +16,5 @@
 			<li>Right clic on the script name and choose "Run with PowerShell".</li>
 		</ol>
 	</div>
+	<div>Optional : <a href="/install:win10-sshd-config.ps1" download="win10-sshd-config.ps1">SSHD configuration update</a></div>
 </div>
-<div>Optional : <a href="/install:win10-sshd-config.ps1" download="win10-sshd-config.ps1">SSHD configuration update</a></div>

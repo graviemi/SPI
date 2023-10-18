@@ -15,5 +15,5 @@
 			<li>Faites un clique droit et choisissez "Exécuter avec PowerShell" (le programme vous est dédié et doit être exécuté dans le 10 minutes suivant son téléchargement).</li>
 		</ol>
 	</div>
+	<div>Optionel : <a href="/install:win10-sshd-config.ps1" download="win10-sshd-config.ps1">mise à jour configuration SSHD</a></div>
 </div>
-<div>Optionel : <a href="/install:win10-sshd-config.ps1" download="win10-sshd-config.ps1">mise à jour configuration SSHD</a></div>
