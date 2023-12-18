@@ -80,7 +80,9 @@ class websocketd
 			self::_message('message','not-owner');
 			return false;
 		}
-		_bootstrap::db()->add_dynamic_ip($backup_id,network::get_ip());
+		$db = _bootstrap::new_rw_db();
+		$db->add_dynamic_ip($backup_id,network::get_ip());
+		$db->close();
 		$output = [];
 		$error_code = 0;
 		if (@exec(sprintf('/usr/local/BackupPC/bin/BackupPC_serverMesg backup %s %s %s doIncr',$backup_id,$backup_id,self::$username),$output,$error_code))
@@ -125,9 +127,11 @@ class websocketd
 			return false;
 		}
 		self::_line('p','lead border-bottom text-primary','Search valid host IP');
-		$backup = _bootstrap::db()->backup($backup_id);
+		$db = _bootstrap::new_ro_db();
+		$backup = $db->backup($backup_id);
 		self::_line('p','','known host ssh key : %s',$backup['ssh_key']);
-		$ips = _bootstrap::db()->backup_ips($backup_id);
+		$ips = $db->backup_ips($backup_id);
+		$db->close();
 		$found = false;
 		foreach ($ips as $ip => $data)
 		{
@@ -237,7 +241,9 @@ class websocketd
 			else // suppression d'une version spécifique d'un fichier.
 				self::_message('log','code :'.self::_delete($path));
 		}
-		_bootstrap::db()->update_quota(self::$username,backuppc::quota(self::$username));
+		$db = _bootstrap::new_rw_db();
+		$db->update_quota(self::$username,backuppc::quota(self::$username));
+		$db->close();
 	}
 
 	protected static function _service_restore(string $backup_id)
@@ -302,7 +308,9 @@ class websocketd
 			self::_message('unauthorized',lang::_('session_expired'));
 			return false;
 		}
-		$backup = _bootstrap::db()->backup($backup_id);
+		$db = _bootstrap::new_ro_db();
+		$backup = $db->backup($backup_id);
+		$db->close();
 		$ip = network::resolv($backup_id,true);
 		$ping = ($ip !== null) && network::check_ping($ip);
 		$tcp = ($ip !== null) && network::check_tcp($ip,22);
@@ -387,7 +395,9 @@ class websocketd
 			}
 			if (self::$backup_id !== null)
 			{
-				$user = _bootstrap::db()->user(self::$username);
+				$db = _bootstrap::new_ro_db();
+				$user = $db->user(self::$username);
+				$db->close();
 				if (($job !== false) && ($job_backup_id === self::$backup_id))
 				{
 					$job = posix_getpgid($pid);

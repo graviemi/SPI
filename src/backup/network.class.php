@@ -53,8 +53,10 @@ class network
 
 	public static function update_ssh_key(string $backup_id) : bool
 	{
-		$ips = _bootstrap::db()->backup_ips($backup_id);
-		$backup = _bootstrap::db()->backup($backup_id);
+		$db = _bootstrap::new_ro_db();
+		$ips = $db->backup_ips($backup_id);
+		$backup = $db->backup($backup_id);
+		$db->close();
 		$keys_count = 0;
 		foreach ($ips as $ip => $data)
 		{
@@ -66,7 +68,9 @@ class network
 		if (keys_count === 1)
 		{
 			$output = [];
-			_bootstrap::db()->update_ssh_key($backup_id,$ssh_key);
+			$db = _bootstrap::new_rw_db();
+			$db->update_ssh_key($backup_id,$ssh_key);
+			$db->close();
 			@exec(sprintf('ssh-keygen -f "%s/.ssh/known_hosts" -R "%s"',_bootstrap::get('BACKUPPC_CONF_PATH'),$from_ip),$output,self::$error_code);
 			if (self::$error_code !== 0)
 			{
@@ -79,19 +83,27 @@ class network
 
 	public static function resolv(string $backup_id, bool $use_current = false, bool $register_use = false) : ?string
 	{
-		self::$ips = _bootstrap::db()->backup_ips($backup_id);
-		$backup = _bootstrap::db()->backup($backup_id);
+		$db = _bootstrap::new_ro_db();
+		self::$ips = $db->backup_ips($backup_id);
+		$backup = $db->backup($backup_id);
+		$db->close();
 		if ($use_current && (($ssh_key = self::ssh_key($current = self::get_ip())) !== null))
 		{
 			if (isset(self::$ips[$current]) && (self::$ips[$current]['type'] === 0) && ($backup['ssh_key'] === $backup_id))
 			{
-				_bootstrap::db()->update_ssh_key($backup_id,$ssh_key);
+				$db = _bootstrap::new_rw_db();
+				$db->update_ssh_key($backup_id,$ssh_key);
+				$db->close();
 				return $current;
 			}
 			if ($backup['ssh_key'] === $ssh_key)
 			{
 				if ($register_use)
-					_bootstrap::db()->increment_ip_use($ip);
+				{
+					$db = _bootstrap::new_rw_db();
+					$db->increment_ip_use($ip);
+					$db->close();
+				}
 				return $current;
 			}
 		}
@@ -101,13 +113,19 @@ class network
 				continue;
 			if ($backup['ssh_key'] === $backup_id)
 			{
-				_bootstrap::db()->update_ssh_key($backup_id,$ssh_key);
+				$db = _bootstrap::new_rw_db();
+				$db->update_ssh_key($backup_id,$ssh_key);
+				$db->close();
 				return $ip;
 			}
 			if ($ssh_key === $backup['ssh_key'])
 			{
 				if ($register_use)
-					_bootstrap::db()->increment_ip_use($ip);
+				{
+					$db = _bootstrap::new_rw_db();
+					$db->increment_ip_use($ip);
+					$db->close();
+				}
 				return $ip;
 			}
 		}

@@ -32,7 +32,6 @@ La mise en place de la sauvegarde nécessite :
 - Openssl et curl (ou Invoke-WebRequest en powershell).
 - Autoriser la réponse au ping.
 - Ajout de la clé publique SSH correpondant au compte backuppc sur le compte du ou des utilisateur(s) cible(s).
-- Création d'un certificat utilisateur signé par la CA backuppc.
 
 Ces tâches nécessitent la connaissance d'un mot de passe de compte administrateur sur la machine cible.
 
@@ -43,7 +42,6 @@ Ces tâches nécessitent la connaissance d'un mot de passe de compte administrat
 - memcached (données de session)
 - websocketd (lancement d'actions longues via l'interface web)
 - BackupPC.
-- Une autorité de certfication racine (autosignée) dédiée désignée "CA backuppc"
 
 ### Inscription automatique
 
@@ -55,7 +53,6 @@ Les services HTTP d'inscription sont :
 
 - service de récupération de la clé SSH publique de l'utilisateur backuppc du serveur.
 - service d'inscription du compte utilisateur (données : système, identifiant utilisateur local, nom de machine)
-- service de signature de certificat dont le CN est l'identifiant unique de sauvegarde (ID AGALAN + '\_' + nom machine)
 
 ### Solutions pour la connexion aux machines lorsque l'adresse IP n'est pas connue à l'avance (VPN).
 
@@ -75,9 +72,8 @@ L'ajout de l'identifiant agalan dans l'identifiant de sauvegarde est nécessaire
 
 #### Mise à jour des adresses IP dynamiques
 
-Le certificat créé lors de l'installation de la machine indique l'identifiant de sauvegarde dans le CN (Common Name). L'accès à l'application web associée à backuppc est encapsulé dans le service HTTP par lequel passent toutes les requêtes. Ce service maintient un fichier de correspondance entre les identifiants de sauvegarde, l'adresse IP statique de la machine et la dernière adresse IP dynamique connue de la machine avec une date de mise à jour.
 - L'adresse IP statique de la machine est déterminée durant la phase d'installation. Cette phase doit donc être effectuée lorsque la machine se trouve sur site.
-- Deux bases de données Berkeley DB 4 sont utilisées pour la résolution des noms et la résolution inverse.
+- FAUX ! Deux bases de données Berkeley DB 4 sont utilisées pour la résolution des noms et la résolution inverse.
 
 #### Résolution des adresses
 

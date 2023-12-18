@@ -1,6 +1,7 @@
 /tests
 /tmp
 /sync.sh
+/deploie
 /rsync-exclude.txt
 /http/tests
 /notes.txt

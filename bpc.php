@@ -1,18 +1,12 @@
 #!/usr/bin/php
 <?php
 
-require __DIR__.'/bootstrap.php';
+namespace backup;
 
+require __DIR__.'/bootstrap.php';
 _bootstrap::init();
 
-use backup\backuppc,
-	backup\dynhosts,
-	backup\quota,
-	backup\conf,
-	backup\network,
-	tools\fs;
-
-conf::load(require __DIR__.'/config.php');
+use tools\fs;
 
 $commands = [
 	'list' => [2,'Liste des comptes de sauvegarde','list'],
@@ -54,18 +48,20 @@ function command_remove()
 	global $argv;
 	backuppc::hosts_remove($argv[2]);
 	dynhosts::remove($argv[2]);
-	$root = conf::get('BACKUPPC_CONF_PATH').'/pc';
+	$root = _bootstrap::get('BACKUPPC_CONF_PATH').'/pc';
 	if (is_file($root.'/'.$argv[2].'.pl'))
 		unlink($root.'/'.$argv[2].'.pl');
 	if (is_file($root.'/'.$argv[2].'.pl.old'))
 		unlink($root.'/'.$argv[2].'.pl.old');
-	fs::remove(conf::get('BACKUPPC_TOP_PATH').'/pc/'.$argv[2]);
+	fs::remove(_bootstrap::get('BACKUPPC_TOP_PATH').'/pc/'.$argv[2]);
 }
 
 function command_list()
 {
 	global $argv;
-	$hosts = backuppc::hosts_list();
+	$db = _bootstrap::new_ro_db();
+	$backups = $db->backups();
+	$db->close();
 	$ips = dynhosts::hosts_list();
 	printf('% 40s % 15s % 15s % 30s'.PHP_EOL,'Identifiant','IP statique','IP dynamique','Utilisateur');
 	echo '-------------------------------------------------------------------------------------------------------'.PHP_EOL;
@@ -85,7 +81,7 @@ function command_check()
 		$version = '-';
 		$ping = network::check_ping($ips[$data[1]][0]);
 		$tcp22 = $ping && network::check_tcp($ips[$data[1]][0],22);
-		$ssh = $tcp22 && (network::check_ssh_rsync($ips[$data[1]][0],$ips[$data[1]][3],$version,[['-i',conf::get('BACKUPPC_CONF_PATH').'/.ssh/id_rsa'],['-o','PasswordAuthentication=no']]) !== 255);
+		$ssh = $tcp22 && (network::check_ssh_rsync($ips[$data[1]][0],$ips[$data[1]][3],$version,[['-i',_bootstrap::get('BACKUPPC_CONF_PATH').'/.ssh/id_rsa'],['-o','PasswordAuthentication=no']]) !== 255);
 		printf('% 40s % 15s % 10s % 10s % 10s % 10s'.PHP_EOL,$data[1],$ips[$data[1]][0],($ping)?'oui':'non',($tcp22)?'oui':'non',($ssh)?'oui':'non',$version);
 	}
 }

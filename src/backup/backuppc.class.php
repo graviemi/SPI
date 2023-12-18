@@ -198,7 +198,9 @@ share2path
 	public static function quota(string $username)
 	{
 		self::$digests = [];
-		$list = _bootstrap::db()->user_backups($username);
+		$db = _bootstrap::new_ro_db();
+		$list = $db->user_backups($username);
+		$db->close();
 		foreach ($list as $backup_id => $data)
 		{
 			$backups = self::read_backups($backup_id);

@@ -30,7 +30,7 @@ class services
 				'/logout' => ['_service_logout','application/json',true],
 				'/backuppc/main' => ['_service_backuppc',null,true],
 				'/backuppc/simple' => ['_service_simple',null,true],
-				'/template' => ['_service_template','text/html; Content-Type: utf-8',false,true],
+				'/template' => ['_service_template','text/html; charset=utf-8',false,true],
 				'/backuppc/list' => ['_service_list','application/json',true],
 				'/backuppc/list_archives' => ['_service_list_archives','application/json',true],
 				'/backuppc/read_configuration' => ['_service_read_configuration','application/json',true],
@@ -360,7 +360,9 @@ class services
 	protected static function _service_backups()
 	{
 		$status = backuppc::get_status_hosts();
-		$backups = _bootstrap::db()->backups();
+		$db = _bootstrap::new_ro_db();
+		$backups = $db->backups();
+		$db->close();
 		$data = $backups->toArray();
 		foreach ($status as $backup_id => $status_data)
 		{
@@ -379,8 +381,10 @@ class services
 	{
 		fs::remove(_bootstrap::get('BACKUPPC_TOP_PATH').'/pc/'.$backup_id);
 		backuppc::hosts_remove($backup_id);
-		_bootstrap::db()->remove_backup($backup_id);
-		_bootstrap::db()->remove_orphans($backup_id);
+		$db = _bootstrap::new_rw_db();
+		$db->remove_backup($backup_id);
+		$db->remove_orphans($backup_id);
+		$db->close();
 		$root = _bootstrap::get('BACKUPPC_CONF_PATH').'/pc';
 		fs::unlink($root.'/'.$backup_id.'.pl');
 		fs::unlink($root.'/'.$backup_id.'.pl.old');
@@ -391,9 +395,10 @@ class services
 	{
 		$data = @json_decode(file_get_contents('php://input'),true);
 		self::_write_configuration($backup_id,$data);
-		_bootstrap::db()->update_backup($backup_id,$data['ssh_user'],$data['ssh_key'],$data['comment']);
+		$db = _bootstrap::new_rw_db();
+		$db->update_backup($backup_id,$data['ssh_user'],$data['ssh_key'],$data['comment']);
 		$ips = [];
-		foreach (_bootstrap::db()->backup_ips($backup_id) as $ip => $values)
+		foreach ($db->backup_ips($backup_id) as $ip => $values)
 			$ips[$ip] = 0;
 		foreach (preg_split('|\s+|',$data['ips']) as $n => $ip)
 		{
@@ -405,16 +410,19 @@ class services
 		foreach ($ips as $ip => $action)
 		{
 			if ($action === 0)
-				_bootstrap::db()->remove_ip($backup_id,$ip);
+				$db->remove_ip($backup_id,$ip);
 			elseif ($action === 2)
-				_bootstrap::db()->add_ip($backup_id,$ip);
+				$db->add_ip($backup_id,$ip);
 		}
+		$db->close();
 	}
 
 	// lance une sauvegarde manuelle
 	protected static function _service_backup_launch(string $backup_id)
 	{
-		_bootstrap::db()->add_dynamic_ip($backup_id,network::get_ip());
+		$db = _bootstrap::new_rw_db();
+		$db->add_dynamic_ip($backup_id,network::get_ip());
+		$db->close();
 		$output = [];
 		$error_code = 0;
 		if (@exec(sprintf('/usr/local/BackupPC/bin/BackupPC_serverMesg backup %s %s %s doIncr',$backup_id,$backup_id,self::$username),$output,$error_code))
@@ -429,7 +437,9 @@ class services
 	// vérfie les accès réseau à un compte de sauvegarde
 	protected static function _service_access(string $backup_id)
 	{
-		$backup = _bootstrap::db()->backup($backup_id);
+		$db = _bootstrap::new_ro_db();
+		$backup = $db->backup($backup_id);
+		$db->close();
 		$ip = network::resolv($backup_id);
 		$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
 		$version = null;
@@ -445,7 +455,9 @@ class services
 	// renvoi la liste des utilisateurs avec leur quota.
 	protected static function _service_users()
 	{
-		$users = _bootstrap::db()->users();
+		$db = _bootstrap::new_ro_db();
+		$users = $db->users();
+		$db->close();
 		$data = $users->toArray();
 		ksort($data);
 		echo json_encode($data);
@@ -458,10 +470,12 @@ class services
 		if (preg_match('|^([^,]+),(\d+) *([KMGTP][bo]?)$|i',$params,$matches))
 		{
 			$quota = (int)$matches[2] * 1024 ** ($power[strtolower($matches[3][0])]);
-			if (_bootstrap::db()->update_max_quota($matches[1],$quota))
+			$db = _bootstrap::new_rw_db();
+			if ($db->update_max_quota($matches[1],$quota))
 				self::_message('message',$quota);
 			else
 				self::_message('error','database update error');
+			$db->close();
 		}
 		else
 			self::_message('error','syntax error : "%s"',$params);
@@ -470,7 +484,9 @@ class services
 	// renvoi la liste des adresses IP connues visités.
 	protected static function _service_ip_addresses()
 	{
-		$ips = _bootstrap::db()->ips();
+		$db = _bootstrap::new_ro_db();
+		$ips = $db->ips();
+		$db->close();
 		$data = $ips->toArray();
 		uasort($data, function($a ,$b) {
 			return strcmp($a['backup_id'],$b['backup_id']);
@@ -483,36 +499,41 @@ class services
 	{
 		list($backup_id,$ip) = explode(',',$params);
 		if (! self::_own($backup_id)) return;
-		if (_bootstrap::db()->add_ip($backup_id,$ip))
-			return;
-		server::json(400,'error registering IP %s',$ip);
+		$db = _bootstrap::new_rw_db();
+		if (! $db->add_ip($backup_id,$ip))
+			return server::json(400,'error registering IP %s',$ip);
+		$db->close();
 	}
 
 	// supprime une IP.
 	protected static function _service_remove_ip(string $params)
 	{
 		list($backup_id,$ip) = explode(',',$params);
-		if (_bootstrap::db()->remove_ip($backup_id,$ip))
-			return;
-		server::json(400,'error removing IP %s',$ip);
+		$db = _bootstrap::new_rw_db();
+		if (! $db->remove_ip($backup_id,$ip))
+			return server::json(400,'error removing IP %s',$ip);
+		$db->close();
 	}
 
-	// supprime une IP.
+	// ajoute une IP.
 	protected static function _service_add_ip(string $params)
 	{
 		list($backup_id,$ip) = explode(',',$params);
-		if (_bootstrap::db()->add_ip($backup_id,$ip))
-			return;
-		server::json(400,'error adding IP %s',$ip);
+		$db = _bootstrap::new_rw_db();
+		if (! $db->add_ip($backup_id,$ip))
+			return server::json(400,'error adding IP %s',$ip);
+		$db->close();
 	}
 
 	// renvoi les informations d'un compte de sauvegarde.
 	protected static function _service_get_backup(string $backup_id)
 	{
-		$data = _bootstrap::db()->backup($backup_id);
+		$db = _bootstrap::new_ro_db();
+		$data = $db->backup($backup_id);
 		$ips = [];
-		foreach ((_bootstrap::db()->backup_ips($backup_id))->toArray() as $ip => $values)
+		foreach (($db->backup_ips($backup_id))->toArray() as $ip => $values)
 			$ips[] = $ip;
+		$db->close();
 		$data['ips'] = implode(PHP_EOL,$ips);
 		try {
 			$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
@@ -551,7 +572,9 @@ class services
 		// Ajout de la machine à la listes des adresses IP.
 		$ip = network::get_ip();
 		$ssh_key = network::ssh_key($ip);
-		_bootstrap::db()->record($backup_id,self::$session['username'],$ip,$ssh_key,$data['username']);
+		$db = _bootstrap::new_rw_db();
+		$db->record($backup_id,self::$session['username'],$ip,$ssh_key,$data['username']);
+		$db->close();
 
 		// Mise à jour du fichier des machines de backuppc "hosts"
 		backuppc::hosts_update(self::$session['username'],$data['hostname']);

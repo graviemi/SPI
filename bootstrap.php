@@ -76,11 +76,21 @@ class _bootstrap
 		return self::$configuration;
 	}
 
-	public static function db() : db
+	public static function db(int $flags = SQLITE3_OPEN_READONLY) : db
 	{
 		if ((self::$db === null) && isset(self::$configuration['BACKUPPC_CONF_PATH']))
-			self::$db = new db(self::get('BACKUPPC_CONF_PATH').'/'.self::DB_FILE);
+			self::$db = new db(self::get('BACKUPPC_CONF_PATH').'/'.self::DB_FILE,$flags);
 		return self::$db;
+	}
+
+	public static function new_ro_db()
+	{
+		return new db(self::get('BACKUPPC_CONF_PATH').'/'.self::DB_FILE,SQLITE3_OPEN_READONLY);
+	}
+
+	public static function new_rw_db()
+	{
+		return new db(self::get('BACKUPPC_CONF_PATH').'/'.self::DB_FILE,SQLITE3_OPEN_READWRITE | SQLITE3_OPEN_CREATE);
 	}
 
 	public static function init()

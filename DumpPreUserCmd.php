@@ -9,8 +9,10 @@ _bootstrap::init();
 use tools\template,
 	tools\str;
 
-if (($user = _bootstrap::db()->user($argv[1])) === null)
+$db = _bootstrap::new_ro_db();
+if (($user = $db->user($argv[1])) === null)
 	throw new exception('DumpPreUserCmd : user unknown "%s"',$argv[1]);
+$db->close();
 
 if (isset($argv[2]) && (! file_exists($filename = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$argv[2]))))
 	touch($filename);
@@ -48,7 +50,9 @@ if ($user['quota'] > $user['max_quota'])
 		if (! mail(strtolower($data[0]['mail'][0]),'=?utf-8?Q?'.quoted_printable_encode('Quota exeeded. Quota dépassé.').'?=',(string)$message, implode("\r\n", $headers),sprintf('-f%s%s',_bootstrap::get('EMAIL_ADMIN'),_bootstrap::get('EMAIL_DOMAIN'))))
 			throw new exception('envoi d\'email impossible');
 		error_log(sprintf('    %s : message envoyé.'.PHP_EOL,$argv[1]),3,_bootstrap::get('BACKUPPC_CONF_PATH').'/quotas.log');
-		_bootstrap::db()->update_message_time($argv[1],time());
+		$db = _bootstrap::new_rw_db();
+		$db->update_message_time($argv[1],time());
+		$db->close();
 	}
 	exit(2);
 }

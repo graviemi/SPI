@@ -8,14 +8,14 @@ use SQLite3,
 
 class db
 {
-	const DB_FILE = 'backuppc.db';
-
 	protected $path;
+	protected $flags;
 	protected $db = null;
 
-	public function __construct(string $path)
+	public function __construct(string $path, int $flags = SQLITE3_OPEN_READONLY)
 	{
 		$this->path = $path;
+		$this->flags = $flags;
 	}
 
 	public function __destruct()
@@ -27,10 +27,10 @@ class db
 	{
 		if (! is_a($this->db,'SQLite3'))
 		{
-			$this->db = new SQLite3($this->path);
+			$this->db = new SQLite3($this->path,$this->flags);
 			$this->db->enableExceptions(true);
 			$this->db->exec('PRAGMA foreign_keys = ON');
-			$this->db->busyTimeout(1000);
+			$this->db->busyTimeout(15000);
 		}
 	}
 
@@ -40,20 +40,21 @@ class db
 			$this->db->close();
 	}
 
+	public function close()
+	{
+		$this->_disconnect();
+	}
+
 	public function exec(string $sql,...$args) : bool
 	{
 		$this->_connect();
-/*		if (count($args) === 0)
-			return $this->db->exec($sql);*/
-		$result = $this->db->exec(vsprintf($sql,$args));
+		$result = $this->db->exec('BEGIN TRANSACTION;'.vsprintf($sql,$args).';COMMIT');
 		return $result;
 	}
 
 	public function query(string $sql,...$args) : SQLite3Result
 	{
 		$this->_connect();
-/*		if (count($args) === 0)
-			return $this->db->query($sql);*/
 		$result = $this->db->query(vsprintf($sql,$args));
 		return $result;
 	}

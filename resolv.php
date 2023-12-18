@@ -8,7 +8,9 @@ _bootstrap::init();
 
 if ((count($argv) === 3) && ($argv[1] === '-A'))
 {
-	$ip = _bootstrap::db()->ip($argv[2]);
+	$db = _bootstrap::new_ro_db();
+	$ip = $db->ip($argv[2]);
+	$db->close();
 	if ($ip !== null)
 	{
 		printf('Looking up status of %s%s',$argv[2],PHP_EOL);
@@ -21,5 +23,7 @@ if ((count($argv) === 3) && ($argv[1] === '-A'))
 
 if (($ip = network::resolv($argv[1] ?? '',false,true)) === null)
 	exit(1);
-_bootstrap::db()->remove_dynamic_ips($argv[1]);
+$db = _bootstrap::new_rw_db();
+$db->remove_dynamic_ips($argv[1]);
+$db->close();
 printf('%s %s%s',$ip,$argv[1],PHP_EOL);
