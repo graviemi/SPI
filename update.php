@@ -131,14 +131,15 @@ if (must_update(__DIR__.'/config.php',_bootstrap::get('HTTP_ROOT').'/config.php'
 		rename(_bootstrap::get('HTTP_ROOT').'/config.php',_bootstrap::get('HTTP_ROOT').'/config.php.bak');
 	copy(__DIR__.'/config.php',_bootstrap::get('HTTP_ROOT').'/config.php');
 	change(_bootstrap::get('HTTP_ROOT').'/config.php',0640,'backuppc','backuppc');
-/*	printf('Mise à jour "%s".'.PHP_EOL,_bootstrap::get('BACKUPPC_CONF_PATH').'/config.pl');
-	if (is_file(_bootstrap::get('BACKUPPC_CONF_PATH').'/config.pl'))
-		rename(_bootstrap::get('BACKUPPC_CONF_PATH').'/config.pl',_bootstrap::get('BACKUPPC_CONF_PATH').'/config.pl.bak');
-	$template = new template(__DIR__.'/installation/config.pl.php',_bootstrap::configuration());
-	if (file_put_contents(_bootstrap::get('BACKUPPC_CONF_PATH').'/config.pl',$template) === false)
-		throw new Exception("Echec mise à jour.",1);
-	change(_bootstrap::get('BACKUPPC_CONF_PATH').'/config.pl',0640,'backuppc','backuppc');*/
 }
+
+printf('Mise à jour "%s".'.PHP_EOL,_bootstrap::get('BACKUPPC_CONF_PATH').'/config.pl');
+if (is_file(_bootstrap::get('BACKUPPC_CONF_PATH').'/config.pl'))
+	rename(_bootstrap::get('BACKUPPC_CONF_PATH').'/config.pl',_bootstrap::get('BACKUPPC_CONF_PATH').'/config.pl.bak');
+$template = new template(__DIR__.'/installation/config.pl.php',_bootstrap::configuration());
+if (file_put_contents(_bootstrap::get('BACKUPPC_CONF_PATH').'/config.pl',$template) === false)
+	throw new Exception("Echec mise à jour.",1);
+change(_bootstrap::get('BACKUPPC_CONF_PATH').'/config.pl',0640,'backuppc','backuppc');
 
 // Mise à jour rotation des logs
 if (must_update(__DIR__.'/installation/backuppc.logrotate','/etc/logrotate.d/backuppc'))

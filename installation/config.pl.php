@@ -1908,7 +1908,7 @@ $Conf{ClientComment} = undef;
 # Full path to the sendmail command.  Security caution: normal users
 # should not allowed to write to this file or directory.
 #
-$Conf{SendmailPath} = '';
+$Conf{SendmailPath} = '/usr/sbin/sendmail';
 
 #
 # Minimum period between consecutive emails to a single user.
