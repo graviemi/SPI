@@ -47,13 +47,21 @@ namespace backup;
 	</div>
 	<div class="row align-items-center p-1">
 		<div class="col-2 text-end">
-			<button type="button" class="btn btn-primary btn-sm" onclick="backuppc.close_tab(this)"><?= lang::uf('close') ?></button>
+			<button type="button" class="btn btn-primary btn-sm" onclick="backuppc.close_tab(this)"><?= lang::uf('cancel') ?></button>
 			<button type="button" class="btn btn-primary btn-sm" onclick="backuppc.save_backup(this)"><?= lang::uf('save') ?></button>
 		</div>
 		<div class="col">
 			<button type="button" class="btn btn-primary btn-sm" disabled="" onclick="backuppc.verify_ssh_key(this)"><?= lang::uf('verify-ssh-key') ?></button>
 			<button type="button" class="btn btn-primary btn-sm" onclick="backuppc.in_depth_diagnose(this)"><?= lang::uf('in-depth-analysis') ?></button>
-			<button type="button" class="btn btn-warning btn-sm" disabled="" onclick="backuppc.disable_backup(this)"><?= lang::uf('backup-disable') ?></button>
+<!--			<button type="button" class="btn btn-warning btn-sm" disabled="" onclick="backuppc.disable_backup(this)"></button>-->
+		</div>
+		<div class="col">
+			<div class="form-check form-check-inline form-switch">
+				<input class="form-check-input" type="checkbox" role="switch" name="BackupsDisable" id="enable-disable">
+  				<label class="form-check-label" for="enable-disable"><?= lang::uf('backup-disable') ?></label>
+			</div>
+		</div>
+		<div class="col">
 			<button type="button" class="btn btn-danger btn-sm" onclick="backuppc.destroy_backup(this)"><?= lang::uf('backup-destroy') ?></button>
 		</div>
 	</div>

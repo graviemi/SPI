@@ -105,7 +105,7 @@ return [
 	'rsync_path' => 'chemin rsync',
 	'log' => 'journal',
 	'close' => 'fermer',
-	'backup-disable' => 'désactiver',
+	'backup-disable' => 'désactiver la sauvegarde',
 	'backup-destroy' => 'détruire',
 	'verify-ssh-key' => 'verifier la clé SSH',
 	'in-depth-analysis' => 'diagnostic approfondi',

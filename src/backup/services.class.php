@@ -301,6 +301,7 @@ class services
 			$excluded_path = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id);
 			$data['excluded'] = (is_readable($excluded_path))?file_get_contents($excluded_path):'';
 			$data['saved'] = implode(PHP_EOL,$configuration['RsyncShareName']);
+			$data['BackupsDisable'] = (($configuration['BackupsDisable'] ?? 0) === 1);
 			echo json_encode($data);
 		}
 		catch (exception $e) {
@@ -312,6 +313,10 @@ class services
 	{
 		$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
 		$configuration['RsyncShareName'] = preg_split('|[\r\n]+|',$data['saved'],-1,PREG_SPLIT_NO_EMPTY);
+		if ($data['BackupsDisable'] === true) 
+			$configuration['BackupsDisable'] = 1;
+		elseif (isset($configuration['BackupsDisable']))
+			unset($configuration['BackupsDisable']);
 		$exclude_path = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id);
 		$configuration['RsyncArgsExtra'] = ['--exclude-from',$exclude_path];
 		if (isset($data['rsync_path']))
@@ -371,6 +376,8 @@ class services
 //			foreach ($status_data as $key => $value)
 			$data[$backup_id] = array_merge($data[$backup_id],$status_data);
 			$data[$backup_id]['status'] = backuppc::status($status_data);
+			$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
+			$data[$backup_id]['disabled'] = ($configuration['BackupsDisable'] ?? 0) === 1;
 		}
 		ksort($data);
 		echo json_encode($data);
@@ -541,6 +548,7 @@ class services
 			$data['excluded'] = (is_readable($excluded_path))?file_get_contents($excluded_path):'';
 			$data['saved'] = implode(PHP_EOL,$configuration['RsyncShareName']);
 			$data['rsync_path'] = $configuration['RsyncClientPath'] ?? '';
+			$data['BackupsDisable'] = (($configuration['BackupsDisable'] ?? 0) === 1);
 			echo json_encode($data);
 		}
 		catch (exception $e) {
@@ -561,19 +569,23 @@ class services
 	protected static function _service_record()
 	{
 		$data = json_decode(file_get_contents('php://input'),true);
-//		_bootstrap::debug(print_r($data,true));
 		$backup_id = backuppc::backup_id(self::$session['username'],$data['hostname']);
 		$data['excludes_path'] = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id);
 
+		_bootstrap::debug(print_r($data,true));
 		// création du fichier de configuration du compte
 		$configuration = new template(sprintf('%s/templates/config-template-%s.php',__DIR__,$data['system']),$data);
-		file_put_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id),$configuration);
+		if (file_put_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id),$configuration) === false)
+			_bootstrap::debug('echec enregistrement fichier de configuration.');
 
 		// Ajout de la machine à la listes des adresses IP.
 		$ip = network::get_ip();
+		_bootstrap::debug('record get ip : %s',$ip);
 		$ssh_key = network::ssh_key($ip);
+		_bootstrap::debug('record ssh key : %s',$ssh_key);
 		$db = _bootstrap::new_rw_db();
-		$db->record($backup_id,self::$session['username'],$ip,$ssh_key,$data['username']);
+		if ($db->record($backup_id,self::$session['username'],$ip,$ssh_key ?? $backup_id,$data['username']) === false)
+			_bootstrap::debug('echec enregistrement base de données : %s, %s, %s, %s, %s',$backup_id,self::$session['username'],$ip,$ssh_key ?? $backup_id,$data['username']);
 		$db->close();
 
 		// Mise à jour du fichier des machines de backuppc "hosts"

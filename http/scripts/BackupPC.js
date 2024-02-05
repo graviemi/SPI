@@ -80,7 +80,8 @@ var BackupPC = (function () {
 			'backup-configure':'Configurer',
 			'backup-disable':'Désactiver',
 			'backup-destroy':'Détruire',
-			'successful-save':'sauvegarde réussie'
+			'successful-save':'sauvegarde réussie',
+			'fail':'échec'
 		},
 		'en_US': {
 			'registered-ip': 'registered IP address',
@@ -152,7 +153,8 @@ var BackupPC = (function () {
 			'backup-configure':'Configure',
 			'backup-disable':'Disable',
 			'backup-destroy':'Destroy',
-			'successful-save':'successfully saved'
+			'successful-save':'successfully saved',
+			'fail':'failed'
 		}
 	};
 
@@ -162,7 +164,8 @@ var BackupPC = (function () {
 		'Reason_backup_failed': 'status-danger',
 		'Reason_no_ping': 'status-warning',
 		'Status_backup_starting': 'bg-success',
-		'Status_backup_in_progress': 'bg-success'
+		'Status_backup_in_progress': 'bg-success',
+		'disabled': 'bg-secondary'
 	};
 
 	var _actions = {
@@ -610,11 +613,11 @@ var BackupPC = (function () {
 			.on('200',function (data) {
 				_print_text_in('last-backups-update',_local_date(Math.round(Date.now() / 1000)));
 				let body = document.getElementById('admin-backups-list');
-				let counts = [0,0,0,0];
+				let counts = [0,0,0,0,0];
 				body.innerHTML = '';
 				for (aid in data)
 				{
-					let state = data[aid]['status'];
+					let state = (data[aid]['disabled'])?'disabled':data[aid]['status'];
 					let child = document.createElement('tr');
 					switch (state) {
 						case 'Reason_unplug':
@@ -629,6 +632,9 @@ var BackupPC = (function () {
 						case 'Status_backup_starting':
 						case 'Status_backup_in_progress':
 							counts[3]++;
+							break;
+						case 'disabled':
+							counts[4]++;
 							break;
 					}
 					if (state in _class)
@@ -1200,7 +1206,10 @@ var BackupPC = (function () {
 							const el = tab_contents.querySelector(`[name=${name}]`);
 							if (el === null)
 								continue;
-							el.value = data[name];
+							if (el.type === 'checkbox')
+								el.checked = data[name];
+							else
+								el.value = data[name];
 						}
 					})
 					.on('422', function (message) {
@@ -1225,7 +1234,12 @@ var BackupPC = (function () {
 		const fields = tab_contents.querySelectorAll('[name]:not([readonly])');
 		const data = {};
 		for (field of fields)
-			data[field.getAttribute('name')] = field.value;
+		{
+			if (field.type === 'checkbox')
+				data[field.getAttribute('name')] = field.checked;
+			else
+				data[field.getAttribute('name')] = field.value;
+		}
 		_aja()
 			.method('put')
 			.url(`/backups/save:${backup_id}`)
@@ -1234,16 +1248,12 @@ var BackupPC = (function () {
 				window.alert(_('successful-save'));
 				_close_tab(backup_id);
 				_update_ip_addresses_list();
+				_update_backups_list();
 			})
 			.on('400',function (obj) {
 			})
 			.go();
 
-	}
-
-	construct.prototype.disable_backup = function(element)
-	{
-		window.alert('not implemented');
 	}
 
 	construct.prototype.destroy_backup = function(element)

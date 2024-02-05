@@ -105,7 +105,7 @@ return [
 	'rsync_path' => 'rsync path',
 	'log' => 'log',
 	'close' => 'close',
-	'backup-disable' => 'disable',
+	'backup-disable' => 'disable backup',
 	'backup-destroy' => 'destroy',
 	'verify-ssh-key' => 'verify SSH key',
 	'in-depth-analysis' => 'in depth analysis',

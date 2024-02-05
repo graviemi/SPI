@@ -48,15 +48,13 @@ class db
 	public function exec(string $sql,...$args) : bool
 	{
 		$this->_connect();
-		$result = $this->db->exec('BEGIN TRANSACTION;'.vsprintf($sql,$args).';COMMIT');
-		return $result;
+		return $this->db->exec('BEGIN TRANSACTION;'.vsprintf($sql,$args).';COMMIT');
 	}
 
 	public function query(string $sql,...$args) : SQLite3Result
 	{
 		$this->_connect();
-		$result = $this->db->query(vsprintf($sql,$args));
-		return $result;
+		return $this->db->query(vsprintf($sql,$args));
 	}
 
 	protected function _oArray(SQLite3Result $result, string $key) : map

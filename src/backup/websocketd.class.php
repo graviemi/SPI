@@ -98,7 +98,7 @@ class websocketd
 	{
 		if (trim($txt) === '')
 			return;
-		_bootstrap::debug($txt,...$args);
+//		_bootstrap::debug($txt,...$args);
 		echo json_encode([
 			'name' => 'line',
 			'tag' => $tab,
