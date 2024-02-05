@@ -11,12 +11,15 @@ class configuration extends map
 		['|^(#[^\n]*)\n|','ignore'],
 		['|^,|','comma'],
 		['|^;|','semic'],
+		['|^{|','o_brace'],
+		['|^}|','c_brace'],
 		['|^\[|','o_bracket'],
 		['|^\]|','c_bracket'],
 		['|^(\d+)|','int'],
 		['|^"([^"\\\\]*(?:\\\\.[^"\\\\]*)*)"|','str'],
 		['|^\'([^\'\\\\]*(?:\\\\.[^\'\\\\]*)*)\'|','str'],
-		['|^\$Conf{([^}]+)}\s*=|','conf']
+		['|^\$Conf{([^}]+)}\s*=|','conf'],
+		['|^([^{}]+)|','other']
 	];
 
 	protected $configuration;
@@ -97,11 +100,55 @@ class configuration extends map
 		return $data;
 	}
 
+	protected function _read_other()
+	{
+		if (preg_match('|^([^{}]+)|',substr($this->configuration,$this->position),$matches))
+		{
+			$this->position += strlen($matches[0]);
+			$this->token = $matches[1] ?? '';
+			$this->type = 'other';
+		}
+		elseif (substr($this->configuration,$this->position,1) === '{')
+		{
+			$this->position += 1;
+			$this->type = 'o_brace';
+		}
+		elseif (substr($this->configuration,$this->position,1) === '}')
+		{
+			$this->position += 1;
+			$this->type = 'c_brace';
+		}
+		else
+			throw new exception(sprintf('Error Processing Configuration on character %d : %s',$this->position,$this->_sample()), 1);
+	}
+
+	protected function _read_accolade()
+	{
+		$data = '{';
+		$this->_read_other();
+		while (($this->position < $this->length) && ($this->type !== 'c_brace'))
+		{
+			if ($this->type === 'o_brace')
+				$data .= $this->_read_accolade();
+			else
+				$data .= $this->token;
+			$this->_read_other();
+		}
+		if ($this->type !== 'c_brace')
+			throw new exception('unexpected end');
+		return $data.'}';
+	}
+
 	protected function _read_conf(string $key)
 	{
 		$this->_read_next();
 		if ($this->type === 'o_bracket')
 			$this->data[$key] = $this->_read_array();
+		elseif ($this->type === 'o_brace')
+		{
+			$this->data[$key] = $this->_read_accolade();
+			$this->_read_next();
+		}
 		else
 			$this->data[$key] = $this->_read_value();
 		if ($this->type !== 'semic')
@@ -144,7 +191,12 @@ class configuration extends map
 				$contents .= '];'.PHP_EOL;
 			}
 			elseif (is_string($value))
-				$contents .= sprintf('\'%s\';'.PHP_EOL,addcslashes($value,'\'\\'));
+			{
+				if ($value[0] === '{')
+					$contents .= sprintf('%s;'.PHP_EOL,$value);
+				else
+					$contents .= sprintf('\'%s\';'.PHP_EOL,addcslashes($value,'\'\\'));
+			}
 			else
 				$contents .= sprintf('%d;'.PHP_EOL,$value);
 		}
