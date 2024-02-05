@@ -376,8 +376,12 @@ class services
 //			foreach ($status_data as $key => $value)
 			$data[$backup_id] = array_merge($data[$backup_id],$status_data);
 			$data[$backup_id]['status'] = backuppc::status($status_data);
-			$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
-			$data[$backup_id]['disabled'] = ($configuration['BackupsDisable'] ?? 0) === 1;
+			try {
+				$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
+				$data[$backup_id]['disabled'] = ($configuration['BackupsDisable'] ?? 0) === 1;
+			} catch (Exception $e) {
+				$data[$backup_id]['disabled'] = false;
+			}
 		}
 		ksort($data);
 		echo json_encode($data);
