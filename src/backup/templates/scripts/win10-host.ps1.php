@@ -2,7 +2,11 @@ $code = {
 	# Installation OpenSSH
 	$capability = Get-WindowsCapability -Online -Name "OpenSSH.Server*"
 	if ($capability.State -ne "installed") {
+		Set-ItemProperty -Path HKLM:SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU -Name UseWUServer -Value 0
+		Restart-Service -Name wuauserv -Force
 		Add-WindowsCapability -Online -Name $capability.Name
+		Set-ItemProperty -Path HKLM:SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU -Name UseWUServer -Value 1
+		Restart-Service -Name wuauserv -Force
 		Set-Content -Path C:\ProgramData\ssh\sshd_config -Value "PasswordAuthentication no
 AuthorizedKeysFile .ssh/authorized_keys
 Subsystem sftp sftp-server.exe
