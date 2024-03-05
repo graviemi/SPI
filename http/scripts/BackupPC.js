@@ -294,7 +294,7 @@ var BackupPC = (function () {
 	var _aja = function(url)
 	{
 		return aja().on('403',function (obj) {
-			if (window.confirm(_('session-expired')))
+			if ((! _reloaded) && window.confirm(_('session-expired')))
 				_reload();
 		});
 	}
