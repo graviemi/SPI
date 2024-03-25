@@ -116,7 +116,7 @@ var BackupPC = (function () {
 			'incr': 'incremental',
 			'partial': 'partial',
 			'ping_nok': 'none',
-			'ping_ok': 'recieved',
+			'ping_ok': 'received',
 			'con_success': 'successful',
 			'con_failed': 'failed',
 			'back': 'back',
