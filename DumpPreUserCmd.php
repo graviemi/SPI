@@ -42,7 +42,10 @@ if ($user['quota'] > $user['max_quota'])
 		$headers[] = 'Content-Transfer-Encoding: 8bit';
 		$headers[] = sprintf('From: %s%s',_bootstrap::get('EMAIL_FROM'),_bootstrap::get('EMAIL_DOMAIN'));
 		$headers[] = sprintf('Bcc: Admin %s <%s%s>',_bootstrap::get('SERVER_NAME'),_bootstrap::get('EMAIL_ADMIN'),_bootstrap::get('EMAIL_DOMAIN'));
-		$message = new template(__DIR__.'/message-quota-epuise.php',_bootstrap::configuration());
+		if (is_readable(__DIR__.'/message-quota-epuise.local.php'))
+			$message = new template(__DIR__.'/message-quota-epuise.local.php',_bootstrap::configuration());
+		else	
+			$message = new template(__DIR__.'/message-quota-epuise.php',_bootstrap::configuration());
 		$message['max_fr'] = str::human_size($user['max_quota'],2,'fr');
 		$message['max_en'] = str::human_size($user['max_quota'],2,'en');
 		$message['size_fr'] = str::human_size($user['quota'],2,'fr');
