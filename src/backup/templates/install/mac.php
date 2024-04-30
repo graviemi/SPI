@@ -12,7 +12,7 @@
 		</ol>
 		<p>Step 2 : user account installation.</p>
 		<ol>
-			<li>Download <a href="/install:macos-user.sh" download="Backup-account-installation-macos.sh">"Backup-account-installation-macos.sh"</a> the install script.</li>
+			<li>Download <a href="/script:macos-user.sh" download="Backup-account-installation-macos.sh">"Backup-account-installation-macos.sh"</a> the install script.</li>
 			<li>Open terminal, go to the "Download" directory and execute the script with "bash" (without privileges) : "bash Backup-account-installation-macos.sh"</li>
 		</ol>
 	</div>

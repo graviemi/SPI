@@ -86,8 +86,6 @@ return [
 			'exclude all files or directories whose name is "tmp" followed by two digits'
 		]
 	],
-	'vpn_warning' => 'WARNING : Installation must be done from office. Do not try to install from VPN.',
-	'script_warning' => 'NOTE : This script as a few hours validity. Pass this period it must be downloaded again.',
 	'overquota' => 'Backup quota exceeded',
 	'admin' => 'administration',
 	'backups' => 'backups',

@@ -24,6 +24,7 @@ class services
 		'https' => [
 			'get' => [
 				'/install' => ['_service_install',null,true],
+				'/script' => ['_service_script','text/plain; charset=us-ascii',true],
 				'/ip' => ['_service_ip','text/plain',false],
 				'/infos' => ['_service_infos',null,true,false],
 				'/pubkey' => ['_service_pubkey','text/plain; charset=us-ascii',false],
@@ -94,12 +95,20 @@ class services
 		return true;
 	}
 
-	protected static function _get_language_path(string $path) : string
+	protected static function _get_template_path(string $subdir, string $name, string $language = '') : string
 	{
-		if (($pos = strrpos($path,'.')) === false)
-			return $path;
-		$test = sprintf('%s.%s%s',substr($path,0,$pos),self::$language,substr($path,$pos));
-		return (is_file($test))?$test:sprintf('%s.en_US%s',substr($path,0,$pos),substr($path,$pos));
+		$paths = [
+			sprintf('%s/local/%s/%s.%s.php',_bootstrap::$root,$subdir,$name,$language),
+			sprintf('%s/local/%s/%s.php',_bootstrap::$root,$subdir,$name),
+			sprintf('%s/templates/%s/%s.%s.php',__DIR__,$subdir,$name,$language),
+			sprintf('%s/templates/%s/%s.php',__DIR__,$subdir,$name)
+		];
+		foreach ($paths as $path)
+		{
+			if (is_file($path) && is_readable($path))
+				return $path;
+		}
+		throw new exception('template "%s" was not found',$name);
 	}
 
 	// renvoi l'IP de connexion
@@ -118,7 +127,9 @@ class services
 	// renvoi un patron en html
 	protected static function _service_template(string $template_name)
 	{
-		$path = sprintf('%s/templates/%s.php',_bootstrap::$root,$template_name);
+		if (! preg_match('|^[\w-]{1,30}$|',$template_name))
+			return server::not_found();
+		$path = sprintf('%s/templates/%s.php',_bootstrap::$root,preg_replace('|[./]+|','',$template_name));
 		if (is_file($path) && is_readable($path))
 		{
 			$contents = new template($path,[]);
@@ -617,30 +628,30 @@ class services
 			throw new exception('impossible de lancer le CGI \'%s\'',_bootstrap::get('BACKUPPC_CGI_PATH'));;
 	}
 
-	protected static function _service_install(string $data = null)
+	protected static function _service_script(string $name)
 	{
-		if (is_string($data))
+		if (is_string($name) && preg_match('|^[\w\d.-]{1,30}$|',$name))
 		{
-			header('Content-Type: text/plain; charset=utf-8');
-			$path = sprintf('%s/templates/scripts/%s.php',__DIR__,$data);
-			if (is_file($path) && is_readable($path))
-			{
-				$script = new template($path,_bootstrap::configuration());
-				$script['session_id'] = self::$session->id();
-				$script['username'] = self::$username;
-				$script['end_message'] = lang::_('installation_complete');
-				echo $script;
-			}
-			else
-				server::not_found();
+//			header('Content-Type: text/plain; charset=utf-8');
+			$path = self::_get_template_path('scripts',$name,self::$language);
+			$script = new template($path,_bootstrap::configuration());
+			$script['session_id'] = self::$session->id();
+			$script['username'] = self::$username;
+			$script['end_message'] = lang::_('installation_complete');
+			echo $script;
 			return;
 		}
+		server::json(400,'bad request');
+	}
+
+	protected static function _service_install(string $data = null)
+	{
 		$html = new template(__DIR__.'/templates/install.php',_bootstrap::configuration());
-		$html['win'] = self::_get_language_path(__DIR__.'/templates/install/win.php');
-		$html['mac'] = self::_get_language_path(__DIR__.'/templates/install/mac.php');
-		$html['lin'] = self::_get_language_path(__DIR__.'/templates/install/linux.php');
-		$html['vpn_warning'] = lang::_('vpn_warning');
-		$html['warning'] = lang::_('script_warning');
+		$html['header'] = self::_get_template_path('install','header',self::$language);
+		$html['footer'] = self::_get_template_path('install','footer',self::$language);
+		$html['win'] = self::_get_template_path('install','win',self::$language);
+		$html['mac'] = self::_get_template_path('install','mac',self::$language);
+		$html['lin'] = self::_get_template_path('install','linux',self::$language);
 		echo $html;
 	}
 

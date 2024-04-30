@@ -9,7 +9,7 @@
 		</ol>
 		<p>Phase 2 : installation du compte utilisateur.</p>
 		<ol>
-			<li>Cliquer sur <a href="/install:linux-user.sh" download="Backup-account-installation-linux.sh">le lien de téléchargement de "Backup-account-installation-linux.sh"</a> le programme d'installation du compte utilisateur.</li>
+			<li>Cliquer sur <a href="/script:linux-user.sh" download="Backup-account-installation-linux.sh">le lien de téléchargement de "Backup-account-installation-linux.sh"</a> le programme d'installation du compte utilisateur.</li>
 			<li>Ouvrir une fenêtre de terminal et exécuter le programme avec l'interpréteur "bash" (sans privilèges) : "bash Backup-account-installation-linux.sh"</li>
 		</ol>
 	</div>

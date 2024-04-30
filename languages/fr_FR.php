@@ -86,8 +86,6 @@ return [
 			'exclu tous les fichiers ou répertoires dont le nom est "tmp" suivit de deux chiffres.'
 		]
 	],
-	'vpn_warning' => 'ATTENTION : L\'installation doit ce faire depuis le bureau. N\'essayez pas d\'installer depuis le VPN.',
-	'script_warning' => 'ATTENTION : Ce programme à une durée de validité finie de quelques heures. Au-delà il ne fonctionnera plus à moins d\'être à nouveau téléchargé.',
 	'overquota' => 'Quota de sauvegarde dépassé',
 	'admin' => 'administration',
 	'backups' => 'sauvegardes',
