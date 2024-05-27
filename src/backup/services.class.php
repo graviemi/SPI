@@ -614,6 +614,7 @@ class services
 			putenv(sprintf('%s=%s',$key,$value));
 		putenv(sprintf('REMOTE_USER=%s',self::$username));
 
+		set_time_limit(0);
 		if (($ph = proc_open(_bootstrap::get('BACKUPPC_CGI_PATH'),[['pipe','r'],['pipe','w']],$pipes)) !== false)
 		{
 			fwrite($pipes[0],file_get_contents('php://input'));
