@@ -138,6 +138,11 @@ class websocketd
 			$prefered = null;
 			$level = 255;
 			$return_code = 0;
+			if (! preg_match('|^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$|',$ip))
+			{
+				self::_line('p','text-danger','invalid IP %s.',$ip);
+				continue;
+			}
 			self::_line('p','text-decoration-underline text-primary','test IP : %s',$ip);
 			self::_line('p','text-primary','trying : "ping -c 1 -n -W 1 %s"',$ip);
 			$code = shell::exec(sprintf('ping -c 1 -n -W 1 %s',$ip),function ($txt) { self::_output($txt); },function ($txt) { self::_output($txt,'command-stderr'); });
@@ -308,9 +313,6 @@ class websocketd
 			self::_message('unauthorized',lang::_('session_expired'));
 			return false;
 		}
-		$db = _bootstrap::new_ro_db();
-		$backup = $db->backup($backup_id);
-		$db->close();
 		$ip = network::resolv($backup_id,true);
 		$ping = ($ip !== null) && network::check_ping($ip);
 		$tcp = ($ip !== null) && network::check_tcp($ip,22);
@@ -318,7 +320,7 @@ class websocketd
 		if ($ip !== null)
 		{
 			$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
-			$code = network::check_ssh_rsync($ip,$backup['ssh_user'],$version,$configuration['RsyncClientPath']  ?? 'rsync');
+			$code = network::check_ssh_rsync($ip,network::$backup['ssh_user'],$version,$configuration['RsyncClientPath']  ?? 'rsync');
 			if (preg_match('|^(version [^ ]+)|i',$version,$matches))
 				$version = $matches[1];
 		}
@@ -330,7 +332,7 @@ class websocketd
 				'ip' => $ip,
 				'known' => isset(network::$ips[$ip]),
 				'used' => network::$ips[$ip]['used'] ?? 0,
-				'user' => $backup['ssh_user'],
+				'user' => network::$backup['ssh_user'],
 				'ping' => $ping,
 				'tcp' => $tcp,
 				'ssh' => ($code === 0),

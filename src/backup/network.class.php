@@ -17,6 +17,7 @@ class network
 	];
 
 	public static $ips;
+	public static $backup;
 
 	public static function get_ip()
 	{
@@ -85,18 +86,18 @@ class network
 	{
 		$db = _bootstrap::new_ro_db();
 		self::$ips = $db->backup_ips($backup_id);
-		$backup = $db->backup($backup_id);
+		self::$backup = $db->backup($backup_id);
 		$db->close();
 		if ($use_current && (($ssh_key = self::ssh_key($current = self::get_ip())) !== null))
 		{
-			if (isset(self::$ips[$current]) && (self::$ips[$current]['type'] === 0) && ($backup['ssh_key'] === $backup_id))
+			if (isset(self::$ips[$current]) && (self::$ips[$current]['type'] === 0) && (self::$backup['ssh_key'] === $backup_id))
 			{
 				$db = _bootstrap::new_rw_db();
 				$db->update_ssh_key($backup_id,$ssh_key);
 				$db->close();
 				return $current;
 			}
-			if ($backup['ssh_key'] === $ssh_key)
+			if (self::$backup['ssh_key'] === $ssh_key)
 			{
 				if ($register_use)
 				{
@@ -111,14 +112,14 @@ class network
 		{
 			if (($ssh_key = self::ssh_key($ip)) === null)
 				continue;
-			if ($backup['ssh_key'] === $backup_id)
+			if (self::$backup['ssh_key'] === $backup_id)
 			{
 				$db = _bootstrap::new_rw_db();
 				$db->update_ssh_key($backup_id,$ssh_key);
 				$db->close();
 				return $ip;
 			}
-			if ($ssh_key === $backup['ssh_key'])
+			if ($ssh_key === self::$backup['ssh_key'])
 			{
 				if ($register_use)
 				{
@@ -131,6 +132,7 @@ class network
 		}
 		foreach (self::$ips as $ip => $data)
 			return $ip;
+		return null;
 	}
 
 	public static function ssh_key(string $ip) : ?string

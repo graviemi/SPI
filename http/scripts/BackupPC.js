@@ -81,6 +81,7 @@ var BackupPC = (function () {
 			'backup-disable':'Désactiver',
 			'backup-destroy':'Détruire',
 			'successful-save':'sauvegarde réussie',
+			'failed-save':'échec sauvegarde',
 			'fail':'échec'
 		},
 		'en_US': {
@@ -154,6 +155,7 @@ var BackupPC = (function () {
 			'backup-disable':'Disable',
 			'backup-destroy':'Destroy',
 			'successful-save':'successfully saved',
+			'failed-save':'save failed',
 			'fail':'failed'
 		}
 	};
@@ -1251,6 +1253,10 @@ var BackupPC = (function () {
 				_update_backups_list();
 			})
 			.on('400',function (obj) {
+				let data = JSON.parse(obj);
+				element.removeAttribute('disabled');
+				element.classList.remove('working');
+				window.alert(`${_('failed-save')}\n${data.message}`);
 			})
 			.go();
 

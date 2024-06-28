@@ -415,28 +415,35 @@ class services
 
 	protected static function _service_backups_save(string $backup_id)
 	{
-		$data = @json_decode(file_get_contents('php://input'),true);
-		self::_write_configuration($backup_id,$data);
-		$db = _bootstrap::new_rw_db();
-		$db->update_backup($backup_id,$data['ssh_user'],$data['ssh_key'],$data['comment']);
-		$ips = [];
-		foreach ($db->backup_ips($backup_id) as $ip => $values)
-			$ips[$ip] = 0;
-		foreach (preg_split('|\s+|',$data['ips']) as $n => $ip)
+		try
 		{
-			if (isset($ips[$ip]))
-				$ips[$ip] = 1;
-			else
-				$ips[$ip] = 2;
+			$data = json_decode(file_get_contents('php://input'),true,3,JSON_THROW_ON_ERROR);
+			self::_write_configuration($backup_id,$data);
+			$db = _bootstrap::new_rw_db();
+			$db->update_backup($backup_id,$data['ssh_user'],$data['ssh_key'],$data['comment']);
+			$ips = [];
+			foreach ($db->backup_ips($backup_id) as $ip => $values)
+				$ips[$ip] = 0;
+			foreach (preg_split('|\s+|',$data['ips']) as $n => $ip)
+			{
+				if (isset($ips[$ip]))
+					$ips[$ip] = 1;
+				else
+					$ips[$ip] = 2;
+			}
+			foreach ($ips as $ip => $action)
+			{
+				if ($action === 0)
+					$db->remove_ip($backup_id,$ip);
+				elseif ($action === 2)
+					$db->add_ip($backup_id,$ip);
+			}
+			$db->close();
 		}
-		foreach ($ips as $ip => $action)
+		catch (exception $e)
 		{
-			if ($action === 0)
-				$db->remove_ip($backup_id,$ip);
-			elseif ($action === 2)
-				$db->add_ip($backup_id,$ip);
+			server::json(400,$e->getMessage());
 		}
-		$db->close();
 	}
 
 	// lance une sauvegarde manuelle

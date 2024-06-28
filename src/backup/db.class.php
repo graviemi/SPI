@@ -115,6 +115,12 @@ class db
 	// met à jour un compte de sauvegarde
 	public function update_backup(string $backup_id, string $ssh_user, string $ssh_key, string $comment) : bool
 	{
+		if (! preg_match('|^[a-zA-Z0-9_.][a-zA-Z0-9_.-]{0,30}[a-zA-Z0-9_.$-]?$|',$ssh_user))
+			throw new exception('unauthorized user name "%s"',$ssh_user);
+		if (! preg_match('|^ssh-[0-9a-zA-Z\+\/=]{32,512}$|',$ssh_key))
+			throw new exception('unauthorized ssh key "%s"',$ssh_key);
+		if (strlen($comment) > 255)
+			throw new exception('comment is too long.');
 		return $this->exec('UPDATE backups SET ssh_key = "%s", ssh_user = "%s", comment = "%s" WHERE backup_id = "%s"',$ssh_key,$ssh_user,$comment,$backup_id);
 	}
 
@@ -175,6 +181,8 @@ class db
 
 	public function add_ip(string $backup_id, string $ip) : bool
 	{
+		if (! preg_match('|^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$|',$ip))
+			throw new exception('IP "%s" syntax error',$ip);
 		return $this->exec('INSERT OR IGNORE INTO ips (ip,type,backup_id,used) VALUES ("%s",0,"%s",0)',$ip,$backup_id);
 	}
 
