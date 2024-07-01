@@ -1,0 +1,3 @@
+[submodule "src/oTools"]
+	path = src/oTools
+	url = https://gricad-gitlab.univ-grenoble-alpes.fr/OSUG/web/oTools.git
