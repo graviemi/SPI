@@ -129,14 +129,27 @@ Pour surcharger un de ces fichiers afin de personnaliser les instructions, il su
 Les scripts d'installation sont destinés à être éxecutés sur la machine de l'utilisateur afin de définir une sauvegarde sur le serveur. Il existe des versions pour chaque système (Linux, MacOS, Windows). Pour windows il existe un version permettant d'installer les services nécessaires (OpenSSH, rsync). Les scripts sont générés à partir de template PHP permettant d'intégrer des partie dynamique (nom du serveur d'origine, identifiant de session...)
 
 Les script d'installation sont :
-- linux-user.sh.php : installation/inscription de compte de sauvegarde pour Linux 
-- macos-user.sh.php : installation/inscription de compte de sauvegarde pour MacOS 
-- win10-host.ps1.php : installation des services nécessaires sur windows 10 et 11
-- win10-user.ps1.php : installation/inscription de compte de sauvegarde pour Windows
+- **linux-user.sh.php** : installation/inscription de compte de sauvegarde pour Linux 
+- **macos-user.sh.php** : installation/inscription de compte de sauvegarde pour MacOS 
+- **win10-host.ps1.php** : installation des services nécessaires sur windows 10 et 11
+- **win10-user.ps1.php** : installation/inscription de compte de sauvegarde pour Windows
 
 Les scripts par défaut (non modifiables) se trouvent dans le répertoire "src/backup/templates/scripts" de la racine du code.
 
 Pour surcharger un de ces fichiers afin de le personnaliser il suffit de créer un fichier portant le même nom dans le répertoire : "local/scripts" de la racine du code.
+
+### templates PHP de configuration BackupPC
+
+Les templates de configuration définissent les fichiers de configuration BackupPC spécifiques à un compte de sauvegarde (une machine pour BackupPC). Il existe une version pour chaque système (Linux, MacOS, Windows).
+
+les templates de fichier de configuration sont :
+- **config-template-linux.php** : template pour la configuration d'un compte sur Linux
+- **config-template-macos.php** : template pour la configuration d'un compte sur MacOS
+- **config-template-win10.php** : template pour la configuration d'un compte sur Windows 10 ou 11
+
+Les scripts par défaut (non modifiables) se trouvent dans le répertoire "src/backup/templates" de la racine du code.
+
+Pour surcharger un de ces fichiers afin de le personnaliser il suffit de créer un fichier portant le même nom dans le répertoire : "local" de la racine du code.
 
 ## Documentation développeur
 

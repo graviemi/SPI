@@ -35,7 +35,7 @@ class _bootstrap
 	public static function debug(string $message, string ...$args)
 	{
 		error_log(sprintf('-------------------%s%s%s',PHP_EOL,date('d/m/Y H:i:s'),PHP_EOL),3,self::get('BACKUPPC_CONF_PATH').'/debug.log');
-		error_log(vsprintf($message,$args).PHP_EOL,3,self::get('BACKUPPC_CONF_PATH').'/debug.log');
+		error_log(vsprintf($message,$args).PHP_EOL,3,self::get('BACKUPPC_TOP_PATH').'/debug.log');
 	}
 
 	public static function log_error(string $message, string ...$args)

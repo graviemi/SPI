@@ -95,13 +95,13 @@ class services
 		return true;
 	}
 
-	protected static function _get_template_path(string $subdir, string $name, string $language = '') : string
+	protected static function _get_template_path(string $name, string $language = '') : string
 	{
 		$paths = [
-			sprintf('%s/local/%s/%s.%s.php',_bootstrap::$root,$subdir,$name,$language),
-			sprintf('%s/local/%s/%s.php',_bootstrap::$root,$subdir,$name),
-			sprintf('%s/templates/%s/%s.%s.php',__DIR__,$subdir,$name,$language),
-			sprintf('%s/templates/%s/%s.php',__DIR__,$subdir,$name)
+			sprintf('%s/local/%s.%s.php',_bootstrap::$root,$name,$language),
+			sprintf('%s/local/%s.php',_bootstrap::$root,$name),
+			sprintf('%s/templates/%s.%s.php',__DIR__,$name,$language),
+			sprintf('%s/templates/%s.php',__DIR__,$name)
 		];
 		foreach ($paths as $path)
 		{
@@ -590,21 +590,19 @@ class services
 	// enregistre une machine dans le système de sauvegarde backuppc.
 	protected static function _service_record()
 	{
+		// récupération des données envoyées par le script d'installation
 		$data = json_decode(file_get_contents('php://input'),true);
 		$backup_id = backuppc::backup_id(self::$session['username'],$data['hostname']);
 		$data['excludes_path'] = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id);
 
-		_bootstrap::debug(print_r($data,true));
 		// création du fichier de configuration du compte
-		$configuration = new template(sprintf('%s/templates/config-template-%s.php',__DIR__,$data['system']),$data);
+		$configuration = new template(self::_get_template_path('config-template-'.$data['system'],self::$language),$data);
 		if (file_put_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id),$configuration) === false)
 			_bootstrap::debug('echec enregistrement fichier de configuration.');
 
 		// Ajout de la machine à la listes des adresses IP.
 		$ip = network::get_ip();
-		_bootstrap::debug('record get ip : %s',$ip);
 		$ssh_key = network::ssh_key($ip);
-		_bootstrap::debug('record ssh key : %s',$ssh_key);
 		$db = _bootstrap::new_rw_db();
 		if ($db->record($backup_id,self::$session['username'],$ip,$ssh_key ?? $backup_id,$data['username']) === false)
 			_bootstrap::debug('echec enregistrement base de données : %s, %s, %s, %s, %s',$backup_id,self::$session['username'],$ip,$ssh_key ?? $backup_id,$data['username']);
@@ -641,7 +639,7 @@ class services
 		if (is_string($name) && preg_match('|^[\w\d.-]{1,30}$|',$name))
 		{
 //			header('Content-Type: text/plain; charset=utf-8');
-			$path = self::_get_template_path('scripts',$name,self::$language);
+			$path = self::_get_template_path('scripts/'.$name,self::$language);
 			$script = new template($path,_bootstrap::configuration());
 			$script['session_id'] = self::$session->id();
 			$script['username'] = self::$username;
@@ -654,12 +652,13 @@ class services
 
 	protected static function _service_install(string $data = null)
 	{
+
 		$html = new template(__DIR__.'/templates/install.php',_bootstrap::configuration());
-		$html['header'] = self::_get_template_path('install','header',self::$language);
-		$html['footer'] = self::_get_template_path('install','footer',self::$language);
-		$html['win'] = self::_get_template_path('install','win',self::$language);
-		$html['mac'] = self::_get_template_path('install','mac',self::$language);
-		$html['lin'] = self::_get_template_path('install','linux',self::$language);
+		$html['header'] = self::_get_template_path('install/header',self::$language);
+		$html['footer'] = self::_get_template_path('install/footer',self::$language);
+		$html['win'] = self::_get_template_path('install/win',self::$language);
+		$html['mac'] = self::_get_template_path('install/mac',self::$language);
+		$html['lin'] = self::_get_template_path('install/linux',self::$language);
 		echo $html;
 	}
 
