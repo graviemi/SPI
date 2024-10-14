@@ -1,6 +1,6 @@
 # Sauvegarde poste individuels
 
-Scripts pour la configuration des postes linux, windows et serveur "backuppc" / apache permettant la sauvagarde des fichiers utilisateurs.
+Scripts pour la configuration des postes Linux, Windows, MacOS et serveur "backuppc" / apache permettant la sauvagarde des fichiers utilisateurs.
 
 ## Installation et mise à jour serveur
 
@@ -33,7 +33,7 @@ La mise en place de la sauvegarde nécessite :
 - Autoriser la réponse au ping.
 - Ajout de la clé publique SSH correpondant au compte backuppc sur le compte du ou des utilisateur(s) cible(s).
 
-Ces tâches nécessitent la connaissance d'un mot de passe de compte administrateur sur la machine cible.
+Dans le cas de windows, ces tâches nécessitent la connaissance d'un mot de passe de compte administrateur sur la machine cible.
 
 #### Sur le serveur
 
@@ -45,9 +45,7 @@ Ces tâches nécessitent la connaissance d'un mot de passe de compte administrat
 
 ### Inscription automatique
 
-L'ajout d'un compte de sauvegarde utilisateur est effectué via un ensemble de services HTTP par des scripts dédiés téléchargeables
-depuis le site web du serveur. Une connexion AGALAN préalable sur le site est nécessaire. Les scripts ne sont utilisables que
-pendant un temps limité après leur téléchargement (utilisation d'un identifiant de session temporaire). 
+L'ajout d'un compte de sauvegarde utilisateur est effectué via un ensemble de services HTTP par des scripts dédiés téléchargeables depuis le site web du serveur. Une connexion AGALAN préalable sur le site est nécessaire. Les scripts ne sont utilisables que pendant un temps limité après leur téléchargement (utilisation d'un identifiant de session temporaire). 
 
 Les services HTTP d'inscription sont :
 
@@ -67,13 +65,17 @@ Chaque compte utilisateur à sauvegarder sur chaque machine est identifié de fa
 - un caractère souligné "\_"
 - un nom de machine
 
-Cet identifiant est ajouté à backuppc comme nom de machine dans le fichier "hosts" utilisé par le programme. Lors de la résolution l'adresse IP correspondant à cet identifiant est fournie à backuppc par une commande dédiée (lookup.php).
+Cet identifiant est ajouté à backuppc comme nom de machine dans le fichier "hosts" utilisé par le programme. Lors de la résolution, l'adresse IP correspondant à cet identifiant est fournie à backuppc par une commande dédiée (lookup.php).
 L'ajout de l'identifiant agalan dans l'identifiant de sauvegarde est nécessaire pour permettre une configuration de sauvegarde différente pour chaque utilisateur d'une même machine (ex: répertoires sauvegardés, fréquences des sauvegardes). Ainsi que pour permettre à un utilisateur de ne contrôler que ses propres fichiers sauvegardés via l'interface de backuppc.
+
+#### Adresses IPs multiples
+
+*à faire*
 
 #### Mise à jour des adresses IP dynamiques
 
 - L'adresse IP statique de la machine est déterminée durant la phase d'installation. Cette phase doit donc être effectuée lorsque la machine se trouve sur site.
-- FAUX ! Deux bases de données Berkeley DB 4 sont utilisées pour la résolution des noms et la résolution inverse.
+- Les données de résolution des adresses IP se trouvent dans la base de données SQLite "backuppc.db" 
 
 #### Résolution des adresses
 
@@ -92,6 +94,49 @@ Lors de cette résolution :
 
 - Cas improbable ou la sauvegarde automatique se déclenche presque simultanément à un accès au service par l'utilisateur.
 - Ajout automatique du certificat à Firefox (aucune solution trouvée actuellement pour l'ajout via un script.).
+
+## Personnalisation
+
+### Instructions d'installation
+
+Les instructions d'installation permettent de décrire la procédure d'installation pour chaque système (Windows, Linux, Mac). Les instruction sont accessibles via un lien sur l'interface simplifiée. Chaque page est composée à partir de 3 fichiers HTML :
+- un fichier d'entête
+- les fichiers correspondants à chaque système.
+- un fichier de pied de page
+
+Le nom des fichiers est composé à partir d'un suffix ("header", "linux", "mac", "win", "footer"). Suivis d'un code langue facultatif (ex : "fr_FR") et de l'extension "php".
+
+Par exemple :
+
+- la page des instructions par défaut pour les systèmes linux se compose de :
+	* "header.php"
+	* "linux.php"
+	* "footer.php"
+
+- la version française des instructions pour les systèmes MacOS se compose de :
+	* header.fr_FR.php
+	* mac.fr_FR.php
+	* footer.fr_FR.php
+
+Si aucune des langues accéptées par l'utilisateur n'est définie, le fichier par défaut est utilisé.
+
+Les fichiers par défaut contenant ces instructions (inclus dans le code donc non modifiables) se trouvent dans le répertoire "src/backup/templates/install" de la racine du code.
+
+Pour surcharger un de ces fichiers afin de personnaliser les instructions, il suffit de créer un fichier portant le même nom dans le répertoire : "local/install" de la racine du code.
+
+### scripts d'installation
+
+Les scripts d'installation sont destinés à être éxecutés sur la machine de l'utilisateur afin de définir une sauvegarde sur le serveur. Il existe des versions pour chaque système (Linux, MacOS, Windows). Pour windows il existe un version permettant d'installer les services nécessaires (OpenSSH, rsync). Les scripts sont générés à partir de template PHP permettant d'intégrer des partie dynamique (nom du serveur d'origine, identifiant de session...)
+
+Les script d'installation sont :
+- linux-user.sh.php : installation/inscription de compte de sauvegarde pour Linux 
+- macos-user.sh.php : installation/inscription de compte de sauvegarde pour MacOS 
+- win10-host.ps1.php : installation des services nécessaires sur windows 10 et 11
+- win10-user.ps1.php : installation/inscription de compte de sauvegarde pour Windows
+
+Les scripts par défaut (non modifiables) se trouvent dans le répertoire "src/backup/templates/scripts" de la racine du code.
+
+Pour surcharger un de ces fichiers afin de le personnaliser il suffit de créer un fichier portant le même nom dans le répertoire : "local/scripts" de la racine du code.
 
 ## Documentation développeur
 
@@ -114,16 +159,4 @@ Le code serveur est constitué de classes PHP contenues dans /src chargées auto
 
 Les classes principales sont les suivantes :
 
-- /src/backup/backuppc.class.php : interaction avec les fichiers de backuppc.
-- /src/backup/CA.class.php : signature des certificats de comptes de sauvegarde.
-- /src/backup/conf.class.php : encapsulation des paramètres de configuration.
-- /src/backup/directory.class.php : lecture des fichiers de répertoire BackupPC via le hash du fichier "attrib_..."
-- /src/backup/dynhosts.class.php : gestion de la base clé valeur db4 pour la résolution des noms de compte de sauvegarde (identifiant de sauvegarde => IP statique, IP dynamique, date de récupération de l'IP dynamique, nom de login ssh).
-- /src/backup/exception.class.php : classe des exceptions programme.
-- /src/backup/network.class.php : classe utilitaire pour les tests de connexion au compte utilisateur.
-- /src/backup/quota.class.php : gestion de la base clé valeur db4 contenant les quotas utilisateur (nom d'utilisateur => espace disque utilisé).
-- /src/backup/services.class.php : prise en charge des requêtes HTTP. Chaque URL d'un service correspond à une méthode
-de la classe. Des données peuvent être passées dans l'URL aprés un ":".
-- /src/backup/websocketd.class.php : prise en charge des connexions websocket. Chaque URL d'un service correspond à une
-méthode de la classe.
-- /src/tools : contient des classes utilitaires.
+*à faire*
