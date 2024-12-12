@@ -25,7 +25,7 @@ function UpdatePubKey {
 }
 
 function RecordHost {
-	$body = "{""system"":""win10"",""username"":""$env:USERNAME"",""hostname"":""$env:COMPUTERNAME"",""home"":""$env:USERPROFILE""}"
+	$body = @{"system" = "win10"; "username" = $env:USERNAME; "hostname" = $env:COMPUTERNAME; "home" = $env:USERPROFILE} | ConvertTo-Json
 	$r = Invoke-WebRequest -UseBasicParsing -Method PUT -WebSession $session -Body $body -Uri https://$server_name/record
 }
 
