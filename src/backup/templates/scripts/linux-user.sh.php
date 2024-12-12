@@ -21,7 +21,7 @@ function record {
 	local user=$1
 	local host=$2
 	local code
-	local data=$(printf '{"system":"linux","username":"%s","hostname":"%s","shares":["%s"]}' $USERNAME $HOSTNAME $XDG_DOCUMENTS_DIR)
+	local data=$(printf '{"system":"linux","username":"%s","hostname":"%s","shares":["%s"],"home":"%s"}' $USERNAME $HOSTNAME $XDG_DOCUMENTS_DIR $HOME)
 	curl -k -X PUT --cookie "BackupPC_session=<?= $this['session_id'] ?>" --data-raw "$data" https://<?= $this['SERVER_NAME'] ?>/record || error 10 "curl error"
 }
 
