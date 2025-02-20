@@ -591,10 +591,11 @@ class services
 	protected static function _service_record()
 	{
 		// récupération des données envoyées par le script d'installation
-		$data = json_decode(file_get_contents('php://input'),true);
+		$data = json_decode(file_get_contents('php://input'),true,2,JSON_THROW_ON_ERROR);
 		$backup_id = backuppc::backup_id(self::$session['username'],$data['hostname']);
 		$data['excludes_path'] = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id);
-
+		if (($data['system'] === 'win10') && preg_match('|^([a-z]):((?:\\\\[^\\\\]+)+)$|i',$data['home'],$matches))
+			$data['home'] = sprintf('/cygdrive/%s%s',strtolower($matches[1]),strtr($matches[2],'\\','/'));
 		// création du fichier de configuration du compte
 		$configuration = new template(self::_get_template_path('config-template-'.$data['system'],self::$language),$data);
 		if (file_put_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id),$configuration) === false)
@@ -707,7 +708,7 @@ class services
 		if (@ldap_bind($ldap,$data[0]['dn'],$identity['password']) === true)
 		{
 			self::$session->start();
-			self::$session['username'] = strtolower($identity['login']);
+			self::$session['username'] = strtolower(trim($identity['login']));
 			server::json(200,'success');
 		}
 		else
@@ -723,7 +724,6 @@ class services
 
 	public static function response(string $protocol, string $verb, string $uri, string $language)
 	{
-		// error_log(sprintf('%s %s %s',$protocol,$method,$uri).PHP_EOL,3,'/etc/BackupPC/debug.log');
 /*		if (strlen($path) >= _bootstrap::get('URI_MAX_LEN'))
 		{
 			server::message(400,'text/plain; charset=utf-8','Requête illégale.');
@@ -752,7 +752,6 @@ class services
 			if ($service[2])
 			{
 				self::$session->start();
-				// error_log(sprintf('username : %s',self::$session['username']).PHP_EOL,3,'/etc/BackupPC/debug.log');
 				if (! isset(self::$session['username']))
 				{
 					server::status(403,'forbidden.');
@@ -761,7 +760,6 @@ class services
 				}
 				self::$username = self::$session['username'];
 				self::$is_admin  = (array_search(self::$username,explode(' ',_bootstrap::get('BACKUPPC_ADMINS'))) !== false);
-//				error_log(sprintf('admin : %s',$method).PHP_EOL.PHP_EOL,3,'/etc/BackupPC/debug.log');
 				if (! (self::$is_admin || ($service[3] ?? true)))
 				{
 					server::json(403,'forbidden.');
