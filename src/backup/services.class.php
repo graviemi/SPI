@@ -23,14 +23,14 @@ class services
 		'http' => [],
 		'https' => [
 			'get' => [
-				'/install' => ['_service_install',null,true],
+				'/install' => ['_service_install',null,true],	// page html de l'aide à l'installation
 				'/script' => ['_service_script','text/plain; charset=us-ascii',true],
 				'/ip' => ['_service_ip','text/plain',false],
 				'/infos' => ['_service_infos',null,true,false],
-				'/pubkey' => ['_service_pubkey','text/plain; charset=us-ascii',false],
-				'/logout' => ['_service_logout','application/json',true],
-				'/backuppc/main' => ['_service_backuppc',null,true],
-				'/backuppc/simple' => ['_service_simple',null,true],
+				'/pubkey' => ['_service_pubkey','text/plain; charset=us-ascii',false],	// récupération clé ssh publique du compte serveur backuppc
+				'/logout' => ['_service_logout','application/json',true],	// deconnexion utilisateur
+				'/backuppc/main' => ['_service_backuppc',null,true],		// page de l'interface complète d'origine backuppc
+				'/backuppc/simple' => ['_service_simple',null,true],		// page html de l'interface simplifiée
 				'/template' => ['_service_template','text/html; charset=utf-8',false,true],
 				'/backuppc/list' => ['_service_list','application/json',true],
 				'/backuppc/list_archives' => ['_service_list_archives','application/json',true],
@@ -53,14 +53,14 @@ class services
 				'/backups/launch' => ['_service_backup_launch','application/json',true,false]
 			],
 			'post' => [
-				'/backuppc/main' => ['_service_backuppc',null,true]
+				'/backuppc/main' => ['_service_backuppc',null,true]	// envoi d'informations à l'application web d'origine backuppc
 			],
 			'put' => [
-				'/login' => ['_service_login',null,false],
+				'/login' => ['_service_login',null,false],	// service d'authentification recevant les identifiant et mot de passe.
 				'/backuppc/catalog' => ['_service_catalog','application/json',true],
-				'/record' => ['_service_record',null,true],
-				'/write_configuration' => ['_service_write_configuration','application/json',true],
-				'/backups/save' => ['_service_backups_save','application/json',true,false]
+				'/record' => ['_service_record',null,true],	// enregistrement d'un nouveau compte via script d'installation.
+				'/write_configuration' => ['_service_write_configuration','application/json',true],	// écriture de la configuration utilisateur.
+				'/backups/save' => ['_service_backups_save','application/json',true,false]	// écriture de la configuration compte par administrateur.
 			]
 		]
 	];
@@ -337,8 +337,8 @@ class services
 			else
 				unset($configuration['RsyncClientPath']);
 		}
-		return file_put_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id),$configuration)
-			&& file_put_contents($exclude_path,$data['excluded']);
+		return (file_put_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id),$configuration) !== false)
+			&& (file_put_contents($exclude_path,$data['excluded']) !== false);
 	}
 
 	// enregistre la configuration d'un compte de sauvegarde.
@@ -591,7 +591,7 @@ class services
 	protected static function _service_record()
 	{
 		// récupération des données envoyées par le script d'installation
-		$data = json_decode(file_get_contents('php://input'),true,2,JSON_THROW_ON_ERROR);
+		$data = json_decode(file_get_contents('php://input'),true,3,JSON_THROW_ON_ERROR);
 		$backup_id = backuppc::backup_id(self::$session['username'],$data['hostname']);
 		$data['excludes_path'] = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id);
 		if (($data['system'] === 'win10') && preg_match('|^([a-z]):((?:\\\\[^\\\\]+)+)$|i',$data['home'],$matches))
