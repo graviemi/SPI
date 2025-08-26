@@ -130,7 +130,7 @@ share2path
 
 	protected static function _perl_decode(string $string) : array
 	{
-		$data = json_decode($json = str_replace(['=>','undef','*::FH'],[':','null','null'],strtr($string,'\'()','"{}')),true);
+		$data = json_decode($json = preg_replace('|(\\\\[0-7]+)+|',' ',str_replace(['=>','undef','*::FH'],[':','null','null'],strtr($string,'\'()','"{}'))),true);
 		if (json_last_error() !== JSON_ERROR_NONE)
 		{
 			_bootstrap::debug(json_last_error_msg());
