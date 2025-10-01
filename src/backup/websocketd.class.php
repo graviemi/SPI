@@ -147,7 +147,10 @@ class websocketd
 			self::_line('p','text-primary','trying : "ping -c 1 -n -W 1 %s"',$ip);
 			$code = shell::exec(sprintf('ping -c 1 -n -W 1 %s',$ip),function ($txt) { self::_output($txt); },function ($txt) { self::_output($txt,'command-stderr'); });
 			if ($code !== 0)
+			{
 				self::_line('p','text-danger','Ping failed.');
+				continue;
+			}
 			else
 				self::_line('p','text-success','Ping succeeded.');
 			$output = [];
@@ -483,6 +486,7 @@ class websocketd
 			self::$username = self::$session['username'];
 			try {
 				$method = self::$services[$path];
+				error_log(sprintf('%s - % 15s % 15s %s %s websocket'.PHP_EOL,date('Y-m-d H:i:s'),network::get_ip(),self::$username ?? 'anonymous',$path,$method),3,'/var/log/BackupPC/access.log');
 				$result = self::$method($data);
 				fclose(self::$stdin);
 				return $result;
