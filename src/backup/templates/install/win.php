@@ -1,6 +1,6 @@
 <div class="row" style="display: none" id="Win">
 	<div class="col">
-		<h3 class="border-bottom">Windows 10 installation</h3>
+		<h3 class="border-bottom">Windows 10/11 installation</h3>
 		<p>Step 1 : Host installation. (One time per host). (<span class='bi-exclamation-triangle'> administrator credential needed</span>)</p> 
 		<ol>
 			<li>Download <a href="/script:win10-host.ps1" download="Backup-host-installation-windows10.ps1">"Backup-host-installation-windows10.ps1"</a> the Windows 10 host installation script.</li>

@@ -1,6 +1,6 @@
 <div class="row" style="display: none" id="Win">
 	<div class="col">
-		<h3 class="border-bottom">Installation Windows 10</h3>
+		<h3 class="border-bottom">Installation Windows 10/11</h3>
 		<p>Phase 1 : installation machine. Une seule fois par machine. (<span class='bi-exclamation-triangle'> droits administrateur nécessaires</span>)</p> 
 		<ol>
 			<li>Cliquer sur <a href="/script:win10-host.ps1" download="Installation-sauvegarde-machine-windows10.ps1">le lien de téléchargement de "Installation-sauvegarde-machine-windows10.ps1"</a> le programme d'installation de la machine Windows 10.</li>
