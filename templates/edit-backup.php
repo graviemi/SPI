@@ -5,12 +5,16 @@ namespace backup;
 ?><div class="scrollable p-4">
 	<div class="row align-items-center p-1">
 		<label for="edit-name" class="col-2 text-end fw-bold"><?= lang::uf('name') ?> :</label>
-		<div class="col">
+		<div class="col-2">
 			<input type="text" class="form-control" name="name" readonly="">
 		</div>
-		<label for="edit-ssh-user" class="col-2 text-end fw-bold"><?= lang::uf('ssh-user') ?> :</label>
-		<div class="col">
+		<label for="edit-ssh-user" class="col-1 text-end fw-bold"><?= lang::uf('ssh-user') ?> :</label>
+		<div class="col-3">
 			<input type="text" class="form-control" name="ssh_user">
+		</div>
+		<label for="ed_system" class="col-1 text-end fw-bold"><?= lang::uf('system') ?> :</label>
+		<div class="col-3">
+			<input type="text" class="form-control" name="system" id="ed_system">
 		</div>
 	</div>
 	<div class="row align-items-center p-1">
@@ -21,25 +25,21 @@ namespace backup;
 	</div>
 	<div class="row align-items-center p-1">
 		<label for="ips" class="col-2 text-end fw-bold"><?= lang::uf('ips') ?> :</label>
-		<div class="col">
+		<div class="col-2">
 			<textarea class="form-control" rows="2" name="ips"></textarea>
 		</div>
-		<label for="ed_system" class="col-2 text-end fw-bold"><?= lang::uf('system') ?> :</label>
-		<div class="col">
-			<input type="text" class="form-control" name="system" id="ed_system">
-		</div>
-		<label for="edit-comment" class="col-2 text-end fw-bold"><?= lang::uf('comment') ?> :</label>
-		<div class="col">
-			<input type="text" class="form-control" name="comment">
+		<label for="edit-comment" class="col-1 text-end fw-bold"><?= lang::uf('comment') ?> :</label>
+		<div class="col-7">
+			<textarea class="form-control" rows="2" name="comment"></textarea>
 		</div>
 	</div>
 	<div class="row align-items-center p-1">
 		<label for="saved-paths" class="col-2 text-end fw-bold"><?= lang::uf('saved_paths') ?> :</label>
-		<div class="col">
+		<div class="col-5">
 			<textarea class="form-control" rows="3" name="saved" aria-describedby="saved-path"></textarea>
 		</div>
-		<label for="excluded-paths" class="col-2 text-end fw-bold"><?= lang::uf('excluded_paths') ?> :</label>
-		<div class="col">
+		<label for="excluded-paths" class="col-1 text-end fw-bold"><?= lang::uf('excluded_paths') ?> :</label>
+		<div class="col-4">
 			<textarea class="form-control" rows="3" name="excluded" aria-describedby="excluded-paths"></textarea>
 		</div>
 	</div>
@@ -55,7 +55,6 @@ namespace backup;
 			<button type="button" class="btn btn-primary btn-sm" onclick="backuppc.save_backup(this)"><?= lang::uf('save') ?></button>
 		</div>
 		<div class="col">
-			<button type="button" class="btn btn-primary btn-sm" disabled="" onclick="backuppc.verify_ssh_key(this)"><?= lang::uf('verify-ssh-key') ?></button>
 			<button type="button" class="btn btn-primary btn-sm" onclick="backuppc.in_depth_diagnose(this)"><?= lang::uf('in-depth-analysis') ?></button>
 			<button type="button" class="btn btn-warning btn-sm" onclick="backuppc.update_hostkey(this)"><?= lang::uf('update-host-key') ?></button>
 		</div>
