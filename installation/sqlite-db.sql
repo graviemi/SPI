@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS backups (
 	ssh_user TEXT NOT NULL,
 	name TEXT,
 	comment TEXT,
+	system TEXT,
 	UNIQUE (ssh_key,ssh_user)
 );
 
