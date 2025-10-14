@@ -1380,11 +1380,15 @@ var BackupPC = (function () {
 					if (! window.confirm(`${_('confirm-hostkey-update')(data.ip,backup_id)}`))
 						return;
 					_aja()
-						.method('get')
-						.url(`/backups/update-hostkey:${backup_id},${data.ip},${data.key}`)
-						.on('200',function (data2) {
-							if (data2.name === 'error')
-								window.confirm(`erreur : ${data2.data}`);
+						.method('put')
+						.url(`/backups/update-hostkey:${backup_id}`)
+						.body({
+							'ip': data.ip,
+							'key': data.key
+						})
+						.on('200',function (obj) {
+							if (obj.name === 'error')
+								window.confirm(`erreur : ${obj.data}`);
 							else {
 								document.getElementById('ssh_key').value = data.key;
 								window.alert(`${_('successful-change')}`);

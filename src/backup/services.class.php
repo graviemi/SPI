@@ -51,8 +51,7 @@ class services
 				'/backups/get' => ['_service_backups_get','application/json',true,false],
 				'/backups/ips' => ['_service_add_ip','application/json',true,false],
 				'/backups/launch' => ['_service_backup_launch','application/json',true,false],
-				'/backups/remove' => ['_service_backups_remove','application/json',true,false],
-				'/backups/update-hostkey' => ['_service_update_hostkey','application/json',true,false]
+				'/backups/remove' => ['_service_backups_remove','application/json',true,false]
 			],
 			'post' => [
 				'/backuppc/main' => ['_service_backuppc',null,true]	// envoi d'informations à l'application web d'origine backuppc
@@ -62,7 +61,8 @@ class services
 				'/backuppc/catalog' => ['_service_catalog','application/json',true],
 				'/record' => ['_service_record',null,true],	// enregistrement d'un nouveau compte via script d'installation.
 				'/write_configuration' => ['_service_write_configuration','application/json',true],	// écriture de la configuration utilisateur.
-				'/backups/save' => ['_service_backups_save','application/json',true,false]	// écriture de la configuration compte par administrateur.
+				'/backups/save' => ['_service_backups_save','application/json',true,false],	// écriture de la configuration compte par administrateur.
+				'/backups/update-hostkey' => ['_service_update_hostkey','application/json',true,false]
 			]
 		]
 	];
@@ -579,18 +579,22 @@ class services
 	}
 
 	// recherche une nouvelle clé SSH d'hôte parmis les IPs connues.
-	protected static function _service_update_hostkey(string $parameters)
+	protected static function _service_update_hostkey(string $backup_id)
 	{
-		[$backup_id,$ip,$key] = explode(',',$parameters);
+		$data = json_decode(file_get_contents('php://input'),true,3,JSON_THROW_ON_ERROR);
 		$configuration = new configuration($backup_id);
-		$configuration['ssh_key'] = $key;
+		$configuration['ssh_key'] = $data['key'];
 		$configuration->save();
-		@exec(sprintf('ssh-keygen -R "%s"',$ip),$output,$error_code);
+		@exec(sprintf('ssh-keygen -R "%s"',$data['ip']),$output,$error_code);
+		_bootstrap::log_error('ssh-keygen -R "%s"',$data['ip']);
+		_bootstrap::log_error(print_r($output,true));
 		if ($error_code !== 0)
-			throw new exception('ssh-keygen -R "%s" failed',$ip);
-		@exec(sprintf('ssh -o StrictHostKeyChecking=no -o ConnectTimeout=1 %s@%s exit',$configuration['ssh_user'],$ip),$output,$error_code);
+			throw new exception('ssh-keygen -R "%s" failed',$data['ip']);
+		@exec(sprintf('ssh -o StrictHostKeyChecking=no -o ConnectTimeout=1 %s@%s exit',$configuration['ssh_user'],$data['ip']),$output,$error_code);
+		_bootstrap::log_error('ssh -o StrictHostKeyChecking=no -o ConnectTimeout=1 %s@%s exit',$configuration['ssh_user'],$data['ip']);
+		_bootstrap::log_error(print_r($output,true));
 		if ($error_code !== 0)
-			throw new exception('ssh -o StrictHostKeyChecking=no -o ConnectTimeout=1 %s@%s exit',$configuration['ssh_user'],$ip);
+			throw new exception('ssh -o StrictHostKeyChecking=no -o ConnectTimeout=1 %s@%s exit',$configuration['ssh_user'],$data['ip']);
 	}
 
 	// renvoi la clé publique SSH du compte backuppc du serveur
