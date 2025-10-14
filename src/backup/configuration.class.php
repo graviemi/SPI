@@ -2,204 +2,241 @@
 
 namespace backup;
 
-use tools\data\map;
+use ArrayAccess;
 
-class configuration extends map
+class configuration implements ArrayAccess
 {
-	protected static $rules = [
-		['|^(\s+)|','ignore'],
-		['|^(#[^\n]*)\n|','ignore'],
-		['|^,|','comma'],
-		['|^;|','semic'],
-		['|^{|','o_brace'],
-		['|^}|','c_brace'],
-		['|^\[|','o_bracket'],
-		['|^\]|','c_bracket'],
-		['|^(\d+)|','int'],
-		['|^"([^"\\\\]*(?:\\\\.[^"\\\\]*)*)"|','str'],
-		['|^\'([^\'\\\\]*(?:\\\\.[^\'\\\\]*)*)\'|','str'],
-		['|^\$Conf{([^}]+)}\s*=|','conf'],
-		['|^([^{}]+)|','other']
+	const BASE = 0;
+	const FILE = 1;
+	const CUSTOM = 2;
+
+	protected static $keys = [
+		'comment' => [self::BASE,self::BASE,'string','|^[\x20-\x7f]{0,40}$|'],
+		'name' => [self::BASE,self::BASE,'string','|^[\d\w _-]{0,40}$|'],
+		'ssh_key' => [self::BASE,self::BASE,'string','|^ssh-[\d\w_/+-]+$|'],
+		'ssh_user' => [self::BASE,self::CUSTOM,'string',null],
+		'system' => [self::BASE,self::BASE,'string','|^[a-zA-Z0-9_]+$|'],
+		'BackupsDisable' => [self::FILE,self::FILE,'integer',null],
+		'RsyncClientPath' => [self::FILE,self::CUSTOM,'string',null],
+		'RsyncShareName' => [self::FILE,self::FILE,'array',null],
+		'excludes' => [self::CUSTOM,self::CUSTOM,'array',null],
+		'ips' => [self::CUSTOM,self::CUSTOM,'array',null]
 	];
+	protected string $backup_id;
+	protected configurationFile|null $file = null;
+	protected array|null $base = null;
+	protected array|null $ips = null;
+	protected array|null $excludes = null;
+	protected db|null $db = null;
 
-	protected $configuration;
-	protected $position;
-	protected $length;
-	protected $token;
-	protected $type;
-
-	public function __construct(string $configuration)
+	public function __construct(string $backup_id, array $data = [])
 	{
-		$this->configuration = $configuration;
-		$this->position = 0;
-		$this->length = strlen($configuration);
-		$this->data = [];
-		$this->_parse();
+		$this->backup_id = $backup_id;
 	}
 
-	protected function _sample()
+	// Ouvre si nécessaire une connexion en lecture seule à la base sqlite
+	// renvoi l'objet db
+	protected function _db() : db
 	{
-		return substr($this->configuration,$this->position - 10,9)
-			.'>'.substr($this->configuration,$this->position,1)
-			.'<'.substr($this->configuration,$this->position + 1, 9);
+		if ($this->db === null)
+			$this->db = _bootstrap::new_ro_db();
+		return $this->db;
 	}
 
-	protected function _read_next()
+	// Charge la configuration du fichier BackupPC d'origine pour le compte backup_id
+	// renvoie l'objet encapsulant
+	protected function _file() : configurationFile
 	{
-		if ($this->position >= $this->length)
-			return;
-		do
+		if ($this->file === null)
+			$this->file = new configurationFile($this->backup_id);
+		return $this->file;
+	}
+
+	protected function _load_base()
+	{
+		if ($this->base === null)
+			$this->base = $this->_db()->backup($this->backup_id);
+	}
+
+	protected function _load_ips()
+	{
+		if ($this->ips === null)
 		{
-			$this->token = null;
-			$this->type = null;
-			foreach (self::$rules as $rule)
+			$this->ips = [];
+			foreach ($this->_db()->backup_ips($this->backup_id) as $ip => $values)
+			 	$this->ips[$ip] = 0;
+		}
+	}
+
+	protected function _excludes_path() : string
+	{
+		return sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$this->backup_id);
+	}
+
+	protected function _load_excludes()
+	{
+		if ($this->excludes === null)
+		{
+			$path = $this->_excludes_path();
+			if (is_file($path))
 			{
-				if (preg_match($rule[0],substr($this->configuration,$this->position),$matches))
-				{
-					$this->position += strlen($matches[0]);
-					$this->token = $matches[1] ?? '';
-					$this->type = $rule[1];
-					break;
-				}
+				if (! is_readable($path))
+					throw new exception('Path "%s" is unreadable.',$path);
+				$this->excludes = file($path,FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
 			}
-//			_bootstrap::debug('position : %d, type : \'%s\', token : \'%s\''.PHP_EOL,$this->position,$this->type,$this->token);
-		}
-		while ($this->type === 'ignore');
-		if (($this->position < $this->length) && ($this->type === null))
-			throw new exception(sprintf('Error Processing Configuration on character %d : %s',$this->position,$this->_sample()), 1);
-	}
-
-	protected function _read_value()
-	{
-		if ($this->type === 'int')
-			$value = (int)$this->token;
-		elseif ($this->type === 'str')
-			$value = preg_replace('|\\\\([\'\\\\])|','${1}',$this->token);
-		else
-			throw new exception('Error Processing Configuration value expected on character %d : %s',$this->position,$this->_sample());
-		$this->_read_next();
-		return $value; 
-	}
-
-	protected function _read_array()
-	{
-		$data = [];
-		$this->_read_next();
-		if ($this->type !== 'c_bracket')
-		{
-			$data[] = $this->_read_value();
-			while ($this->type === 'comma')
-			{
-				$this->_read_next();
-				$data[] = $this->_read_value();
-			}
-		}
-		if ($this->type !== 'c_bracket')
-			throw new exception('comma or closing bracket expected on character %d : %s',$this->position,$this->_sample());
-		$this->_read_next();
-		return $data;
-	}
-
-	protected function _read_other()
-	{
-		if (preg_match('|^([^{}]+)|',substr($this->configuration,$this->position),$matches))
-		{
-			$this->position += strlen($matches[0]);
-			$this->token = $matches[1] ?? '';
-			$this->type = 'other';
-		}
-		elseif (substr($this->configuration,$this->position,1) === '{')
-		{
-			$this->position += 1;
-			$this->type = 'o_brace';
-		}
-		elseif (substr($this->configuration,$this->position,1) === '}')
-		{
-			$this->position += 1;
-			$this->type = 'c_brace';
-		}
-		else
-			throw new exception(sprintf('Error Processing Configuration on character %d : %s',$this->position,$this->_sample()), 1);
-	}
-
-	protected function _read_accolade()
-	{
-		$data = '{';
-		$this->_read_other();
-		while (($this->position < $this->length) && ($this->type !== 'c_brace'))
-		{
-			if ($this->type === 'o_brace')
-				$data .= $this->_read_accolade();
 			else
-				$data .= $this->token;
-			$this->_read_other();
+				$this->excludes = [];
 		}
-		if ($this->type !== 'c_brace')
-			throw new exception('unexpected end');
-		return $data.'}';
 	}
 
-	protected function _read_conf(string $key)
+	protected function _set_ssh_user(string $ssh_user)
 	{
-		$this->_read_next();
-		if ($this->type === 'o_bracket')
-			$this->data[$key] = $this->_read_array();
-		elseif ($this->type === 'o_brace')
-		{
-			$this->data[$key] = $this->_read_accolade();
-			$this->_read_next();
-		}
+		$this->_load_base();
+		$this->base['ssh_user'] = trim($ssh_user);
+		$this->_file()['RsyncSshArgs'] = [
+			'-e',
+			sprintf('$sshPath -l %s',trim($ssh_user))
+		];
+	}
+
+	protected function _set_RsyncClientPath(string $path)
+	{
+		if ($path === '')
+			unset($this->_file()['RsyncClientPath']);
 		else
-			$this->data[$key] = $this->_read_value();
-		if ($this->type !== 'semic')
-			throw new exception(sprintf('semicolon expected on character %d : %s',$this->position,$this->_sample()), 1);
-		$this->_read_next();
+			$this->_file()['RsyncClientPath'] = $path;
 	}
 
-	protected function _parse()
+	protected function _get_ips() : array
 	{
-		$this->_read_next();
-		while ($this->position < $this->length)
+		$this->_load_ips();
+		return array_keys($this->ips);
+	}
+
+	protected function _set_ips(array $ips)
+	{
+		foreach ($ips as $ip)
 		{
-			switch ($this->type)
-			{
-				case 'conf':
-					$this->_read_conf($this->token);
-					break;
-				default:
-					throw new exception(sprintf('Configuration directive expected on character %d : \'%s\'',$this->position,$this->_sample()), 1);
-			}
+			if (! preg_match('/^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)){3}$/',$ip))
+				throw new exception('IP address "%s" syntax error',$ip);
 		}
-		return $this->data;
+		$this->ips = $ips;
 	}
 
-	public function __toString()
+	protected function _get_excludes() : array
 	{
-		$contents = '';
-		foreach ($this->data as $key => $value)
+		$this->_load_excludes();
+		return $this->excludes;
+	}
+
+	protected function _set_excludes(array $excludes)
+	{
+		$this->excludes = [];
+		foreach ($excludes as $path)
+			$this->excludes[] = trim($path);
+	}
+
+	public function create(string $ssh_user, string $ssh_key, string $system)
+	{
+		$user_id = backuppc::user_id($this->backup_id);
+		$this->file = new configurationFile($this->backup_id,$system);
+		$this->file['RsyncSshArgs'] = [
+			'-e',
+			sprintf('$sshPath -l %s',$ssh_user)
+		];
+		$db = _bootstrap::new_rw_db();
+		if ($db->create_backup($this->backup_id,$ssh_user,$ssh_key,$system) === false)
+			throw new exception('échec enregistrement %s',$this->backup_id);
+		$db->close();
+		$this->_load_base();
+		$this->ips = [];
+		$this->excludes = [];
+	}
+
+	public function save()
+	{
+		if ($this->file !== null)
 		{
-			$contents .= sprintf('$Conf{%s} = ',$key);
-			if (is_array($value))
+			if ($this->file['RsyncClientPath'] === '')
+				unset($this->file['RsyncClientPath']);
+			$this->file['RsyncArgsExtra'] = ['--exclude-from',sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$this->backup_id)];
+			$this->file->write();
+		}
+		$db = _bootstrap::new_rw_db();
+		if ($this->base !== null)
+			$db->update_backup($this->backup_id,$this->base['ssh_user'],$this->base['ssh_key'],$this->base['comment'] ?? '',$this->base['name'] ?? '');
+		if ($this->ips !== null)
+		{
+			$ips = [];
+			foreach ($db->backup_ips($this->backup_id) as $ip => $values)
+				$ips[$ip] = 0;
+			foreach ($this->ips as $ip)
 			{
-				$contents .= '[';
-				$comma = '';
-				foreach ($value as $string)
-				{
-					$contents .= sprintf('%s\'%s\'',$comma,addcslashes($string,'\'\\'));
-					$comma = ',';
-				}
-				$contents .= '];'.PHP_EOL;
-			}
-			elseif (is_string($value))
-			{
-				if ($value[0] === '{')
-					$contents .= sprintf('%s;'.PHP_EOL,$value);
+				if (isset($ips[$ip]))
+					$ips[$ip] = 1;
 				else
-					$contents .= sprintf('\'%s\';'.PHP_EOL,addcslashes($value,'\'\\'));
+					$ips[$ip] = 2;
 			}
-			else
-				$contents .= sprintf('%d;'.PHP_EOL,$value);
+			foreach ($ips as $ip => $action)
+			{
+				if ($action === 0)
+					$db->remove_ip($this->backup_id,$ip);
+				elseif ($action === 2)
+					$db->add_ip($this->backup_id,$ip);
+			}
 		}
-		return $contents;
+		$db->close();
+		if ($this->excludes !== null)
+			file_put_contents($this->_excludes_path(),implode(PHP_EOL,$this->excludes).PHP_EOL);
 	}
+
+	public function offsetExists($key)
+	{
+		return isset(self::$keys[$key]);
+	}
+
+	public function offsetGet($key)
+	{
+		if (! isset(self::$keys[$key]))
+			return null;
+		if (self::$keys[$key][0] === self::BASE)
+		{
+			$this->_load_base();
+			return $this->base[$key] ?? null;
+		}
+		if (self::$keys[$key][0] === self::FILE)
+			return $this->_file()[$key] ?? null;
+		$method = sprintf('_get_%s',$key);
+		if (method_exists($this,$method))
+			return $this->$method();
+		throw new exception('method \'%s\' does not exists',$method);
+	}
+
+	public function offsetSet($key,$value)
+	{
+		if (! isset(self::$keys[$key]))
+			throw new exception('Unexisting key "%s"',$key);
+		if (gettype($value) !== self::$keys[$key][2])
+			throw new exception('Wrong value "%s" for "%s". Is %s should be %s',$value,$key,gettype($value),self::$keys[$key][2]);
+		if ((self::$keys[$key][3] !== null) && (! preg_match(self::$keys[$key][3],$value)))
+			throw new exception('Wrong syntax of value "%s" for "%s"',$value,$key);
+		if (self::$keys[$key][1] === self::BASE)
+		{
+			$this->_load_base();
+			$this->base[$key] = $value;
+		}
+		elseif (self::$keys[$key][1] === self::FILE)
+			$this->_file()[$key] = $value;
+		else
+		{
+			$method = sprintf('_set_%s',$key);
+			if (method_exists($this,$method))
+				$this->$method($value);
+			else
+				throw new exception('method \'%s\' does not exists',$method);
+		}
+	}
+
+	public function offsetUnset($key)
+	{}
 }

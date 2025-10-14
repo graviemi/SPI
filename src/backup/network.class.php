@@ -52,7 +52,8 @@ class network
 		return self::$error_code;
 	}
 
-	public static function update_ssh_key(string $backup_id) : bool
+	// *** ne sert à rien pour l'instant ***
+	public static function update_ssh_key(string $backup_id, string $ip, string $key) : bool
 	{
 		$db = _bootstrap::new_ro_db();
 		$ips = $db->backup_ips($backup_id);
@@ -135,7 +136,25 @@ class network
 		return null;
 	}
 
-	public static function ssh_key(string $ip) : ?string
+	public static function resolv2(configuration $conf, bool $use_current = false, bool $register_use = false) : ?string
+	{
+		if ($use_current)
+		{
+			$current_ip = self::get_ip();
+			if (self::ssh_key($current_ip) === $conf['ssh_key'])
+				return $current_ip;
+		}
+		foreach ($conf['ips'] as $ip)
+		{
+			if (self::ssh_key($ip) === $conf['ssh_key'])
+				return $ip;
+		}
+		if (count($conf['ips']) > 0)
+			return $conf['ips'][0];
+		return null;
+	}
+
+	public static function ssh_key(string $ip) : string|null
 	{
 		$prefered = null;
 		$level = 255;

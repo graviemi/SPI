@@ -21,6 +21,7 @@ namespace backup;
 			<tr>
 				<th class="catalog-command"></th>
 				<th class="cell-center"><?= lang::uf('backup-id') ?></th>
+				<th class="cell-center"><?= lang::uf('system') ?></th>
 				<th class="cell-login"><?= lang::uf('user-id') ?></th>
 				<th class="cell-login"><?= lang::uf('ssh-user') ?></th>
 				<th class="cell-center"><?= lang::uf('backup-reason') ?></th>

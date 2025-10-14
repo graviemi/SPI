@@ -25,8 +25,13 @@ function UpdatePubKey {
 }
 
 function RecordHost {
-	$body = @{"system" = "win10"; "username" = $env:USERNAME; "hostname" = $env:COMPUTERNAME; "home" = $env:USERPROFILE} | ConvertTo-Json
+	$rsync_path = Get-Command rsync
+	$body = @{"system" = "windows"; "ssh_user" = $env:USERNAME; "hostname" = $env:COMPUTERNAME; "shares" = @($env:USERPROFILE); "rsync" = $rsync_path} | ConvertTo-Json
 	$r = Invoke-WebRequest -UseBasicParsing -Method PUT -WebSession $session -Body $body -Uri https://$server_name/record
+	if ($r.StatusCode -ne 200) {
+		echo "Problème d'enregistrement du compte :"
+		echo $body
+	}
 }
 
 # Ajout de la variable d'environnement définissant le répertoire de base cygwin

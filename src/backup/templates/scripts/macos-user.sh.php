@@ -21,7 +21,7 @@ function record {
 	local user=$1
 	local host=$2
 	local code
-	local data=$(printf '{"system":"macos","username":"%s","hostname":"%s","shares":["%s"],"rsync":"%s"}' $USERNAME $HOSTNAME $XDG_DOCUMENTS_DIR $(which rsync))
+	local data=$(printf '{"system":"macos","ssh_user":"%s","hostname":"%s","shares":["%s"],"rsync":"%s"}' $USERNAME $HOSTNAME $XDG_DOCUMENTS_DIR $(which rsync))
 	curl -X PUT --cookie "BackupPC_session=<?= $this['session_id'] ?>" --data-raw "$data" https://<?= $this['SERVER_NAME'] ?>/record || error 10 "curl error"
 }
 

@@ -151,16 +151,6 @@ body {
 	border-radius: .375rem;
 }
 
-.command-stdout {
-	color:black;
-	font: normal 12px monospace;
-}
-
-.command-stderr {
-	color:red;
-	font: normal 12px monospace;
-}
-
 .help {
 	cursor:help;
 }
@@ -202,3 +192,66 @@ body {
 .working {
 	animation: glow 0.4s ease-in-out infinite alternate;
 }
+
+.log-step {
+	color: #ffc107;
+	border-bottom: solid 2px #ffc107;
+	font-size: 24px;
+	font-weight: bolder;
+}
+
+.log-sub-step {
+	color: #ffc107;
+	font-size: 20px;
+	font-weight: bold;
+	text-decoration: underline;
+}
+
+.log-success {
+	margin-top: 1em;
+	color: #198754;
+	font-size: 16px;
+	font-weight: bold;
+}
+
+.log-fail {
+	margin-top: 1em;
+	color: #808080;
+	font-size: 16px;
+	font-weight: bold;
+}
+
+.log-error {
+	margin-top: 1em;
+	color: #dc3545;
+	font-size: 16px;
+	font-weight: bold;
+}
+
+.log-info {
+	margin-top: 1em;
+	color:#0d6efd;
+	font-size: 16px;
+}
+
+.log-command {
+	color: black;
+	font-family: monospace;
+}
+
+.log-command-stdout {
+	color: white;
+	font: italic 12px monospace;
+	background-color: black;
+	margin: 0;
+	padding: 1px;
+}
+
+.log-command-stderr {
+	color:red;
+	font: italic 12px monospace;
+	background-color: black;
+	margin: 0;
+	padding: 1px;
+}
+

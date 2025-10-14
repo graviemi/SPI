@@ -140,6 +140,11 @@ share2path
 		return $data;
 	}
 
+	public static function user_id(string $backup_id) : string
+	{
+		return substr($backup_id,0,strpos($backup_id,'_'));
+	}
+
 	public static function backup_id(string $username, string $hostname) : string
 	{
 		return sprintf('%s_%s',strtolower($username),strtolower($hostname));

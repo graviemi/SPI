@@ -46,11 +46,13 @@ class services
 				'/ip-addresses/register' => ['_service_register_ip','application/json',true,true],
 				'/ip-addresses/remove' => ['_service_remove_ip','application/json',true,false],
 				'/backups' => ['_service_backups','application/json',true,false],
-				'/backups/remove' => ['_service_backups_remove','application/json',true,false],
-				'/backups/ips' => ['_service_add_ip','application/json',true,false],
 				'/backups/add-ip' => ['_service_add_ip','application/json',true,false],
-				'/backups/get' => ['_service_get_backup','application/json',true,false],
-				'/backups/launch' => ['_service_backup_launch','application/json',true,false]
+				'/backups/find-hostkey' => ['_service_find_hostkey','application/json',true,false],
+				'/backups/get' => ['_service_backups_get','application/json',true,false],
+				'/backups/ips' => ['_service_add_ip','application/json',true,false],
+				'/backups/launch' => ['_service_backup_launch','application/json',true,false],
+				'/backups/remove' => ['_service_backups_remove','application/json',true,false],
+				'/backups/update-hostkey' => ['_service_update_hostkey','application/json',true,false]
 			],
 			'post' => [
 				'/backuppc/main' => ['_service_backuppc',null,true]	// envoi d'informations à l'application web d'origine backuppc
@@ -97,12 +99,18 @@ class services
 
 	protected static function _get_template_path(string $name, string $language = '') : string
 	{
-		$paths = [
-			sprintf('%s/local/%s.%s.php',_bootstrap::$root,$name,$language),
-			sprintf('%s/local/%s.php',_bootstrap::$root,$name),
-			sprintf('%s/templates/%s.%s.php',__DIR__,$name,$language),
-			sprintf('%s/templates/%s.php',__DIR__,$name)
-		];
+		if ($language === '')
+			$paths = [
+				sprintf('%s/local/%s.php',_bootstrap::$root,$name),
+				sprintf('%s/templates/%s.php',__DIR__,$name)
+			];
+		else
+			$paths = [
+				sprintf('%s/local/%s.%s.php',_bootstrap::$root,$name,$language),
+				sprintf('%s/local/%s.php',_bootstrap::$root,$name),
+				sprintf('%s/templates/%s.%s.php',__DIR__,$name,$language),
+				sprintf('%s/templates/%s.php',__DIR__,$name)
+			];
 		foreach ($paths as $path)
 		{
 			if (is_file($path) && is_readable($path))
@@ -307,54 +315,34 @@ class services
 	{
 		if (! self::_own($backup_id)) return;
 		try {
-			$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
-			$data = [];
-			$excluded_path = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id);
-			$data['excluded'] = (is_readable($excluded_path))?file_get_contents($excluded_path):'';
-			$data['saved'] = implode(PHP_EOL,$configuration['RsyncShareName']);
-			$data['BackupsDisable'] = (($configuration['BackupsDisable'] ?? 0) === 1);
-			echo json_encode($data);
+			$configuration = new configuration($backup_id);
+			echo json_encode([
+				'excluded' => $configuration['excludes'],
+				'saved' => $configuration['RsyncShareName']
+			]);
 		}
 		catch (exception $e) {
 			server::message(422,'text/plain','exception : %s',$e->getMessage());
 		}
 	}
 
-	protected static function _write_configuration(string $backup_id, array $data)
-	{
-		$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
-		$configuration['RsyncShareName'] = preg_split('|[\r\n]+|',$data['saved'],-1,PREG_SPLIT_NO_EMPTY);
-		if ($data['BackupsDisable'] === true) 
-			$configuration['BackupsDisable'] = 1;
-		elseif (isset($configuration['BackupsDisable']))
-			unset($configuration['BackupsDisable']);
-		$exclude_path = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id);
-		$configuration['RsyncArgsExtra'] = ['--exclude-from',$exclude_path];
-		if (isset($data['rsync_path']))
-		{
-			if (strlen($data['rsync_path']) > 0)
-				$configuration['RsyncClientPath'] = $data['rsync_path'];
-			else
-				unset($configuration['RsyncClientPath']);
-		}
-		return (file_put_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id),$configuration) !== false)
-			&& (file_put_contents($exclude_path,$data['excluded']) !== false);
-	}
-
 	// enregistre la configuration d'un compte de sauvegarde.
 	protected static function _service_write_configuration(string $backup_id)
 	{
 		if (! self::_own($backup_id)) return;
-		$data = @json_decode(file_get_contents('php://input'),true);
-		if (json_last_error() !== JSON_ERROR_NONE)
+		try
 		{
-			self::_message('error',json_last_error_msg());
-			return ;
-		}
-		if (self::_write_configuration($backup_id,$data))
+			$data = json_decode(file_get_contents('php://input'),true,3,JSON_THROW_ON_ERROR);
+			$configuration = new configuration($backup_id);
+			$configuration['RsyncShareName'] = preg_split('|[\r\n]+|',$data['saved'],-1,PREG_SPLIT_NO_EMPTY);
+			$configuration['excludes'] = preg_split('|\s+|',$data['excluded']);
+			$configuration->save();
 			self::_message('message',lang::uf('config_applied'));
-		else
-			self::_message('error','error saving configuration.');
+		}
+		catch (exception $e)
+		{
+			server::json(400,$e->getMessage());
+		}
 	}
 
 	protected static function _service_stats()
@@ -388,7 +376,7 @@ class services
 			$data[$backup_id] = array_merge($data[$backup_id],$status_data);
 			$data[$backup_id]['status'] = backuppc::status($status_data);
 			try {
-				$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
+				$configuration = new configuration($backup_id);
 				$data[$backup_id]['disabled'] = ($configuration['BackupsDisable'] ?? 0) === 1;
 			} catch (Exception $e) {
 				$data[$backup_id]['disabled'] = false;
@@ -413,32 +401,42 @@ class services
 		fs::unlink($root.'/'.$backup_id.'.excludes.txt');
 	}
 
+	// renvoi les informations d'un compte de sauvegarde.
+	// pour l'interface d'admin
+	protected static function _service_backups_get(string $backup_id)
+	{
+		try {
+			$data = [];
+			$configuration = new configuration($backup_id);
+			$data['ssh_user'] = $configuration['ssh_user'];
+			$data['ssh_key'] = $configuration['ssh_key'];
+			$data['ips'] = implode(PHP_EOL,$configuration['ips']);
+			$data['excluded'] = implode(PHP_EOL,$configuration['excludes']);
+			$data['saved'] = implode(PHP_EOL,$configuration['RsyncShareName']);
+			$data['rsync_path'] = $configuration['RsyncClientPath'] ?? '';
+			$data['BackupsDisable'] = $configuration['BackupsDisable'];
+			echo json_encode($data);
+		}
+		catch (exception $e) {
+			server::message(422,'text/plain','exception : %s',$e->getMessage());
+		}
+	}
+
 	protected static function _service_backups_save(string $backup_id)
 	{
 		try
 		{
 			$data = json_decode(file_get_contents('php://input'),true,3,JSON_THROW_ON_ERROR);
-			self::_write_configuration($backup_id,$data);
-			$db = _bootstrap::new_rw_db();
-			$db->update_backup($backup_id,$data['ssh_user'],$data['ssh_key'],$data['comment']);
-			$ips = [];
-			foreach ($db->backup_ips($backup_id) as $ip => $values)
-				$ips[$ip] = 0;
-			foreach (preg_split('|\s+|',$data['ips']) as $n => $ip)
-			{
-				if (isset($ips[$ip]))
-					$ips[$ip] = 1;
-				else
-					$ips[$ip] = 2;
-			}
-			foreach ($ips as $ip => $action)
-			{
-				if ($action === 0)
-					$db->remove_ip($backup_id,$ip);
-				elseif ($action === 2)
-					$db->add_ip($backup_id,$ip);
-			}
-			$db->close();
+			$configuration = new configuration($backup_id);
+			$configuration['ssh_user'] = $data['ssh_user'];
+			$configuration['ssh_key'] = $data['ssh_key'];
+			$configuration['comment'] = $data['comment'];
+			$configuration['RsyncShareName'] = preg_split('|[\r\n]+|',$data['saved'],-1,PREG_SPLIT_NO_EMPTY);
+			$configuration['RsyncClientPath'] = $data['RsyncClientPath'];
+			$configuration['BackupsDisable'] = (int)$data['BackupsDisable'];
+			$configuration['ips'] = preg_split('|\s+|',$data['ips']);
+			$configuration['excludes'] = preg_split('|\s+|',$data['excluded']);
+			$configuration->save();
 		}
 		catch (exception $e)
 		{
@@ -466,17 +464,14 @@ class services
 	// vérfie les accès réseau à un compte de sauvegarde
 	protected static function _service_access(string $backup_id)
 	{
-		$db = _bootstrap::new_ro_db();
-		$backup = $db->backup($backup_id);
-		$db->close();
-		$ip = network::resolv($backup_id);
-		$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
+		$configuration = new configuration($backup_id);
+		$ip = network::resolv2($configuration);
 		$version = null;
 		echo json_encode([
 			'ip' => $ip ?? _('inconnu'),
 			'ping' => ($ip !== null) && network::check_ping($ip),
 			'tcp22' => $tcp22 = (($ip !== null) && network::check_tcp($ip,22)),
-			'ssh' => $tcp22 && (network::check_ssh_rsync($ip,$backup['ssh_user'],$version,$configuration['RsyncClientPath']  ?? 'rsync',[['-i',_bootstrap::get('BACKUPPC_CONF_PATH').'/.ssh/id_rsa'],['-o','PasswordAuthentication=no']]) !== 255),
+			'ssh' => $tcp22 && (network::check_ssh_rsync($ip,$configuration['ssh_user'],$version,$configuration['RsyncClientPath']  ?? 'rsync',[['-i',_bootstrap::get('BACKUPPC_CONF_PATH').'/.ssh/id_rsa'],['-o','PasswordAuthentication=no']]) !== 255),
 			'rsync' => (preg_match('|^(version [^ ]+)|i',$version,$matches))?$matches[1]:($version ?? _('unknown'))
 		]);
 	}
@@ -554,34 +549,56 @@ class services
 		$db->close();
 	}
 
-	// renvoi les informations d'un compte de sauvegarde.
-	protected static function _service_get_backup(string $backup_id)
+	// recherche une nouvelle clé SSH d'hôte parmis les IPs connues.
+	protected static function _service_find_hostkey(string $backup_id)
 	{
-		$db = _bootstrap::new_ro_db();
-		$data = $db->backup($backup_id);
-		$ips = [];
-		foreach (($db->backup_ips($backup_id))->toArray() as $ip => $values)
-			$ips[] = $ip;
-		$db->close();
-		$data['ips'] = implode(PHP_EOL,$ips);
-		try {
-			$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
-			$excluded_path = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id);
-			$data['excluded'] = (is_readable($excluded_path))?file_get_contents($excluded_path):'';
-			$data['saved'] = implode(PHP_EOL,$configuration['RsyncShareName']);
-			$data['rsync_path'] = $configuration['RsyncClientPath'] ?? '';
-			$data['BackupsDisable'] = (($configuration['BackupsDisable'] ?? 0) === 1);
-			echo json_encode($data);
+		$configuration = new configuration($backup_id);
+		$ouput = '';
+		$data = null;
+		foreach ($configuration['ips'] as $ip)
+		{
+			if (! network::check_ping($ip))
+				continue;
+			if (($key = network::ssh_key($ip)) !== null)
+			{
+				if ($data === null)
+					$data = ['ip' => $ip, 'key' => $key];
+				else
+				{
+					self::_message('error','Multiple keys found on different IPs. (%s, %s ...)',$data['ip'],$ip);
+					return;		
+				}
+			}
 		}
-		catch (exception $e) {
-			server::message(422,'text/plain','exception : %s',$e->getMessage());
+		if ($data === null)
+		{
+			self::_message('error','No IPs responding. No key found.');
+			return;
 		}
+		self::_send($data);
+	}
+
+	// recherche une nouvelle clé SSH d'hôte parmis les IPs connues.
+	protected static function _service_update_hostkey(string $parameters)
+	{
+		[$backup_id,$ip,$key] = explode(',',$parameters);
+		$configuration = new configuration($backup_id);
+		$configuration['ssh_key'] = $key;
+		$configuration->save();
+		@exec(sprintf('ssh-keygen -R "%s"',$ip),$output,$error_code);
+		if ($error_code !== 0)
+			throw new exception('ssh-keygen -R "%s" failed',$ip);
+		@exec(sprintf('ssh -o StrictHostKeyChecking=no -o ConnectTimeout=1 %s@%s exit',$configuration['ssh_user'],$ip),$output,$error_code);
+		if ($error_code !== 0)
+			throw new exception('ssh -o StrictHostKeyChecking=no -o ConnectTimeout=1 %s@%s exit',$configuration['ssh_user'],$ip);
 	}
 
 	// renvoi la clé publique SSH du compte backuppc du serveur
 	protected static function _service_pubkey()
 	{
-		if (is_readable($_SERVER['HOME'].'/.ssh/id_rsa.pub'))
+		if (is_readable($_SERVER['HOME'].'/.ssh/id_ed25519.pub'))
+			echo file_get_contents($_SERVER['HOME'].'/.ssh/id_ed25519.pub');
+		elseif (is_readable($_SERVER['HOME'].'/.ssh/id_rsa.pub'))
 			echo file_get_contents($_SERVER['HOME'].'/.ssh/id_rsa.pub');
 		else
 			throw new exception('Impossible de trouver la clé publique du compte backuppc \'%s\'.',$_SERVER['HOME'].'/.ssh/id_rsa.pub');
@@ -592,22 +609,25 @@ class services
 	{
 		// récupération des données envoyées par le script d'installation
 		$data = json_decode(file_get_contents('php://input'),true,3,JSON_THROW_ON_ERROR);
+		// création de l'identifiant de compte de sauvegarde
 		$backup_id = backuppc::backup_id(self::$session['username'],$data['hostname']);
-		$data['excludes_path'] = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id);
-		if (($data['system'] === 'win10') && preg_match('|^([a-z]):((?:\\\\[^\\\\]+)+)$|i',$data['home'],$matches))
-			$data['home'] = sprintf('/cygdrive/%s%s',strtolower($matches[1]),strtr($matches[2],'\\','/'));
-		// création du fichier de configuration du compte
-		$configuration = new template(self::_get_template_path('config-template-'.$data['system'],self::$language),$data);
-		if (file_put_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id),$configuration) === false)
-			_bootstrap::debug('echec enregistrement fichier de configuration.');
-
-		// Ajout de la machine à la listes des adresses IP.
+		// récupération de l'IP courrante
 		$ip = network::get_ip();
-		$ssh_key = network::ssh_key($ip);
-		$db = _bootstrap::new_rw_db();
-		if ($db->record($backup_id,self::$session['username'],$ip,$ssh_key ?? $backup_id,$data['username']) === false)
-			_bootstrap::debug('echec enregistrement base de données : %s, %s, %s, %s, %s',$backup_id,self::$session['username'],$ip,$ssh_key ?? $backup_id,$data['username']);
-		$db->close();
+		// récupération de la clé ssh d'hôte
+		if (($ssh_key = network::ssh_key($ip)) === null)
+			throw new exception('Can not retreive host key for %s',$ip);
+		// création de la configuration du compte de sauvegarde
+		$configuration = new configuration($backup_id);
+		$configuration->create(trim($data['ssh_user']),$ssh_key,trim($data['system']));
+		$configuration['ips'] = [$ip];
+		$configuration['excludes'] = [];
+		if (($data['system'] === 'windows') && preg_match('|^([a-z]):((?:\\\\[^\\\\]+)+)$|i',$data['home'],$matches))
+			$configuration['RsyncShareName'] = [sprintf('/cygdrive/%s%s',strtolower($matches[1]),strtr($matches[2],'\\','/'))];
+		else
+			$configuration['RsyncShareName'] = $data['shares'];
+		if (isset($data['rsync']))
+			$configuration['RsyncClientPath'] = $data['rsync'];
+		$configuration->save();
 
 		// Mise à jour du fichier des machines de backuppc "hosts"
 		backuppc::hosts_update(self::$session['username'],$data['hostname']);

@@ -112,8 +112,15 @@ class db
 		return $this->_oArray($this->query('SELECT * FROM backups WHERE user_id = "%s"',$user_id),'backup_id');
 	}
 
+	public function create_backup(string $backup_id, string $ssh_user, string $ssh_key, string $system ) : bool
+	{
+		$user_id = backuppc::user_id($backup_id);
+		return $this->exec('INSERT OR IGNORE INTO users (user_id,max_quota) VALUES ("%s",%d)',$user_id,_bootstrap::get('MAX_QUOTA'))
+			&& $this->exec('REPLACE INTO backups (backup_id,user_id,ssh_key,ssh_user,system) VALUES ("%s","%s","%s","%s","%s")',$backup_id,$user_id,$ssh_key,$ssh_user,$system);
+	}
+
 	// met à jour un compte de sauvegarde
-	public function update_backup(string $backup_id, string $ssh_user, string $ssh_key, string $comment) : bool
+	public function update_backup(string $backup_id, string $ssh_user, string $ssh_key, string $comment, string $name) : bool
 	{
 		if (! preg_match('|^[a-zA-Z0-9_.][a-zA-Z0-9_.-]{0,30}[a-zA-Z0-9_.$-]?$|',$ssh_user))
 			throw new exception('unauthorized user name "%s"',$ssh_user);
@@ -121,7 +128,7 @@ class db
 			throw new exception('unauthorized ssh key "%s"',$ssh_key);
 		if (strlen($comment) > 255)
 			throw new exception('comment is too long.');
-		return $this->exec('UPDATE backups SET ssh_key = "%s", ssh_user = "%s", comment = "%s" WHERE backup_id = "%s"',$ssh_key,$ssh_user,$comment,$backup_id);
+		return $this->exec('UPDATE backups SET ssh_key = "%s", ssh_user = "%s", comment = "%s", name = "%s" WHERE backup_id = "%s"',$ssh_key,$ssh_user,$comment,$name,$backup_id);
 	}
 
 	// supprime un compte de sauvegarde

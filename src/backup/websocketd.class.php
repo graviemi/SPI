@@ -19,10 +19,12 @@ class websocketd
 	];
 	protected static $stdin;
 	protected static $session;
-	protected static $language = 'en_US';
-	protected static $backup_id;
+	protected static string $language = 'en_US';
+	protected static string|null $backup_id = null;
 	protected static $memcached;
-	protected static $username = null;
+	protected static string|null $username = null;
+	protected static string $output = '';
+	protected static string $errors = '';
 
 	protected static function _send($data)
 	{
@@ -37,7 +39,7 @@ class websocketd
 			self::_send(['name' => $type, 'data' => vsprintf($message,$args)]);
 	}
 
-	protected static function _exec(string $command, callable $stdout, callable $stderr) : int
+/*	protected static function _exec(string $command, callable $stdout, callable $stderr) : int
 	{
 		$descriptors = [['pipe','r'],['pipe','w'],['pipe','w']];
 		if (is_resource($process = proc_open($command,$descriptors,$pipes)))
@@ -71,7 +73,7 @@ class websocketd
 		}
 		else
 			throw new Exception('échec proc_open');
-	} 
+	}*/
 
 	protected static function _service_dump(string $backup_id)
 	{
@@ -98,7 +100,6 @@ class websocketd
 	{
 		if (trim($txt) === '')
 			return;
-//		_bootstrap::debug($txt,...$args);
 		echo json_encode([
 			'name' => 'line',
 			'tag' => $tab,
@@ -107,16 +108,26 @@ class websocketd
 		]).PHP_EOL;
 	}
 
-	public static function _output($stream, string $class = 'command-stdout')
+	protected static function _read_stream($stream) : string
 	{
+		$string = '';
 		while (($txt = fgets($stream)) !== false)
-			self::_line('p',$class,str_replace('%','%%',$txt));
+			$string .= $txt;
+		return $string;
 	}
 
-	protected static function _stderr($stream)
+	protected static function _try(string $command) : int
 	{
-		while (($txt = fgets($stream)) !== false)
-			self::_line('p','command-stderr',str_replace('%','%%',$txt));
+		self::$output = '';
+		self::$errors = '';
+		self::_line('p','log-command','trying : "%s"',$command);
+		return shell::exec($command,function ($stream) {
+			self::$output .= $txt = self::_read_stream($stream);
+			self::_line('p','log-command-stdout',str_replace('%','%%',$txt));
+		}, function ($stream) { 
+			self::$errors .= $txt = self::_read_stream($stream);
+			self::_line('p','log-command-stderr',str_replace('%','%%',$txt));
+		});
 	}
 
 	protected static function _service_diagnose(string $backup_id)
@@ -126,86 +137,64 @@ class websocketd
 			self::_message('error','administrator\'s rights required');
 			return false;
 		}
-		self::_line('p','lead border-bottom text-primary','Search valid host IP');
-		$db = _bootstrap::new_ro_db();
-		$backup = $db->backup($backup_id);
-		self::_line('p','','known host ssh key : %s',$backup['ssh_key']);
-		$ips = $db->backup_ips($backup_id);
-		$db->close();
+		$configuration = new configuration($backup_id);
+		self::_line('p','log-step','Search valid host IP');
+		self::_line('p','log-info','known host ssh key : %s',$configuration['ssh_key']);
 		$found = false;
-		foreach ($ips as $ip => $data)
+		foreach ($configuration['ips'] as $ip)
 		{
-			$prefered = null;
-			$level = 255;
-			$return_code = 0;
-			if (! preg_match('|^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$|',$ip))
-			{
-				self::_line('p','text-danger','invalid IP %s.',$ip);
-				continue;
-			}
-			self::_line('p','text-decoration-underline text-primary','test IP : %s',$ip);
-			self::_line('p','text-primary','trying : "ping -c 1 -n -W 1 %s"',$ip);
-			$code = shell::exec(sprintf('ping -c 1 -n -W 1 %s',$ip),function ($txt) { self::_output($txt); },function ($txt) { self::_output($txt,'command-stderr'); });
+			self::_line('p','log-sub-step','test IP : %s',$ip);
+			$code = self::_try(sprintf('ping -c 1 -n -W 1 %s',$ip));
 			if ($code !== 0)
 			{
-				self::_line('p','text-danger','Ping failed.');
+				self::_line('p','bi bi-x-lg log-fail','Ping failed.');
 				continue;
 			}
 			else
-				self::_line('p','text-success','Ping succeeded.');
-			$output = [];
-			self::_line('p','text-primary','trying : "ssh-keyscan -T 1 %s"',$ip);
-			$code = shell::exec(sprintf('/usr/bin/ssh-keyscan -T 1 %s',$ip),function ($stream) use (&$output) {
-				while (($txt = fgets($stream)) !== false)
-				{
-					$output[] = $txt;
-					self::_line('p','command-stdout',str_replace('%','%%',$txt));
-				}
-			}, function ($stream) { stream_get_contents($stream); });
+				self::_line('p','bi bi-check-lg log-success','Ping succeeded.');
+			$code = self::_try(sprintf('ssh-keyscan -T 1 %s',$ip));
 			if ($code !== 0)
 			{
-				self::_line('p','text-danger','ssh-keyscan command failed with error code : %d',$code);
+				self::_line('p','bi bi-exclamation-lg log-error','ssh-keyscan command failed with error code : %d',$code);
 				return;
 			}
-//			self::_line('pre','',print_r($output,true));
-			foreach ($output as $line)
+			foreach (preg_split('|[\n\r]+|',self::$output) as $line)
 			{
 				if (preg_match('|^[^ ]+ +([0-9a-z-]+) +([^\s]+)|',$line,$matches)
-					&& ($matches[1].$matches[2] === $backup['ssh_key']))
-						break 2;
+					&& ($matches[1].$matches[2] === $configuration['ssh_key']))
+					break 2;
 			}
 		}
-		if ($matches[1].$matches[2] !== $backup['ssh_key'])
+		if ($matches[1].$matches[2] !== $configuration['ssh_key'])
 		{
-			self::_line('p','text-danger','no valid IP found.');
+			self::_line('p','bi bi-exclamation-lg log-error','No valid IP found.');
 			return;
 		}
-		self::_line('p','text-success','Valid IP "%s" found.',$ip);
-		self::_line('p','lead border-bottom text-primary','SSH connection test');
-		$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
-		self::_line('p','text-primary','trying : "ssh -o ConnectTimeout=1 %s@%s exit"',$backup['ssh_user'],$ip);
-		$code = shell::exec(sprintf('ssh -o ConnectTimeout=1 %s@%s exit',$backup['ssh_user'],$ip),function ($stream) { self::_output($stream); },function ($txt) { self::_stderr($txt); });
+		self::_line('p','bi bi-check-lg log-success','Valid IP "%s" found.',$ip);
+		self::_line('p','log-step','SSH connection test');
+		$code = self::_try(sprintf('ssh -o ConnectTimeout=1 %s@%s exit',$configuration['ssh_user'],$ip));
 		if ($code !== 0)
 		{
-			self::_line('p','text-danger','SSH connection failed.');
+			self::_line('p','bi bi-exclamation-lg log-error','SSH connection failed.');
 			return;
 		}
-		self::_line('p','text-success','SSH connection succeeded.');
-		self::_line('p','lead border-bottom text-primary','Rsync tests');
-		$command = sprintf('%s --version',$configuration['RsyncClientPath']  ?? 'rsync');
-		self::_line('p','text-primary','trying : "ssh -o ConnectTimeout=1 %s@%s %s"',$backup['ssh_user'],$ip,$command);
-		$code = shell::exec(sprintf('ssh -o ConnectTimeout=1 %s@%s "%s"',$backup['ssh_user'],$ip,$command),function ($stream) { self::_output($stream); },function ($txt) { self::_stderr($txt); });
+		self::_line('p','bi bi-check-lg log-success','SSH connection succeeded.');
+		self::_line('p','log-step','Rsync tests');
+		$code = self::_try(sprintf('ssh -o ConnectTimeout=1 %s@%s "%s --version"',$configuration['ssh_user'],$ip,$configuration['RsyncClientPath'] ?? 'rsync'));
 		if ($code !== 0)
 		{
-			self::_line('p','text-danger','"%s" command not found.',$configuration['RsyncClientPath']  ?? 'rsync');
+			self::_line('p','bi bi-exclamation-lg log-error','"%s" command not found.',$configuration['RsyncClientPath']  ?? 'rsync');
 			return;
 		}
-		self::_line('p','text-success','found rsync command.');
-/*		$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
+		self::_line('p','bi bi-check-lg log-success','Found rsync command.');
 		foreach ($configuration['RsyncShareName'] as $path)
 		{
-			$code = shell::exec(sprintf('rsync -r --dry-run %s@%s:%s ./',$backup['ssh_user'],$ip,$path),function ($txt) { self::_stdout($txt); },function ($txt) { self::_stderr($txt); });
-		}*/
+			$code = self::_try(sprintf('%s -nrq %s@%s:%s ./',$configuration['RsyncClientPath'] ?? 'rsync',$configuration['ssh_user'],$ip,$path));
+			if ($code === 0)
+				self::_line('p','bi bi-check-lg log-success','Success on path "%s".',$path);
+			else
+				self::_line('p','bi bi-exclamation-lg log-error','Error on path "%s".',$path);
+		}
 	}
 
 	protected static function _delete(string $path) : int
@@ -215,7 +204,6 @@ class websocketd
 			self::_message('error','unauthorized : '.$path);
 			return false;
 		}
-		self::_message('log','path :'.$path);
 		if (preg_match('|^([^/]+)/(\d+)$|',$path,$matches))
 			$command = sprintf('%s/BackupPC_backupDelete -h %s -n %s',_bootstrap::get('BACKUPPC_BIN_PATH'),$matches[1],$matches[2]);
 		elseif (preg_match('|^([^/]+)/(\d+)/([^/]+)$|',$path,$matches))
@@ -224,8 +212,7 @@ class websocketd
 			$command = sprintf('%s/BackupPC_backupDelete -h %s -n %s -s %s "%s"',_bootstrap::get('BACKUPPC_BIN_PATH'),$matches[1],$matches[2],urldecode($matches[3]),addcslashes($matches[4],'"'));
 		else
 			return false;
-		self::_message('log','command : '.$command);
-		return self::_exec($command, function($stream) {}, function($stream) { echo stream_get_contents($stream); });
+		return shell::exec($command, function($stream) {}, function($stream) {});
 	}
 
 	/* vide la corbeille (suppression de tous les chemins dans la corbeille) */
@@ -233,10 +220,8 @@ class websocketd
 	{
 		// récupération de la liste des chemins à supprimer
 		$paths = json_decode(fgets(self::$stdin),true);
-//		self::_message('log',print_r($paths,true));
 		foreach ($paths as $path)
 		{
-//			self::_message('log','current :'.$path);
 			// le chemin contient une étoile à la place du numéro de sauvegarde
 			// suppression du fichier dans toutes les sauvegardes.
 			if (preg_match('|^([^/]+)/\*/(.*)$|',$path,$matches))
@@ -244,10 +229,17 @@ class websocketd
 				$list = backuppc::read_backups($matches[1]);
 				usort($list, function($a,$b) {return (int)$b['num'] - (int)$a['num'];});
 				foreach ($list as $backup)
-					self::_message('log','code :'.self::_delete(sprintf('%s/%d/%s',$matches[1],(int)$backup['num'],$matches[2])));
+				{
+					$bpc_path = sprintf('%s/%d/%s',$matches[1],(int)$backup['num'],$matches[2]);
+					if (self::_delete($bpc_path) !== 0)
+						throw new exception('error deleting "%s"',$bpc_path);
+				}
 			}
 			else // suppression d'une version spécifique d'un fichier.
-				self::_message('log','code :'.self::_delete($path));
+			{
+				if (self::_delete($path) !== 0)
+					throw new exception('error deleting "%s"',$path);
+			}
 		}
 		$db = _bootstrap::new_rw_db();
 		$db->update_quota(self::$username,backuppc::quota(self::$username));
@@ -303,45 +295,47 @@ class websocketd
 		self::$backup_id = strtolower($value);
 	}
 
-	protected static function _command_host($value)
+	protected static function _command_host($backup_id)
 	{
-		if ($value === null)
+		if ($backup_id === null)
 		{
 			self::_message('error','missing backup id');
 			return false;
 		}
-		$backup_id = strtolower($value);
+		$backup_id = strtolower($backup_id);
 		if (! backuppc::user_own(self::$username,$backup_id))
 		{
 			self::_message('unauthorized',lang::_('session_expired'));
 			return false;
 		}
-		$ip = network::resolv($backup_id,true);
+		$configuration = new configuration($backup_id);
+		$ips = $configuration['ips'];
+		$ip = network::resolv2($configuration);
 		$ping = ($ip !== null) && network::check_ping($ip);
 		$tcp = ($ip !== null) && network::check_tcp($ip,22);
 		$code = -1;
 		if ($ip !== null)
 		{
-			$configuration = new configuration(file_get_contents(sprintf('%s/pc/%s.pl',_bootstrap::get('BACKUPPC_CONF_PATH'),$backup_id)));
-			$code = network::check_ssh_rsync($ip,network::$backup['ssh_user'],$version,$configuration['RsyncClientPath']  ?? 'rsync');
+			$code = network::check_ssh_rsync($ip,$configuration['ssh_user'],$version,$configuration['RsyncClientPath']  ?? 'rsync');
 			if (preg_match('|^(version [^ ]+)|i',$version,$matches))
 				$version = $matches[1];
 		}
 		else
 			$version = lang::_('unknown');
-		self::_send([
+		self::_send($data = [
 			'name' => 'host',
 			'data' => [
 				'ip' => $ip,
-				'known' => isset(network::$ips[$ip]),
-				'used' => network::$ips[$ip]['used'] ?? 0,
-				'user' => network::$backup['ssh_user'],
+				'known' => array_search($ip,$ips) !== false,
+				'used' => /*network::$ips[$ip]['used'] ??*/ 0,
+				'user' => $configuration['ssh_user'],
 				'ping' => $ping,
 				'tcp' => $tcp,
 				'ssh' => ($code === 0),
 				'rsync' => $version ?? lang::_('missing')
 			]
 		]);
+		_bootstrap::log_error(print_r($data,true));
 	}
 
 	protected static function _service_status()
@@ -354,9 +348,11 @@ class websocketd
 		while (true)
 		{
 			$time = time();
+//			_bootstrap::log_error('time : %s'.PHP_EOL,$time);
 			if ($next_wakeup < $time)
 			{
 				$infos = backuppc::get_infos();
+//				_bootstrap::log_error(print_r($infos,true).PHP_EOL);
 				$next_wakeup = (int)($infos['nextWakeup'] ?? 0);
 				self::_send(['name' => 'next_wakeup','data' => $next_wakeup]);
 			}

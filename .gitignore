@@ -2,6 +2,7 @@
 /tmp
 /sync.sh
 /deploie
+/deploie-uar
 /rsync-exclude.txt
 /http/tests
 /notes.txt

@@ -11,152 +11,156 @@ var BackupPC = (function () {
 	// membres privés
 	var _text = {
 		'fr_FR': {
-			'registered-ip': 'adresse IP enregistrée',
-			'unregistered-ip': 'adresse IP non enregistrée',
-			'registered-ip-help': 'cette adresse IP est régulièrement visitée par le serveur permettant une sauvegarde automatique.',
-			'unregistered-ip-help': 'cette adresse IP n\'est pas connue du serveur, la sauvegarde doit être déclenchée manuellement.',
-			'lost_con': 'Connexion perdue.\nRecharger la page ?',
-			'session-expired': 'Session expirée.\nRecharger la page ?',
-			'Status_idle': 'oisif',
-			'Status_backup_starting': 'démarrage',
-			'Status_backup_in_progress': 'en cours',
-			'Status_restore_starting': 'début de la restauration',
-			'Status_restore_in_progress': 'restauration en cours',
-			'Status_link_pending': 'en attente de l\'édition de liens',
-			'Status_link_running': 'édition de liens en cours',
-			'Reason_backup_done': 'terminé',
-			'Reason_restore_done': 'restauration terminée',
-			'Reason_archive_done': 'archivage terminé',
-			'Reason_nothing_to_do': 'bon',
-			'Reason_unplug': 'déconnexion',
-			'Reason_backup_failed': 'échec',
-			'Reason_restore_failed': 'la restauration a échoué',
-			'Reason_archive_failed': 'l\'archivage a échoué',
-			'Reason_no_ping': 'pas de ping',
-			'Reason_backup_canceled_by_user': 'sauvegarde annulée par l\'utilisateur',
-			'Reason_restore_canceled_by_user': 'restauration annulée par l\'utilisateur',
-			'Reason_archive_canceled_by_user': 'archivage annulé par l\'utilisateur',
-			'Disabled_OnlyManualBackups': 'auto désactivé',  
+			'add-ip': 'enregistrer une nouvelle adresse IP',
+			'add-to-cart' : 'ajouter au panier de récupération',
+			'aid' : 'compte',
+			'back': 'en arrière',
+			'backup-configure':'Configurer',
+			'backup-date' : 'dernière sauvegarde',
+			'backup-destroy':'Détruire',
+			'backup-disable':'Désactiver',
+			'backup-fails' : 'nombre d\'échecs',
+			'backup-launch':'Démarrer une sauvegarde',
+			'backup-location' : 'emplacement de sauvegarde',
+			'backup-new-ip':'Enregistrer une nouvelle IP',
+			'backup-reason' : 'raison',
+			'backup-ssh-key':'Mettre à jour la clé SSH',
+			'backup-state' : 'état',
+			'con_failed': 'a échouée',
+			'con_success': 'réussie',
+			'confirm' : 'Êtes-vous certain ?',
+			'confirm-hostkey-update' : (ip,backup_id) => `Cliquez sur "Ok" pour confirmer que l\'adresse IP "${ip}" correspond bien au compte "${backup_id}" actuellement ?\nAttention : une erreur risque de compromettre les données de sauvegardes.`,
 			'Disabled_AllBackupsDisabled': 'désactivé',
-			'not-found': 'introuvable',
+			'Disabled_OnlyManualBackups': 'auto désactivé',  
+			'dump-all-to-trash' : 'jeter toutes les versions à la poubelle',
+			'dump-to-trash' : 'jeter à la poubelle',
+			'dyn-ip' : 'IP dynamique',
+			'fail':'échec',
+			'failed-save':'échec sauvegarde',
 			'full': 'complète',
 			'incr': 'incrémentielle',
-			'partial': 'partielle',
-			'ping_nok': 'aucune',
-			'ping_ok': 'reçue',
-			'con_success': 'réussie',
-			'con_failed': 'a échouée',
-			'back': 'en arrière',
-			'uid' : 'id utilisateur',
-			'size' : 'taille',
-			'max' : 'maximum',
 			'last-reminder' : 'dernière notification envoyée',
-			'aid' : 'compte',
 			'login' : 'identifiant',
-			'static-ip' : 'IP statique',
-			'dyn-ip' : 'IP dynamique',
-			'backup-state' : 'état',
-			'backup-date' : 'dernière sauvegarde',
-			'backup-fails' : 'nombre d\'échecs',
-			'backup-reason' : 'raison',
-			'add-to-cart' : 'ajouter au panier de récupération',
-			'dump-to-trash' : 'jeter à la poubelle',
-			'dump-all-to-trash' : 'jeter toutes les versions à la poubelle',
-			'backup-location' : 'emplacement de sauvegarde',
-			'path-in-cart' : 'Impossible : un élément enfant est dans le panier de récupération.',
-			'confirm' : 'Êtes-vous certain ?',
+			'lost_con': 'Connexion perdue.\nRecharger la page ?',
+			'max' : 'maximum',
 			'max-quota' : 'limite de quota pour',
 			'net-diag': 'diagnostic réseau',
-			'rm-backup': 'supprimer ce compte',
-			'add-ip': 'enregistrer une nouvelle adresse IP',
 			'new-ip-for': 'Nouvelle adresse IP pour',
-			'syntax-error': 'Erreur de syntaxe',
-			'remove-backup-confirm': (name) => `ATTENTION !\nVous vous apprêtez à supprimer "${name}",\nainsi que tous ses fichiers sauvegardés !\nVoulez-vous continuer ? (irréversible)`,
+			'not-found': 'introuvable',
+			'partial': 'partielle',
+			'path-in-cart' : 'Impossible : un élément enfant est dans le panier de récupération.',
+			'ping_nok': 'aucune',
+			'ping_ok': 'reçue',
+			'Reason_archive_canceled_by_user': 'archivage annulé par l\'utilisateur',
+			'Reason_archive_done': 'archivage terminé',
+			'Reason_archive_failed': 'l\'archivage a échoué',
+			'Reason_backup_canceled_by_user': 'sauvegarde annulée par l\'utilisateur',
+			'Reason_backup_done': 'terminé',
+			'Reason_backup_failed': 'échec',
+			'Reason_no_ping': 'pas de ping',
+			'Reason_nothing_to_do': 'bon',
+			'Reason_restore_canceled_by_user': 'restauration annulée par l\'utilisateur',
+			'Reason_restore_done': 'restauration terminée',
+			'Reason_restore_failed': 'la restauration a échoué',
+			'Reason_unplug': 'déconnexion',
 			'register-ip-warning':'ATTENTION !\nN\'enregistrez cette addresse IP que si elle est associée de façon permanente à cette machine.\nContinuer ?',
+			'registered-ip': 'adresse IP enregistrée',
+			'registered-ip-help': 'cette adresse IP est régulièrement visitée par le serveur permettant une sauvegarde automatique.',
+			'remove-backup-confirm': (name) => `ATTENTION !\nVous vous apprêtez à supprimer "${name}",\nainsi que tous ses fichiers sauvegardés !\nVoulez-vous continuer ? (irréversible)`,
+			'rm-backup': 'supprimer ce compte',
+			'session-expired': 'Session expirée.\nRecharger la page ?',
 			'session-expired':'Votre session a expiré.\nRecharger la page ?',
-			'backup-launch':'Démarrer une sauvegarde',
-			'backup-new-ip':'Enregistrer une nouvelle IP',
-			'backup-ssh-key':'Mettre à jour la clé SSH',
-			'backup-configure':'Configurer',
-			'backup-disable':'Désactiver',
-			'backup-destroy':'Détruire',
+			'size' : 'taille',
+			'static-ip' : 'IP statique',
+			'Status_backup_in_progress': 'en cours',
+			'Status_backup_starting': 'démarrage',
+			'Status_idle': 'oisif',
+			'Status_link_pending': 'en attente de l\'édition de liens',
+			'Status_link_running': 'édition de liens en cours',
+			'Status_restore_in_progress': 'restauration en cours',
+			'Status_restore_starting': 'début de la restauration',
+			'successful-change' : 'modifié avec succés',
 			'successful-save':'sauvegarde réussie',
-			'failed-save':'échec sauvegarde',
-			'fail':'échec'
+			'syntax-error': 'Erreur de syntaxe',
+			'uid' : 'id utilisateur',
+			'unregistered-ip': 'adresse IP non enregistrée',
+			'unregistered-ip-help': 'cette adresse IP n\'est pas connue du serveur, la sauvegarde doit être déclenchée manuellement.',
 		},
 		'en_US': {
-			'registered-ip': 'registered IP address',
-			'unregistered-ip': 'unregistered IP address',
-			'registered-ip-help': 'this IP address is visited by the server regularly allowing automatic backup.',
-			'unregistered-ip-help': 'this IP address is unknown to the server, backup must be manually triggered.',
-			'lost_con': 'Connection lost.\nReload page ?',
-			'session-expired': 'Session expired.\nReload page ?',
-			'Status_idle': 'idle',
-			'Status_backup_starting': 'starting',
-			'Status_backup_in_progress': 'in progress',
-			'Status_restore_starting': 'restore starting',
-			'Status_restore_in_progress': 'restore in progress',
-			'Status_link_pending': 'link pending',
-			'Status_link_running': 'link running',
-			'Reason_backup_done': 'done',
-			'Reason_restore_done': 'restore done',
-			'Reason_archive_done': 'archive done',
-			'Reason_nothing_to_do': 'good',
-			'Reason_unplug': 'disconnection',
-			'Reason_backup_failed': 'fail',
-			'Reason_restore_failed': 'restore failed',
-			'Reason_archive_failed': 'archive failed',
-			'Reason_no_ping': 'no ping',
-			'Reason_backup_canceled_by_user': 'backup canceled by user',
-			'Reason_restore_canceled_by_user': 'restore canceled by user',
-			'Reason_archive_canceled_by_user': 'archive canceled by user',
-			'Disabled_OnlyManualBackups': 'auto disabled',  
+			'add-ip': 'register a new IP address',
+			'add-to-cart' : 'add to restoration cart',
+			'aid' : 'account',
+			'back': 'back',
+			'backup-configure':'Configure',
+			'backup-date' : 'last backup',
+			'backup-destroy':'Destroy',
+			'backup-disable':'Disable',
+			'backup-fails' : 'fails count',
+			'backup-launch':'Launch backup',
+			'backup-location' : 'backup location',
+			'backup-new-ip':'Register new IP',
+			'backup-reason' : 'reason',
+			'backup-ssh-key':'Update SSH key',
+			'backup-state' : 'state',
+			'con_failed': 'failed',
+			'con_success': 'successful',
+			'confirm' : 'Are you sure ?',
+			'confirm-hostkey-update' : (ip,backup_id) => `Clic "Ok" to confirm IP address "${ip}" is currently associated with "${backup_id}" ?\nWarning : an error may compromise backuped data.`,
 			'Disabled_AllBackupsDisabled': 'backups disabled',
-			'not-found': 'not found',
+			'Disabled_OnlyManualBackups': 'auto disabled',  
+			'dump-all-to-trash' : 'dump all versions to trash bin',
+			'dump-to-trash' : 'dump to trash bin',
+			'dyn-ip' : 'dynamic IP',
+			'fail':'failed',
+			'failed-save':'save failed',
 			'full': 'full',
 			'incr': 'incremental',
-			'partial': 'partial',
-			'ping_nok': 'none',
-			'ping_ok': 'received',
-			'con_success': 'successful',
-			'con_failed': 'failed',
-			'back': 'back',
-			'uid' : 'user id',
-			'size' : 'size',
-			'max' : 'maximum',
 			'last-reminder' : 'last sent warning',
-			'aid' : 'account',
 			'login' : 'login',
-			'static-ip' : 'static IP',
-			'dyn-ip' : 'dynamic IP',
-			'backup-state' : 'state',
-			'backup-date' : 'last backup',
-			'backup-fails' : 'fails count',
-			'backup-reason' : 'reason',
-			'add-to-cart' : 'add to restoration cart',
-			'dump-to-trash' : 'dump to trash bin',
-			'dump-all-to-trash' : 'dump all versions to trash bin',
-			'backup-location' : 'backup location',
-			'path-in-cart' : 'Impossible : a child element is in the recovering cart.',
-			'confirm' : 'Are you sure ?',
+			'lost_con': 'Connection lost.\nReload page ?',
+			'max' : 'maximum',
 			'max-quota' : 'quota limit for',
 			'net-diag': 'network diagnostic',
-			'rm-backup': 'supprimer ce compte',
-			'add-ip': 'register a new IP address',
 			'new-ip-for': 'New IP address for',
-			'syntax-error': 'Syntax error',
-			'remove-backup-confirm': (name) => `WARNING !\nYou\'re about to remove "${name}",\nand all its saved files !\nDo you want to continue ? (irreversible)`,
+			'not-found': 'not found',
+			'partial': 'partial',
+			'path-in-cart' : 'Impossible : a child element is in the recovering cart.',
+			'ping_nok': 'none',
+			'ping_ok': 'received',
+			'Reason_archive_canceled_by_user': 'archive canceled by user',
+			'Reason_archive_done': 'archive done',
+			'Reason_archive_failed': 'archive failed',
+			'Reason_backup_canceled_by_user': 'backup canceled by user',
+			'Reason_backup_done': 'done',
+			'Reason_backup_failed': 'fail',
+			'Reason_no_ping': 'no ping',
+			'Reason_nothing_to_do': 'good',
+			'Reason_restore_canceled_by_user': 'restore canceled by user',
+			'Reason_restore_done': 'restore done',
+			'Reason_restore_failed': 'restore failed',
+			'Reason_unplug': 'disconnection',
 			'register-ip-warning': 'WARNING !\nRegister this IP address only if it is permanently associated to this machine.\nContinue ?',
+			'registered-ip': 'registered IP address',
+			'registered-ip-help': 'this IP address is visited by the server regularly allowing automatic backup.',
+			'remove-backup-confirm': (name) => `WARNING !\nYou\'re about to remove "${name}",\nand all its saved files !\nDo you want to continue ? (irreversible)`,
+			'rm-backup': 'supprimer ce compte',
+			'session-expired': 'Session expired.\nReload page ?',
 			'session-expired':'Your session has expired.\nReload page ?',
-			'backup-launch':'Launch backup',
-			'backup-new-ip':'Register new IP',
-			'backup-ssh-key':'Update SSH key',
-			'backup-configure':'Configure',
-			'backup-disable':'Disable',
-			'backup-destroy':'Destroy',
-			'successful-save':'successfully saved',
-			'failed-save':'save failed',
-			'fail':'failed'
+			'size' : 'size',
+			'static-ip' : 'static IP',
+			'Status_backup_in_progress': 'in progress',
+			'Status_backup_starting': 'starting',
+			'Status_idle': 'idle',
+			'Status_link_pending': 'link pending',
+			'Status_link_running': 'link running',
+			'Status_restore_in_progress': 'restore in progress',
+			'Status_restore_starting': 'restore starting',
+			'successful-change' : 'successfully modified',
+			'successful-save' : 'successfully saved',
+			'syntax-error': 'Syntax error',
+			'uid' : 'user id',
+			'unregistered-ip': 'unregistered IP address',
+			'unregistered-ip-help': 'this IP address is unknown to the server, backup must be manually triggered.',
 		}
 	};
 
@@ -270,13 +274,15 @@ var BackupPC = (function () {
 		document.getElementById(id).innerText = text;
 	}
 
-	var _change_button = function(id, enable)
+	var _change_button = function(id, enable, title = null)
 	{
 		let button = document.getElementById(id);
 		if (enable)
 			button.removeAttribute('disabled');
 		else
 			button.setAttribute('disabled','');
+		if (title !== null)
+			button.setAttribute('title',title);
 	}
 
 	var _blink = function(id)
@@ -647,6 +653,7 @@ var BackupPC = (function () {
 						<button type="button" class="btn btn-primary btn-sm bi-tools" onclick="backuppc.edit_backup(this)" title="${_('config-backup')}"></button>
 					</td>
 					<td>${aid}</td>
+					<td class="cell-login">${data[aid]['system'] ?? '-'}</td>
 					<td class="cell-login">${data[aid]['user_id']}</td>
 					<td class="cell-login">${data[aid]['ssh_user']}</td>
 					<td class="cell-state" title="${data[aid]['error'] ?? ''}">${_(state)}</td>
@@ -1356,9 +1363,37 @@ var BackupPC = (function () {
 			}
 			else
 				console.log(obj);
-
 		}
 		ws.connect();
+	}
+
+	construct.prototype.update_hostkey = function(element)
+	{
+		const backup_id = element.dataset.backup_id;
+		_aja()
+			.method('get')
+			.url(`/backups/find-hostkey:${backup_id}`)
+			.on('200',function (data) {
+				if (data.name === 'error')
+					window.confirm(`erreur : ${data.data}`);
+				else {
+					if (! window.confirm(`${_('confirm-hostkey-update')(data.ip,backup_id)}`))
+						return;
+					_aja()
+						.method('get')
+						.url(`/backups/update-hostkey:${backup_id},${data.ip},${data.key}`)
+						.on('200',function (data2) {
+							if (data2.name === 'error')
+								window.confirm(`erreur : ${data2.data}`);
+							else {
+								document.getElementById('ssh_key').value = data.key;
+								window.alert(`${_('successful-change')}`);
+							}
+						})
+						.go();
+				}
+			})
+			.go();
 	}
 
 	return construct;

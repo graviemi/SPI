@@ -16,7 +16,7 @@ namespace backup;
 	<div class="row align-items-center p-1">
 		<label for="edit-ssh-key" class="col-2 text-end fw-bold"><?= lang::uf('host-ssh-key') ?> :</label>
 		<div class="col">
-			<input type="text" class="form-control" name="ssh_key">
+			<input type="text" class="form-control" name="ssh_key" id="ssh_key">
 		</div>
 	</div>
 	<div class="row align-items-center p-1">
@@ -42,7 +42,7 @@ namespace backup;
 	<div class="row align-items-center p-1">
 		<label for="rsync_path" class="col-2 text-end fw-bold"><?= lang::uf('rsync_path') ?> :</label>
 		<div class="col">
-			<input type="text" class="form-control" name="rsync_path">
+			<input type="text" class="form-control" name="RsyncClientPath">
 		</div>
 	</div>
 	<div class="row align-items-center p-1">
@@ -53,7 +53,7 @@ namespace backup;
 		<div class="col">
 			<button type="button" class="btn btn-primary btn-sm" disabled="" onclick="backuppc.verify_ssh_key(this)"><?= lang::uf('verify-ssh-key') ?></button>
 			<button type="button" class="btn btn-primary btn-sm" onclick="backuppc.in_depth_diagnose(this)"><?= lang::uf('in-depth-analysis') ?></button>
-<!--			<button type="button" class="btn btn-warning btn-sm" disabled="" onclick="backuppc.disable_backup(this)"></button>-->
+			<button type="button" class="btn btn-warning btn-sm" onclick="backuppc.update_hostkey(this)"><?= lang::uf('update-host-key') ?></button>
 		</div>
 		<div class="col">
 			<div class="form-check form-check-inline form-switch">
