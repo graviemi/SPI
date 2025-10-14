@@ -87,7 +87,6 @@ return [
 	'ssh-key' => 'clé SSH publique',
 	'ssh-user' => 'identifiant SSH',
 	'status' => 'statut',
-	'status' => 'état',
 	'system' => 'système',
 	'tcp22' => 'connexion TCP port 22',
 	'trash-bucket' => 'poubelle',

@@ -164,7 +164,7 @@ class configuration implements ArrayAccess
 		}
 		$db = _bootstrap::new_rw_db();
 		if ($this->base !== null)
-			$db->update_backup($this->backup_id,$this->base['ssh_user'],$this->base['ssh_key'],$this->base['comment'] ?? '',$this->base['name'] ?? '');
+			$db->update_backup($this->backup_id,$this->base['ssh_user'],$this->base['ssh_key'],$this->base['system'] ?? '',$this->base['comment'] ?? '',$this->base['name'] ?? '');
 		if ($this->ips !== null)
 		{
 			$ips = [];

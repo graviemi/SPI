@@ -410,6 +410,8 @@ class services
 			$configuration = new configuration($backup_id);
 			$data['ssh_user'] = $configuration['ssh_user'];
 			$data['ssh_key'] = $configuration['ssh_key'];
+			$data['system'] = $configuration['system'];
+			$data['comment'] = $configuration['comment'];
 			$data['ips'] = implode(PHP_EOL,$configuration['ips']);
 			$data['excluded'] = implode(PHP_EOL,$configuration['excludes']);
 			$data['saved'] = implode(PHP_EOL,$configuration['RsyncShareName']);
@@ -430,6 +432,7 @@ class services
 			$configuration = new configuration($backup_id);
 			$configuration['ssh_user'] = $data['ssh_user'];
 			$configuration['ssh_key'] = $data['ssh_key'];
+			$configuration['system'] = $data['system'];
 			$configuration['comment'] = $data['comment'];
 			$configuration['RsyncShareName'] = preg_split('|[\r\n]+|',$data['saved'],-1,PREG_SPLIT_NO_EMPTY);
 			$configuration['RsyncClientPath'] = $data['RsyncClientPath'];

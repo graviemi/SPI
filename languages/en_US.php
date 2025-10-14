@@ -86,7 +86,6 @@ return [
 	'ssh-key' => 'SSH public key',
 	'ssh-user' => 'SSH identifier',
 	'status' => 'status',
-	'status' => 'status',
 	'tcp22' => 'port 22 TCP connection',
 	'trash-bucket' => 'trash bin',
 	'unknown' => 'unknown',

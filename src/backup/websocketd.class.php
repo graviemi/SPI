@@ -335,7 +335,7 @@ class websocketd
 				'rsync' => $version ?? lang::_('missing')
 			]
 		]);
-		_bootstrap::log_error(print_r($data,true));
+//		_bootstrap::log_error(print_r($data,true));
 	}
 
 	protected static function _service_status()

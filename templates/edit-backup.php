@@ -20,9 +20,13 @@ namespace backup;
 		</div>
 	</div>
 	<div class="row align-items-center p-1">
-		<label for="edit-comment" class="col-2 text-end fw-bold"><?= lang::uf('ips') ?> :</label>
+		<label for="ips" class="col-2 text-end fw-bold"><?= lang::uf('ips') ?> :</label>
 		<div class="col">
 			<textarea class="form-control" rows="2" name="ips"></textarea>
+		</div>
+		<label for="ed_system" class="col-2 text-end fw-bold"><?= lang::uf('system') ?> :</label>
+		<div class="col">
+			<input type="text" class="form-control" name="system" id="ed_system">
 		</div>
 		<label for="edit-comment" class="col-2 text-end fw-bold"><?= lang::uf('comment') ?> :</label>
 		<div class="col">

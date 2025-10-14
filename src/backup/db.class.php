@@ -120,7 +120,7 @@ class db
 	}
 
 	// met à jour un compte de sauvegarde
-	public function update_backup(string $backup_id, string $ssh_user, string $ssh_key, string $comment, string $name) : bool
+	public function update_backup(string $backup_id, string $ssh_user, string $ssh_key, string $system, string $comment, string $name) : bool
 	{
 		if (! preg_match('|^[a-zA-Z0-9_.][a-zA-Z0-9_.-]{0,30}[a-zA-Z0-9_.$-]?$|',$ssh_user))
 			throw new exception('unauthorized user name "%s"',$ssh_user);
@@ -128,7 +128,7 @@ class db
 			throw new exception('unauthorized ssh key "%s"',$ssh_key);
 		if (strlen($comment) > 255)
 			throw new exception('comment is too long.');
-		return $this->exec('UPDATE backups SET ssh_key = "%s", ssh_user = "%s", comment = "%s", name = "%s" WHERE backup_id = "%s"',$ssh_key,$ssh_user,$comment,$name,$backup_id);
+		return $this->exec('UPDATE backups SET ssh_key = "%s", ssh_user = "%s", system = "%s", comment = "%s", name = "%s" WHERE backup_id = "%s"',$ssh_key,$ssh_user,$system,$comment,$name,$backup_id);
 	}
 
 	// supprime un compte de sauvegarde
