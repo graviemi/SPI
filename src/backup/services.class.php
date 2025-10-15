@@ -435,7 +435,7 @@ class services
 			$configuration['system'] = $data['system'];
 			$configuration['comment'] = $data['comment'];
 			$configuration['RsyncShareName'] = preg_split('|[\r\n]+|',$data['saved'],-1,PREG_SPLIT_NO_EMPTY);
-			$configuration['RsyncClientPath'] = $data['RsyncClientPath'];
+			$configuration['RsyncClientPath'] = $data['rsync_path'];
 			$configuration['BackupsDisable'] = (int)$data['BackupsDisable'];
 			$configuration['ips'] = preg_split('|\s+|',$data['ips']);
 			$configuration['excludes'] = preg_split('|\s+|',$data['excluded']);
