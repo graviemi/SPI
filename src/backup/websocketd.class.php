@@ -189,7 +189,7 @@ class websocketd
 		self::_line('p','bi bi-check-lg log-success','Found rsync command.');
 		foreach ($configuration['RsyncShareName'] as $path)
 		{
-			$code = self::_try(sprintf('%s -nrq %s@%s:%s ./',$configuration['RsyncClientPath'] ?? 'rsync',$configuration['ssh_user'],$ip,$path));
+			$code = self::_try(sprintf('rsync -nrq --rsync-path="%s" %s@%s:%s ./',$configuration['RsyncClientPath'] ?? 'rsync',$configuration['ssh_user'],$ip,$path));
 			if ($code === 0)
 				self::_line('p','bi bi-check-lg log-success','Success on path "%s".',$path);
 			else

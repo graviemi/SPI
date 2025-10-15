@@ -46,7 +46,7 @@ namespace backup;
 	<div class="row align-items-center p-1">
 		<label for="rsync_path" class="col-2 text-end fw-bold"><?= lang::uf('rsync_path') ?> :</label>
 		<div class="col">
-			<input type="text" class="form-control" name="RsyncClientPath">
+			<input type="text" class="form-control" name="rsync_path">
 		</div>
 	</div>
 	<div class="row align-items-center p-1">
