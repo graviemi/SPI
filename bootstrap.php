@@ -53,6 +53,8 @@ class _bootstrap
 			$message .= sprintf('%scalled by "%s" line %s',PHP_EOL,$trace['file'] ?? 'unknown',$trace['line'] ?? 'unknown');
 		$message .= PHP_EOL;
 		self::log_error($message);
+		header('HTTP/1.1 500 Internal Server Error');
+		echo $exception->getMessage();
 	}
 
 	public static function error_handler($number, $message, $file, $line)
@@ -62,6 +64,8 @@ class _bootstrap
 		$message .= sprintf('%s : %s'.PHP_EOL,self::$_errors[$number] ?? 'UNKNOWN ERROR',$message);
 		$message .= sprintf('%s on line %d'.PHP_EOL,$file,$line);
 		self::log_error($message);
+		header('HTTP/1.1 500 Internal Server Error');
+		echo $message;
 		return false;
 	}
 
