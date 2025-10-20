@@ -25,8 +25,7 @@ function UpdatePubKey {
 }
 
 function RecordHost {
-	$rsync_path = Get-Command rsync
-	$body = @{"system" = "windows"; "ssh_user" = $env:USERNAME; "hostname" = $env:COMPUTERNAME; "shares" = @($env:USERPROFILE); "rsync" = $rsync_path} | ConvertTo-Json
+	$body = @{"system" = "windows"; "ssh_user" = $env:USERNAME; "hostname" = $env:COMPUTERNAME; "shares" = @($env:USERPROFILE)} | ConvertTo-Json
 	$r = Invoke-WebRequest -UseBasicParsing -Method PUT -WebSession $session -Body $body -Uri https://$server_name/record
 	if ($r.StatusCode -ne 200) {
 		echo "Problème d'enregistrement du compte :"

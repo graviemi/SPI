@@ -628,10 +628,10 @@ class services
 		$configuration->create(trim($data['ssh_user']),$ssh_key,trim($data['system']));
 		$configuration['ips'] = [$ip];
 		$configuration['excludes'] = [];
-		if (($data['system'] === 'windows') && preg_match('|^([a-z]):((?:\\\\[^\\\\]+)+)$|i',$data['home'],$matches))
+		if (($data['system'] === 'windows') && preg_match('|^([a-z]):((?:\\\\[^\\\\]+)+)$|i',$data['home'] ?? '',$matches))
 			$configuration['RsyncShareName'] = [sprintf('/cygdrive/%s%s',strtolower($matches[1]),strtr($matches[2],'\\','/'))];
 		else
-			$configuration['RsyncShareName'] = $data['shares'];
+			$configuration['RsyncShareName'] = $data['shares'] ?? [];
 		if (isset($data['rsync']))
 			$configuration['RsyncClientPath'] = $data['rsync'];
 		$configuration->save();
