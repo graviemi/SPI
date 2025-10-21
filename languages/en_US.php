@@ -94,6 +94,7 @@ return [
 	'used-quota' => 'used quota',
 	'user-id' => 'user',
 	'users' => 'users',
+	'verbose-dump' => 'verbose dump',
 	'verify-ssh-key' => 'verify SSH key',
 	'zip_create' => 'create zip',
 		'exclude_help' => [

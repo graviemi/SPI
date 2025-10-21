@@ -437,8 +437,8 @@ class services
 			$configuration['RsyncShareName'] = preg_split('|[\r\n]+|',$data['saved'],-1,PREG_SPLIT_NO_EMPTY);
 			$configuration['RsyncClientPath'] = $data['rsync_path'];
 			$configuration['BackupsDisable'] = (int)$data['BackupsDisable'];
-			$configuration['ips'] = preg_split('|\s+|',$data['ips']);
-			$configuration['excludes'] = preg_split('|\s+|',$data['excluded']);
+			$configuration['ips'] = preg_split('|\s+|',$data['ips'],-1,PREG_SPLIT_NO_EMPTY);
+			$configuration['excludes'] = preg_split('|\s+|',$data['excluded'],-1,PREG_SPLIT_NO_EMPTY);
 			$configuration->save();
 		}
 		catch (exception $e)

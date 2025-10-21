@@ -9,6 +9,9 @@ class configuration implements ArrayAccess
 	const BASE = 0;
 	const FILE = 1;
 	const CUSTOM = 2;
+	const IP_DELETE = 0;
+	const IP_KEEP = 1;
+	const IP_ADD = 2;
 
 	protected static $keys = [
 		'comment' => [self::BASE,self::BASE,'string','|^[\x20-\x7f]{0,40}$|'],
@@ -64,7 +67,7 @@ class configuration implements ArrayAccess
 		{
 			$this->ips = [];
 			foreach ($this->_db()->backup_ips($this->backup_id) as $ip => $values)
-			 	$this->ips[$ip] = 0;
+			 	$this->ips[$ip] = self::IP_KEEP;
 		}
 	}
 
@@ -115,12 +118,18 @@ class configuration implements ArrayAccess
 
 	protected function _set_ips(array $ips)
 	{
+		$this->_load_ips();
+		foreach ($this->ips as $ip => &$status)
+			$status = self::IP_DELETE;
 		foreach ($ips as $ip)
 		{
 			if (! preg_match('/^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)){3}$/',$ip))
 				throw new exception('IP address "%s" syntax error',$ip);
+			if (isset($this->ips[$ip]))
+				$this->ips[$ip] = self::IP_KEEP;
+			else
+				$this->ips[$ip] = self::IP_ADD;
 		}
-		$this->ips = $ips;
 	}
 
 	protected function _get_excludes() : array
@@ -167,21 +176,11 @@ class configuration implements ArrayAccess
 			$db->update_backup($this->backup_id,$this->base['ssh_user'],$this->base['ssh_key'],$this->base['system'] ?? '',$this->base['comment'] ?? '',$this->base['name'] ?? '');
 		if ($this->ips !== null)
 		{
-			$ips = [];
-			foreach ($db->backup_ips($this->backup_id) as $ip => $values)
-				$ips[$ip] = 0;
-			foreach ($this->ips as $ip)
+			foreach ($this->ips as $ip => $status)
 			{
-				if (isset($ips[$ip]))
-					$ips[$ip] = 1;
-				else
-					$ips[$ip] = 2;
-			}
-			foreach ($ips as $ip => $action)
-			{
-				if ($action === 0)
+				if ($status === self::IP_DELETE)
 					$db->remove_ip($this->backup_id,$ip);
-				elseif ($action === 2)
+				elseif ($status === self::IP_ADD)
 					$db->add_ip($this->backup_id,$ip);
 			}
 		}

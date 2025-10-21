@@ -85,6 +85,7 @@ var BackupPC = (function () {
 			'uid' : 'id utilisateur',
 			'unregistered-ip': 'adresse IP non enregistrée',
 			'unregistered-ip-help': 'cette adresse IP n\'est pas connue du serveur, la sauvegarde doit être déclenchée manuellement.',
+			'verbose-dump-warning': 'cette fonction lance une sauvegarde réelle détaillée de ce compte. Cela peut durer longtemps. Cliquez sur "Ok" pour confirmer le lancement.'
 		},
 		'en_US': {
 			'add-ip': 'register a new IP address',
@@ -161,6 +162,7 @@ var BackupPC = (function () {
 			'uid' : 'user id',
 			'unregistered-ip': 'unregistered IP address',
 			'unregistered-ip-help': 'this IP address is unknown to the server, backup must be manually triggered.',
+			'verbose-dump-warning': 'this process launch a real verbose dump of this account. This may take a long time. Clic "Ok" to confirm operation.'
 		}
 	};
 
@@ -1254,8 +1256,9 @@ var BackupPC = (function () {
 			.url(`/backups/save:${backup_id}`)
 			.body(data)
 			.on('200',function (obj) {
+				element.removeAttribute('disabled');
+				element.classList.remove('working');
 				window.alert(_('successful-save'));
-				_close_tab(backup_id);
 				_update_ip_addresses_list();
 				_update_backups_list();
 			})
@@ -1349,6 +1352,39 @@ var BackupPC = (function () {
 		ws.onopen = function () {
 		}
 		ws.onclose = function () {
+		}
+		ws.onmessage = function (event) {
+//			console.log(event.data);
+			let obj = JSON.parse(event.data);
+			if (obj.name === 'line')
+			{
+				el = document.createElement(obj.tag);
+				if ('cls' in obj)
+					el.className = obj.cls;
+				el.innerText = obj.txt;
+				output.appendChild(el);
+			}
+			else
+				console.log(obj);
+		}
+		ws.connect();
+	}
+
+	construct.prototype.verboseDump = function(element)
+	{
+		if (! window.confirm(_('verbose-dump-warning')))
+			return;
+		const backup_id = element.dataset.backup_id;
+		const output = document.getElementById(`edit-${backup_id}`).querySelector('.console');
+		output.innerHTML = '';
+		let ws = new (BackupPCWebSocket())(`/websocket/verboseDump:${backup_id}`);
+		ws.onopen = function () {
+			element.setAttribute('disabled','');
+			element.classList.add('working');
+		}
+		ws.onclose = function () {
+			element.removeAttribute('disabled');
+			element.classList.remove('working');
 		}
 		ws.onmessage = function (event) {
 //			console.log(event.data);

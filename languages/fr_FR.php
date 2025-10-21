@@ -96,6 +96,7 @@ return [
 	'used-quota' => 'quota utilisé',
 	'user-id' => 'utilisateur',
 	'users' => 'utilisateurs',
+	'verbose-dump' => 'sauvegarde détaillée',
 	'verify-ssh-key' => 'verifier la clé SSH',
 	'zip_create' => 'créer un zip',
 	'exclude_help' => [

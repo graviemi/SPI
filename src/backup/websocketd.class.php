@@ -12,10 +12,11 @@ class websocketd
 	protected static $services = [
 		'/dump' => '_service_dump',
 //		'/delete' => '_service_delete',
-		'/trash' => '_service_trash',
-		'/zipCreate' => '_service_zipCreate',
+		'/diagnose' => '_service_diagnose',
 		'/status' => '_service_status',
-		'/diagnose' => '_service_diagnose'
+		'/trash' => '_service_trash',
+		'/verboseDump' => '_service_verboseDump',
+		'/zipCreate' => '_service_zipCreate'
 	];
 	protected static $stdin;
 	protected static $session;
@@ -87,7 +88,7 @@ class websocketd
 		$db->close();
 		$output = [];
 		$error_code = 0;
-		if (@exec(sprintf('/usr/local/BackupPC/bin/BackupPC_serverMesg backup %s %s %s doIncr',$backup_id,$backup_id,self::$username),$output,$error_code))
+		if (@exec(sprintf('%s/BackupPC_serverMesg backup %s %s %s doIncr',_bootstrap::get('BACKUPPC_BIN_PATH'),$backup_id,$backup_id,self::$username),$output,$error_code))
 		{
 			if ($error_code !== 0)
 				self::_message('error',implode(PHP_EOL,$output));
@@ -195,6 +196,16 @@ class websocketd
 			else
 				self::_line('p','bi bi-exclamation-lg log-error','Error on path "%s".',$path);
 		}
+	}
+
+	protected static function _service_verboseDump(string $backup_id)
+	{
+		if (array_search(self::$username,explode(' ',_bootstrap::get('BACKUPPC_ADMINS'))) === false)
+		{
+			self::_message('error','administrator\'s rights required');
+			return false;
+		}
+		$code = self::_try(sprintf('%s/BackupPC_dump -i -v %s',_bootstrap::get('BACKUPPC_BIN_PATH'),$backup_id));
 	}
 
 	protected static function _delete(string $path) : int
