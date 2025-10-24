@@ -226,7 +226,11 @@ share2path
 		$lines = file($path,FILE_SKIP_EMPTY_LINES || FILE_IGNORE_NEW_LINES);
 		foreach ($lines as $line)
 		{
-			$values = array_combine(self::$backups_keys,array_pad(preg_split('|\s+|',$line,-1,PREG_SPLIT_NO_EMPTY),count(self::$backups_keys),null));
+			$i = 0;
+			$values = [];
+			$tmp = preg_split('|\s+|',$line,-1,PREG_SPLIT_NO_EMPTY);
+			foreach (self::$backups_keys as $key)
+				$values[$key] = $tmp[$i++] ?? null;
 			$data[(int)$values['num']] = $values;
 		}
 		return $data;
