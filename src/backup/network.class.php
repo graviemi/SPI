@@ -42,7 +42,7 @@ class network
 			$extra .= sprintf(' %s %s',$values[0],$values[1]);
 		$output = [];
 		$rsync_version = null;
-		if (@exec(sprintf('ssh -o StrictHostKeyChecking=no -o ConnectTimeout=1%s %s@%s "%s --version"',$extra,$user,$ip,$rsync_path),$output,self::$error_code) !== false)
+		if (@exec(sprintf('ssh -o StrictHostKeyChecking=no -o ConnectTimeout=10%s %s@%s "%s --version"',$extra,$user,$ip,$rsync_path),$output,self::$error_code) !== false)
 		{
 			if ((self::$error_code !== 255)
 				&& (count($output) > 0)

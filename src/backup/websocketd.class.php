@@ -153,7 +153,7 @@ class websocketd
 			}
 			else
 				self::_line('p','bi bi-check-lg log-success','Ping succeeded.');
-			$code = self::_try(sprintf('ssh-keyscan -T 1 %s',$ip));
+			$code = self::_try(sprintf('ssh-keyscan -T 10 %s',$ip));
 			if ($code !== 0)
 			{
 				self::_line('p','bi bi-exclamation-lg log-error','ssh-keyscan command failed with error code : %d',$code);
