@@ -76,6 +76,25 @@ class services
 	protected static $username = null;
 	protected static $is_admin = false;
 	protected static $language = 'en_US';
+	protected static $errors = [];
+
+	protected static function _error(string $message, string ...$args)
+	{
+		_bootstrap::log_error('error: "%s"',vsprintf($message,$args));
+		self::$errors[] = vsprintf($message,$args);
+	}
+
+	protected static function _answer()
+	{
+		if (count($errors) > 0)
+		{
+			server::status(500);
+			echo json_encode(self::$errors).PHP_EOL;
+			self::$errors = [];
+		}
+		else
+			echo json_encode('ok');
+	}
 
 	protected static function _send($data)
 	{
@@ -474,7 +493,7 @@ class services
 			'ip' => $ip ?? _('inconnu'),
 			'ping' => ($ip !== null) && network::check_ping($ip),
 			'tcp22' => $tcp22 = (($ip !== null) && network::check_tcp($ip,22)),
-			'ssh' => $tcp22 && (network::check_ssh_rsync($ip,$configuration['ssh_user'],$version,$configuration['RsyncClientPath']  ?? 'rsync',[['-i',_bootstrap::get('BACKUPPC_CONF_PATH').'/.ssh/id_rsa'],['-o','PasswordAuthentication=no']]) !== 255),
+			'ssh' => $tcp22 && (network::check_ssh_rsync($ip,$configuration['ssh_user'],$version,$configuration['RsyncClientPath']  ?? 'rsync',[]) !== 255),
 			'rsync' => (preg_match('|^(version [^ ]+)|i',$version,$matches))?$matches[1]:($version ?? _('unknown'))
 		]);
 	}
@@ -588,16 +607,21 @@ class services
 		$configuration = new configuration($backup_id);
 		$configuration['ssh_key'] = $data['key'];
 		$configuration->save();
-		@exec(sprintf('ssh-keygen -R "%s"',$data['ip']),$output,$error_code);
-		_bootstrap::log_error('ssh-keygen -R "%s"',$data['ip']);
+		foreach($configuration['ips'] as $ip)
+		{
+			@exec($command = sprintf('ssh-keygen -R "%s"',$ip),$output,$error_code);
+			if ($error_code !== 0)
+			{
+				self::_error('"%s" failed',$command);
+				self::_error(implode("\n",$output));
+			}
+		}
+		self::_answer();
+/*		@exec($command = sprintf('ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 %s@%s exit',$configuration['ssh_user'],$data['ip']),$output,$error_code);
+		_bootstrap::log_error($command);
 		_bootstrap::log_error(print_r($output,true));
 		if ($error_code !== 0)
-			throw new exception('ssh-keygen -R "%s" failed',$data['ip']);
-		@exec(sprintf('ssh -o StrictHostKeyChecking=no -o ConnectTimeout=1 %s@%s exit',$configuration['ssh_user'],$data['ip']),$output,$error_code);
-		_bootstrap::log_error('ssh -o StrictHostKeyChecking=no -o ConnectTimeout=1 %s@%s exit',$configuration['ssh_user'],$data['ip']);
-		_bootstrap::log_error(print_r($output,true));
-		if ($error_code !== 0)
-			throw new exception('ssh -o StrictHostKeyChecking=no -o ConnectTimeout=1 %s@%s exit',$configuration['ssh_user'],$data['ip']);
+			throw new exception('"%s" failed',$command);*/
 	}
 
 	// renvoi la clé publique SSH du compte backuppc du serveur

@@ -321,7 +321,7 @@ class websocketd
 		}
 		$configuration = new configuration($backup_id);
 		$ips = $configuration['ips'];
-		$ip = network::resolv2($configuration);
+		$ip = network::resolv2($configuration,true);
 		$ping = ($ip !== null) && network::check_ping($ip);
 		$tcp = ($ip !== null) && network::check_tcp($ip,22);
 		$code = -1;

@@ -42,7 +42,7 @@ class network
 			$extra .= sprintf(' %s %s',$values[0],$values[1]);
 		$output = [];
 		$rsync_version = null;
-		if (@exec(sprintf('ssh -o StrictHostKeyChecking=no -o ConnectTimeout=10%s %s@%s "%s --version"',$extra,$user,$ip,$rsync_path),$output,self::$error_code) !== false)
+		if (@exec(sprintf('ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10%s %s@%s "%s --version"',$extra,$user,$ip,$rsync_path),$output,self::$error_code) !== false)
 		{
 			if ((self::$error_code !== 255)
 				&& (count($output) > 0)
@@ -53,8 +53,9 @@ class network
 	}
 
 	// *** ne sert à rien pour l'instant ***
-	public static function update_ssh_key(string $backup_id, string $ip, string $key) : bool
+/*	public static function update_ssh_key(string $backup_id, string $ip, string $key) : bool
 	{
+		$configuration = new configuration($backup_id);
 		$db = _bootstrap::new_ro_db();
 		$ips = $db->backup_ips($backup_id);
 		$backup = $db->backup($backup_id);
@@ -81,7 +82,7 @@ class network
 			return true;
 		}
 		return false;
-	}
+	}*/
 
 	public static function resolv(string $backup_id, bool $use_current = false, bool $register_use = false) : ?string
 	{
@@ -149,8 +150,8 @@ class network
 			if (self::ssh_key($ip) === $conf['ssh_key'])
 				return $ip;
 		}
-		if (count($conf['ips']) > 0)
-			return $conf['ips'][0];
+/*		if (count($conf['ips']) > 0)
+			return $conf['ips'][0];*/
 		return null;
 	}
 
