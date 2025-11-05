@@ -32,7 +32,7 @@ class configuration implements ArrayAccess
 	protected array|null $excludes = null;
 	protected db|null $db = null;
 
-	public function __construct(string $backup_id, array $data = [])
+	public function __construct(string $backup_id)
 	{
 		$this->backup_id = $backup_id;
 	}
