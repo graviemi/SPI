@@ -137,6 +137,19 @@ class network
 		return null;
 	}
 
+	public static function resolvBPC(string $backup_id) : ?string
+	{
+		$conf = new configuration($backup_id);
+		if ((($ip = _bootstrap::mc()->get('IP_'.$backup_id)) !== false) && (self::ssh_key($ip) === $conf['ssh_key']))
+			return $ip;
+		foreach ($conf['ips'] as $ip)
+		{
+			if (self::ssh_key($ip) === $conf['ssh_key'])
+				return $ip;
+		}
+		return null;
+	}
+
 	public static function resolv2(configuration $conf, bool $use_current = false, bool $register_use = false) : ?string
 	{
 		if ($use_current)

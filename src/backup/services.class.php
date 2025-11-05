@@ -72,7 +72,6 @@ class services
 	];
 
 	protected static $session;
-	protected static $memcached;
 	protected static $username = null;
 	protected static $is_admin = false;
 	protected static $language = 'en_US';
@@ -469,9 +468,7 @@ class services
 	// lance une sauvegarde manuelle
 	protected static function _service_backup_launch(string $backup_id)
 	{
-		$db = _bootstrap::new_rw_db();
-		$db->add_dynamic_ip($backup_id,network::get_ip());
-		$db->close();
+		_bootstrap::mc()->set('IP_'.$backup_id,network::get_ip(),10);
 		$output = [];
 		$error_code = 0;
 		if (@exec(sprintf('/usr/local/BackupPC/bin/BackupPC_serverMesg backup %s %s %s doIncr',$backup_id,$backup_id,self::$username),$output,$error_code))
@@ -794,10 +791,8 @@ class services
 		if (isset(self::$services[$protocol][$verb][$path]))
 		{
 			$service = self::$services[$protocol][$verb][$path];
-			self::$memcached = new \Memcached();
-			self::$memcached->addServer('127.0.0.1',11211);
 			self::$session = new session(
-				new memcached(self::$memcached,7200,'BackupPC_session'),
+				new memcached(_bootstrap::mc(),7200,'BackupPC_session'),
 				new cookie('BackupPC_session',7200,_bootstrap::get('SERVER_NAME')));
 			self::$is_admin = false;
 			if ($service[2])
