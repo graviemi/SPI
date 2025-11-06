@@ -11,19 +11,19 @@ if ((count($argv) === 3) && ($argv[1] === '-A'))
 	$db = _bootstrap::new_ro_db();
 	$ip = $db->ip($argv[2]);
 	$db->close();
-	if ($ip !== null)
+	printf("Looking up status of %s\n",$argv[2]);
+	if ($ip === null)
 	{
-		printf('Looking up status of %s%s',$argv[2],PHP_EOL);
-//		printf("\t%s <00> -   B <ACTIVE>\n",substr($name,0,15));
-		printf("\t%s <00> -   B <ACTIVE>\n",$ip['backup_id']);
-		exit(0);
+		printf("No reply from %s\n",$argv[2]);
+		exit(1);
 	}
-	exit(1);
+	printf("\t%s <00> -   B <ACTIVE>\n",$ip['backup_id']);
+	exit(0);
 }
 
-if (($ip = network::resolv($argv[1] ?? '',false,true)) === null)
+if (($ip = network::resolvBPC($argv[1] ?? '',false,true)) === null)
+{
+	printf("name_query failed to find name %s\n",$argv[1]);
 	exit(1);
-$db = _bootstrap::new_rw_db();
-$db->remove_dynamic_ips($argv[1]);
-$db->close();
+}
 printf('%s %s%s',$ip,$argv[1],PHP_EOL);
