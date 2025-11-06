@@ -19,6 +19,7 @@ class _bootstrap
 	];
 	protected static $configuration = [];
 	protected static $db = null;
+	protected static \Memcached|null $mc = null;
 	public static $root;
 	public static $lang;
 
@@ -95,6 +96,16 @@ class _bootstrap
 	public static function new_rw_db()
 	{
 		return new db(self::get('BACKUPPC_CONF_PATH').'/'.self::DB_FILE,SQLITE3_OPEN_READWRITE | SQLITE3_OPEN_CREATE);
+	}
+
+	public static function mc()
+	{
+		if (self::$mc === null)
+		{
+			self::$mc = new \Memcached();
+			self::$mc->addServer('127.0.0.1',11211);
+		}
+		return self::$mc;
 	}
 
 	public static function init()
