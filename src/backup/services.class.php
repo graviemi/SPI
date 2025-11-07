@@ -335,8 +335,8 @@ class services
 		try {
 			$configuration = new configuration($backup_id);
 			echo json_encode([
-				'excluded' => $configuration['excludes'],
-				'saved' => $configuration['RsyncShareName']
+				'excluded' => implode(PHP_EOL,$configuration['excludes']),
+				'saved' => implode(PHP_EOL,$configuration['RsyncShareName'])
 			]);
 		}
 		catch (exception $e) {
