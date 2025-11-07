@@ -138,7 +138,7 @@ share2path
 			$code = ord($latin1[$i]);
 			if ($code === 92)
 				$perl .= '\\\\';
-			if ($code > 127)
+			elseif ($code > 127)
 				$perl .= sprintf('\\x{%02x}',$code);
 			else
 				$perl .= $latin1[$i];
