@@ -64,7 +64,7 @@ class configurationParser
 		if ($this->type === 'int')
 			$value = (int)$this->token;
 		elseif ($this->type === 'str')
-			$value = preg_replace('|\\\\([\'\\\\])|','${1}',$this->token);
+			$value = backuppc::perl2utf8($this->token);
 		else
 			throw new exception('Error Processing Configuration value expected on character %d : %s',$this->position,$this->_sample());
 		$this->_read_next();

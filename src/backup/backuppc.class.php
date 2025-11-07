@@ -128,6 +128,41 @@ share2path
 		return '/f'.implode('/f',explode('/',$path));
 	}
 
+	/* encode une chaîne UTF-8 en littéral de chaîne en code PERL */
+	public static function utf82perl(string $string) : string
+	{
+		$perl = '';
+		$latin1 = utf8_decode($string);
+		for ($i = 0; $i < strlen($latin1); $i++)
+		{
+			$code = ord($latin1[$i]);
+			if ($code > 127)
+				$perl .= sprintf('\\x{%02x}',$code);
+			else
+				$perl .= $latin1[$i];
+		}
+		return $perl;
+	}
+
+	/* décode un littéral de chaîne en code PERL en chaine UTF-8 */ 
+	public static function perl2utf8(string $string) : string
+	{
+		$utf8 = '';
+		$lexer = new \oTools\Lexer([
+			['|\G\\\\x\\{([a-zA-Z0-9]{2,2})\\}|','code'],
+			['|\G([^\\\\]+)|','string']
+		]);
+		$lexer->init($string);
+		foreach ($lexer as $data)
+		{
+			if ($data[0] === 'code')
+				$utf8 .= utf8_encode(chr(hexdec($data[1][0])));
+			else
+				$utf8 .= $data[1][0];
+		}
+		return $utf8;
+	}
+
 	protected static function _perl_decode(string $string) : array
 	{
 		$data = json_decode($json = preg_replace('|(\\\\[0-7]+)+|',' ',str_replace(['=>','undef','*::FH'],[':','null','null'],strtr($string,'\'()','"{}'))),true);

@@ -40,7 +40,7 @@ class configurationFile extends map
 				$comma = '';
 				foreach ($value as $string)
 				{
-					$contents .= sprintf('%s\'%s\'',$comma,addcslashes($string,'\'\\'));
+					$contents .= sprintf('%s\'%s\'',$comma,backuppc::utf82perl($string));
 					$comma = ',';
 				}
 				$contents .= '];'.PHP_EOL;
@@ -50,7 +50,7 @@ class configurationFile extends map
 				if ($value[0] === '{')
 					$contents .= sprintf('%s;'.PHP_EOL,$value);
 				else
-					$contents .= sprintf('\'%s\';'.PHP_EOL,addcslashes($value,'\'\\'));
+					$contents .= sprintf('\'%s\';'.PHP_EOL,backuppc::utf82perl($value));
 			}
 			else
 				$contents .= sprintf('%d;'.PHP_EOL,$value);
