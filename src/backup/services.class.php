@@ -85,7 +85,7 @@ class services
 
 	protected static function _answer()
 	{
-		if (count($errors) > 0)
+		if (count(self::$errors) > 0)
 		{
 			server::status(500);
 			echo json_encode(self::$errors).PHP_EOL;
