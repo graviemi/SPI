@@ -136,6 +136,8 @@ share2path
 		for ($i = 0; $i < strlen($latin1); $i++)
 		{
 			$code = ord($latin1[$i]);
+			if ($code === 92)
+				$perl .= '\\\\';
 			if ($code > 127)
 				$perl .= sprintf('\\x{%02x}',$code);
 			else
@@ -150,11 +152,14 @@ share2path
 		$utf8 = '';
 		$lexer = new \oTools\Lexer([
 			['|\G\\\\x\\{([a-zA-Z0-9]{2,2})\\}|','code'],
+			['|\G\\\\(.)|','string'],
 			['|\G([^\\\\]+)|','string']
 		]);
 		$lexer->init($string);
 		foreach ($lexer as $data)
 		{
+			if ($data[0] === null)
+				throw new Exception('unreconize token on "%s"',$string);
 			if ($data[0] === 'code')
 				$utf8 .= utf8_encode(chr(hexdec($data[1][0])));
 			else
