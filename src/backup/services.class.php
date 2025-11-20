@@ -643,7 +643,7 @@ class services
 		$ip = network::get_ip();
 		// récupération de la clé ssh d'hôte
 		if (($ssh_key = network::ssh_key($ip)) === null)
-			throw new exception('Can not retreive host key for %s',$ip);
+			throw new exception('Can not retreive host key for %s (SSH server down or port 22 closed ?)',$ip);
 		// création de la configuration du compte de sauvegarde
 		$configuration = new configuration($backup_id);
 		$configuration->create(trim($data['ssh_user']),$ssh_key,trim($data['system']));
