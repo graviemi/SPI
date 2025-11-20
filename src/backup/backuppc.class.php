@@ -228,7 +228,7 @@ share2path
 							self::$digests[$entry['digest']] = $entry['size'];
 					}
 				}
-				catch (execption $e)
+				catch (exception $e)
 				{
 					$message = $e->getMessage();
 					$message .= sprintf('path : %s/%s',$path,$name);
