@@ -99,14 +99,14 @@ return [
 	'zip_create' => 'create zip',
 		'exclude_help' => [
 		[
-			'if the pattern do not start with a "/" it will match a file or directory name anywhere in the hierarchy of files',
-			'tmp',
-			'exclude all files or directories named "tmp"'
-		],
-		[
 			'if the pattern starts with a / then it is anchored to the saved path.',
 			'/tmp',
 			'exclude file or directory named "tmp" in the saved path directory.'
+		],
+		[
+			'if the pattern does not start with a "/" it will match a file or directory name anywhere in the hierarchy of files',
+			'tmp',
+			'exclude all files or directories named "tmp"'
 		],
 		[
 			'if the pattern ends with a / then it will match only directory names.',
