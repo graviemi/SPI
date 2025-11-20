@@ -41,7 +41,7 @@ class _bootstrap
 
 	public static function log_error(string $message, string ...$args)
 	{
-		error_log(vsprintf($message,$args),3,self::get('BACKUPPC_TOP_PATH').'/'.self::LOG_FILE);
+		error_log(vsprintf($message,$args).PHP_EOL,3,self::get('BACKUPPC_TOP_PATH').'/'.self::LOG_FILE);
 	} 
 
 	public static function exception_handler($exception)

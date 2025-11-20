@@ -230,9 +230,8 @@ share2path
 				}
 				catch (exception $e)
 				{
-					$message = $e->getMessage();
-					$message .= sprintf('path : %s/%s',$path,$name);
-					_bootstrap::log_error($message);
+					_bootstrap::log_error('%s',$e->getMessage());
+					_bootstrap::log_error('path : %s/%s',$path,$name);
 				}
 			}
 			elseif (is_dir($path.'/'.$name))
