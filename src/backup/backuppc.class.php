@@ -359,9 +359,23 @@ share2path
 
 		exec(sprintf('%s/BackupPC_serverMesg status info',_bootstrap::get('BACKUPPC_BIN_PATH')),$output,$code);
 		if (preg_match('|^Got reply: %[^ ]+ = (\([^)]*\));$|',$output[0],$matches))
-			return self::_perl_decode($matches[1]);
+		{
+			$parser = new perlParser();
+			return $parser->parse($matches[1]);
+		}
 		else
 			return [];
+	}
+
+	public static function status(array $status)
+	{
+		if ($status['state'] === 'Status_idle')
+		{
+			if (($status['error'] ?? null) === 'lost network connection during backup')
+				return 'Reason_unplug';
+			return $status['reason'] ?? 'unknown';
+		}
+		return $status['state'];
 	}
 
 	// renvoi le status d'une sauvegarde
@@ -387,10 +401,9 @@ share2path
 		exec(sprintf('%s/BackupPC_serverMesg status host\\(%s\\)',_bootstrap::get('BACKUPPC_BIN_PATH'),$backup_id),$output,$code);
 		if (preg_match('|^Got reply: %[^ ]+ = (.*);$|',$output[0],$matches))
 		{
-			$data = self::_perl_decode($matches[1]);
+			$parser = new perlParser();
+			$data = $parser->parse($matches[1]);
 			$data['status'] = self::status($data);
-			if ($data === null)
-				$data = ['json_error' => json_last_error_msg()];
 		}
 		return array_replace($default,$data);
 	}
@@ -398,27 +411,15 @@ share2path
 	// renvoi le status d'une sauvegarde
 	public static function get_status_hosts()
 	{
-		$data = [];
 		if (exec(sprintf('%s/BackupPC_serverMesg status hosts',_bootstrap::get('BACKUPPC_BIN_PATH')),$output,$code) === false)
 			throw new exception('BackupPC_serverMesg status hosts execution failed');
 		if (preg_match('|^Got reply: %Status = (.*);$|',$output[0],$matches))
 		{
-			$data = self::_perl_decode($matches[1]);
-			if ($data === null)
-				throw new exception('json_error : %s',json_last_error_msg());
+			$parser = new perlParser();
+			return $parser->parse($matches[1]);
 		}
-		return $data;
-	}
-
-	public static function status(array $status)
-	{
-		if ($status['state'] === 'Status_idle')
-		{
-			if (($status['error'] ?? null) === 'lost network connection during backup')
-				return 'Reason_unplug';
-			return $status['reason'] ?? 'unknown';
-		}
-		return $status['state'];
+		else
+			return [];
 	}
 
 	protected static function hosts_lock(bool $exclusive = false)
