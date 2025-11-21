@@ -8,6 +8,7 @@ return [
 	'BACKUPPC_CGI_PATH' => '/usr/share/backuppc/cgi-bin/BackupPC_Admin', // Chemin du script cgi perl de backuppc 
 	'BACKUPPC_BIN_PATH' => '/usr/local/BackupPC/bin', // chemin des exécutables backuppc
 	'BACKUPPC_TOP_PATH' => '/data/BackupPC', // chemin des exécutables backuppc
+	'BACKUPPC_LOG_PATH' => '/var/log/BackupPC', // chemin des logs backuppc
 	'BACKUPPC_ADMINS' => 'eugene fernand', // uid AGALAN des utilisateurs considérés comme administrateurs
 	'SERVER_NAME' => '**CHANGER**', // Apache servername. Non de domaine du site (exemple : backup.osug.fr).
 	'HTTP_ROOT' => '/etc/BackupPC', // HTTP Service root

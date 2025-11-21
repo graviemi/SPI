@@ -815,7 +815,7 @@ class services
 			if ($service[1] !== null)
 				header('Content-Type: '.$service[1]);
 			$method = $service[0];
-			error_log(sprintf('%s - % 15s % 15s % 6s % 4s %s %s %s'.PHP_EOL,date('Y-m-d H:i:s'),network::get_ip(),self::$username ?? 'anonymous',$protocol,$verb,$uri,$language,$method),3,'/var/log/BackupPC/access.log');
+			_bootstrap::log_access('%s - % 15s % 15s % 6s % 4s %s %s %s',date('Y-m-d H:i:s'),network::get_ip(),self::$username ?? 'anonymous',$protocol,$verb,$uri,$language,$method);
 			self::$method($data);
 		}
 		else

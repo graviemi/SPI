@@ -389,7 +389,7 @@ class websocketd
 				$messages = explode(PHP_EOL,trim($content));
 				foreach ($messages as $message)
 				{
-//					self::_message('log','message : %s',$message);
+					_bootstrap::log_access('%s - % 15s status message:"%s"',date('Y-m-d H:i:s'),self::$username ?? 'anonymous',$message);
 					$data = json_decode($message,true);
 					if (json_last_error() !== JSON_ERROR_NONE)
 					{
@@ -493,7 +493,7 @@ class websocketd
 			self::$username = self::$session['username'];
 			try {
 				$method = self::$services[$path];
-				error_log(sprintf('%s - % 15s % 15s %s %s websocket'.PHP_EOL,date('Y-m-d H:i:s'),network::get_ip(),self::$username ?? 'anonymous',$path,$method),3,'/var/log/BackupPC/access.log');
+				_bootstrap::log_access('%s - % 15s % 15s %s %s:"%s" websocket',date('Y-m-d H:i:s'),network::get_ip(),self::$username ?? 'anonymous',$path,$method,$data ?? '');
 				$result = self::$method($data);
 				fclose(self::$stdin);
 				return $result;

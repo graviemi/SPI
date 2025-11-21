@@ -35,14 +35,19 @@ class _bootstrap
 
 	public static function debug(string $message, string ...$args)
 	{
-		error_log(sprintf('-------------------%s%s%s',PHP_EOL,date('d/m/Y H:i:s'),PHP_EOL),3,self::get('BACKUPPC_TOP_PATH').'/debug.log');
-		error_log(vsprintf($message,$args).PHP_EOL,3,self::get('BACKUPPC_TOP_PATH').'/debug.log');
+		error_log(sprintf('-------------------%s%s%s',PHP_EOL,date('d/m/Y H:i:s'),PHP_EOL),3,self::get('BACKUPPC_LOG_PATH').'/debug.log');
+		error_log(vsprintf($message,$args).PHP_EOL,3,self::get('BACKUPPC_LOG_PATH','/var/log/BackupPC').'/debug.log');
 	}
 
 	public static function log_error(string $message, string ...$args)
 	{
-		error_log(vsprintf($message,$args).PHP_EOL,3,self::get('BACKUPPC_TOP_PATH').'/'.self::LOG_FILE);
+		error_log(vsprintf($message,$args).PHP_EOL,3,self::get('BACKUPPC_LOG_PATH','/var/log/BackupPC').'/error.log');
 	} 
+
+	public static function log_access(string $message, string ...$args)
+	{
+		error_log(vsprintf($message,$args).PHP_EOL,3,self::get('BACKUPPC_LOG_PATH','/var/log/BackupPC').'/access.log');
+	}
 
 	public static function exception_handler($exception)
 	{
@@ -71,9 +76,9 @@ class _bootstrap
 	}
 
 
-	public static function get(string $key) : ?string
+	public static function get(string $key, string|null $default = null) : ?string
 	{
-		return self::$configuration[$key] ?? null;
+		return self::$configuration[$key] ?? $default;
 	}
 
 	public static function configuration() : array
