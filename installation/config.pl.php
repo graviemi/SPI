@@ -781,7 +781,7 @@ $Conf{BackupFilesExclude} = undef;
 # to just set $Conf{WakeupSchedule} to a restricted schedule.
 #
 $Conf{BlackoutBadPingLimit} = 3;
-$Conf{BlackoutGoodCnt}      = 7;
+$Conf{BlackoutGoodCnt}      = -1;
 
 #
 # One or more blackout periods can be specified.  If a client is
