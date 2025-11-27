@@ -133,7 +133,7 @@ share2path
 	{
 		$perl = '';
 		$latin1 = utf8_decode($string);
-		for ($i = 0; $i < strlen($latin1); $i++)
+/*		for ($i = 0; $i < strlen($latin1); $i++)
 		{
 			$code = ord($latin1[$i]);
 			if ($code === 92)
@@ -142,8 +142,8 @@ share2path
 				$perl .= sprintf('\\x{%02x}',$code);
 			else
 				$perl .= $latin1[$i];
-		}
-		return $perl;
+		}*/
+		return $latin1;
 	}
 
 	/* décode un littéral de chaîne en code PERL en chaine UTF-8 */ 
@@ -163,21 +163,9 @@ share2path
 			if ($data[0] === 'code')
 				$utf8 .= utf8_encode(chr(hexdec($data[1][0])));
 			else
-				$utf8 .= $data[1][0];
+				$utf8 .= utf8_encode($data[1][0]);
 		}
 		return $utf8;
-	}
-
-	protected static function _perl_decode(string $string) : array
-	{
-		$data = json_decode($json = preg_replace('|(\\\\[0-7]+)+|',' ',str_replace(['=>','undef','*::FH'],[':','null','null'],strtr($string,'\'()','"{}'))),true);
-		if (json_last_error() !== JSON_ERROR_NONE)
-		{
-			_bootstrap::debug(json_last_error_msg());
-			_bootstrap::debug($json);
-			return [];
-		}
-		return $data;
 	}
 
 	public static function user_id(string $backup_id) : string
