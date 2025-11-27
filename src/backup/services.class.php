@@ -386,7 +386,6 @@ class services
 		$backups = $db->backups();
 		$db->close();
 		$data = $backups->toArray();
-		_bootstrap::debug('%s',print_r($data,true));
 		foreach ($status as $backup_id => $status_data)
 		{
 			if (! isset($data[$backup_id]))
