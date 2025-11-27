@@ -182,6 +182,18 @@ var BackupPC = (function () {
 		'disabled': 'bg-secondary'
 	};
 
+	var _reason = {
+		'Reason_backup_done': 'Backup was successfuly done.',
+		'Reason_unplug': 'Host was disconnected during backup.',
+		'Reason_backup_failed': 'Backup has failed',
+		'Reason_no_ping': 'The host is not responding to ping',
+		'Reason_not_found': 'None of the host registered IPs is responding or have a valid host key',
+		'Reason_over_quota': 'The maximum autorized disk space use is exceeded for the user',
+		'Status_backup_starting': 'backup is starting...',
+		'Status_backup_in_progress': 'backup is in progress...',
+		'disabled': 'The backup has been disabled.'
+	};
+
 	var _actions = {
 		0 : ['','',''],
 		2 : ['','',''],
@@ -642,7 +654,7 @@ var BackupPC = (function () {
 						case 'Reason_backup_failed':
 							counts[1]++;
 							break;
-						case 'Reason_no_ping':
+						case 'Reason_not_found':
 							counts[2]++;
 							break;
 						case 'Status_backup_starting':
@@ -664,7 +676,7 @@ var BackupPC = (function () {
 					<td class="cell-login">${data[aid]['system'] ?? '-'}</td>
 					<td class="cell-login">${data[aid]['user_id']}</td>
 					<td class="cell-login">${data[aid]['ssh_user']}</td>
-					<td class="cell-state" title="${data[aid]['error'] ?? ''}">${_(state)}</td>
+					<td class="cell-state" title="${data[aid]['error'] ?? _reason[state]}">${_(state)}</td>
 					<td class="catalog-date">${_local_date(data[aid]['lastGoodBackupTime'] ?? 0)}</td>
 					<td class="cell-count">${data[aid]['deadCnt'] ?? '0'}</td>
 					<td class="ip-address"><span class="bi-question"></span></td>
@@ -678,7 +690,7 @@ var BackupPC = (function () {
 				document.getElementById('backups-running').innerText = `${_('Status_backup_in_progress')} : ${counts[3]}`;
 				document.getElementById('backups-unplug').innerText = `${_('Reason_unplug')} : ${counts[0]}`;
 				document.getElementById('backups-fail').innerText = `${_('Reason_backup_failed')} : ${counts[1]}`;
-				document.getElementById('backups-no-ping').innerText = `${_('Reason_no_ping')} : ${counts[2]}`;
+				document.getElementById('backups-not-found').innerText = `${_('Reason_not_found')} : ${counts[2]}`;
 			})
 			.go();		
 	}

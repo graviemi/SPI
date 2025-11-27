@@ -10,7 +10,7 @@ namespace backup;
 	<div class="col text-end">
 		<span id="backups-total"></span> /
 		<span id="backups-running"></span> /
-		<span id="backups-no-ping"></span> /
+		<span id="backups-not-found"></span> /
 		<span id="backups-fail"></span> /
 		<span id="backups-unplug"></span>
 	</div>

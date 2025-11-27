@@ -133,7 +133,7 @@ body {
 .cell-state {
 	width: 150px;
 	text-align: center;
-	cursor: default;
+	cursor: help;
 }
 
 .text-stderr {

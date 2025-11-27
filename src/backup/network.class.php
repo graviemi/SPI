@@ -173,7 +173,7 @@ class network
 		$prefered = null;
 		$level = 255;
 		$output = [];
-		if (exec(sprintf('/usr/bin/ssh-keyscan -T 1 %s 2>> /dev/null',$ip),$output,self::$return_code) === false)
+		if (exec(sprintf('/usr/bin/ssh-keyscan -T 10 %s 2>> /dev/null',$ip),$output,self::$return_code) === false)
 			return null;
 		foreach ($output as $line)
 		{
