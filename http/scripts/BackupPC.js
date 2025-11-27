@@ -183,6 +183,7 @@ var BackupPC = (function () {
 	};
 
 	var _reason = {
+		'Reason_nothing_to_do': 'Last backup was successful',
 		'Reason_backup_done': 'Backup was successfuly done.',
 		'Reason_unplug': 'Host was disconnected during backup.',
 		'Reason_backup_failed': 'Backup has failed',
