@@ -8,6 +8,16 @@ use SQLite3,
 
 class db
 {
+	const STATUS_OK = 0;
+	const STATUS_NOIP = 1;
+	const STATUS_QUOTA = 2;
+
+	public static $reasons = [
+		self::STATUS_OK => 'Ok',
+		self::STATUS_NOIP => 'Reason_not_found',
+		self::STATUS_QUOTA => 'Reason_over_quota'
+	];
+
 	protected $path;
 	protected $flags;
 	protected $db = null;
@@ -129,6 +139,12 @@ class db
 		if (strlen($comment) > 255)
 			throw new exception('comment is too long.');
 		return $this->exec('UPDATE backups SET ssh_key = "%s", ssh_user = "%s", system = "%s", comment = "%s", name = "%s" WHERE backup_id = "%s"',$ssh_key,$ssh_user,$system,$comment,$name,$backup_id);
+	}
+
+	// met à jour le statut d'un compte de sauvegarde (exemple pas IP trouvée)
+	public function update_backup_status(string $backup_id, int $status) : bool
+	{
+		return $this->exec('UPDATE backups SET status = %d WHERE backup_id = "%s"',$status,$backup_id);
 	}
 
 	// supprime un compte de sauvegarde

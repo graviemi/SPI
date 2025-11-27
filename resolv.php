@@ -23,6 +23,9 @@ if ((count($argv) === 3) && ($argv[1] === '-A'))
 
 if (($ip = network::resolvBPC($argv[1] ?? '',false,true)) === null)
 {
+	$db = _bootstrap::new_rw_db();
+	$db->update_backup_status($argv[1],db::STATUS_NOIP);
+	$db->close();
 	printf("name_query failed to find name %s\n",$argv[1]);
 	exit(1);
 }

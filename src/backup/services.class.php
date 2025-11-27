@@ -386,13 +386,14 @@ class services
 		$backups = $db->backups();
 		$db->close();
 		$data = $backups->toArray();
+		_bootstrap::debug('%s',print_r($data,true));
 		foreach ($status as $backup_id => $status_data)
 		{
 			if (! isset($data[$backup_id]))
 				continue;
 //			foreach ($status_data as $key => $value)
 			$data[$backup_id] = array_merge($data[$backup_id],$status_data);
-			$data[$backup_id]['status'] = backuppc::status($status_data);
+			$data[$backup_id]['status'] = backuppc::status($status_data,$data[$backup_id]['status']);
 			try {
 				$configuration = new configuration($backup_id);
 				$data[$backup_id]['disabled'] = ($configuration['BackupsDisable'] ?? 0) === 1;

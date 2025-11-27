@@ -367,8 +367,10 @@ share2path
 			return [];
 	}
 
-	public static function status(array $status)
+	public static function status(array $status,int $db_status = 0)
 	{
+		if ($db_status !== 0)
+			return db::$reasons[$db_status];
 		if ($status['state'] === 'Status_idle')
 		{
 			if (($status['error'] ?? null) === 'lost network connection during backup')

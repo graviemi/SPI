@@ -163,6 +163,10 @@ body {
 	background-color: #ffffe0;
 }
 
+.status-quota {
+	background-color: #e0e0ff;
+}
+
 .status-unplug {
 	background-color: #a370f7;
 }
