@@ -69,7 +69,7 @@ namespace backup;
 			<button type="button" class="btn btn-danger btn-sm" onclick="backuppc.destroy_backup(this)"><?= lang::uf('backup-destroy') ?></button>
 		</div>
 	</div>
-	<div class="row align-items-center p-1">
+	<div class="row align-items-start p-1">
 		<div class="col-2 text-end fw-bold"><?= lang::uf('log') ?> :</div>
 		<div class="col">
 			<div class="console"></div>
