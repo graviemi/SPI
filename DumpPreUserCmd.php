@@ -17,9 +17,9 @@ $db->close();
 if (isset($argv[2]) && (! file_exists($filename = sprintf('%s/pc/%s.excludes.txt',_bootstrap::get('BACKUPPC_CONF_PATH'),$argv[2]))))
 	touch($filename);
 
+$db = _bootstrap::new_rw_db();
 if ($user['quota'] > $user['max_quota'])
 {
-	$db = _bootstrap::new_rw_db();
 	$db->update_backup_status($argv[1],db::STATUS_QUOTA);
 	$db->close();
 	error_log(sprintf('%s : Quota de l\'utilisateur %s dépassé (%s / %s). Sauvegarde annulée'.PHP_EOL,date('d/m/Y H:i:s'),$argv[1],str::human_size($user['quota']),str::human_size($user['max_quota'])),3,_bootstrap::get('BACKUPPC_CONF_PATH').'/quotas.log');
@@ -62,4 +62,6 @@ if ($user['quota'] > $user['max_quota'])
 	}
 	exit(2);
 }
+$db->update_backup_status($argv[1],db::STATUS_OK);
+$db->close();
 exit(0);
