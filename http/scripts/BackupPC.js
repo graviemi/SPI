@@ -45,6 +45,7 @@ var BackupPC = (function () {
 			'max' : 'maximum',
 			'max-quota' : 'limite de quota pour',
 			'net-diag': 'diagnostic réseau',
+			'new-account': 'nouveau compte',
 			'new-ip-for': 'Nouvelle adresse IP pour',
 			'not-found': 'introuvable',
 			'partial': 'partielle',
@@ -124,6 +125,7 @@ var BackupPC = (function () {
 			'max' : 'maximum',
 			'max-quota' : 'quota limit for',
 			'net-diag': 'network diagnostic',
+			'new-account': 'new account',
 			'new-ip-for': 'New IP address for',
 			'not-found': 'not found',
 			'partial': 'partial',
@@ -1250,9 +1252,78 @@ var BackupPC = (function () {
 			.go();
 	}
 
+	construct.prototype.new_backup = function(element)
+	{
+		if (document.getElementById('new-account-tab') !== null)
+		{
+			(new bootstrap.Tab(document.getElementById('new-account-tab'))).show();
+			return;
+		}
+		const admin_tabs = document.getElementById('admin-backups');
+		const admin_contents = document.getElementById('admin-backups-content');
+		const tab = document.createElement('li');
+		tab.className = 'nav_item';
+		const button = document.createElement('button');
+		button.className = 'nav-link';
+		button.id = 'new-account-tab';
+		button.innerText = _('new-account');
+		button.setAttribute('data-bs-target','#edit-new-account');
+		tab.appendChild(button);
+		const tab_contents = document.createElement('div');
+		tab_contents.className = 'tab-pane fade flex-container';
+		tab_contents.id = 'edit-new-account';
+		tab_contents.setAttribute('role','tabpanel');
+		tab_contents.setAttribute('aria-labelledby','new-account-tab');
+		admin_contents.appendChild(tab_contents);
+		admin_tabs.appendChild(tab);
+		const tabTrigger = new bootstrap.Tab(button)
+		button.addEventListener('click', event => {
+			event.preventDefault();
+			tabTrigger.show();
+		});
+		tabTrigger.show();
+		_aja()
+			.method('get')
+			.type('html')
+			.url('/template:new-backup')
+			.on('200',function (data) {
+				tab_contents.innerHTML = data;
+/*				tab_contents.querySelectorAll('button').forEach(
+					function (node,index) {
+						node.setAttribute('data-backup_id',backup_id);
+					}
+				);*/
+/*				_aja()
+					.method('get')
+					.url(`/backups/get:${backup_id}`)
+					.on('200',function (data) {
+						for (name in data)
+						{
+							const el = tab_contents.querySelector(`[name=${name}]`);
+							if (el === null)
+								continue;
+							if (el.type === 'checkbox')
+								el.checked = data[name];
+							else
+								el.value = data[name];
+						}
+					})
+					.on('422', function (message) {
+						alert(message);
+					})
+					.go();*/
+			})
+			.go();
+	}
+
 	construct.prototype.close_tab = function(element)
 	{
 		_close_tab(element.dataset.backup_id);
+	}
+
+	construct.prototype.close_tab_new = function()
+	{
+		_close_tab('new-account');
 	}
 
 	construct.prototype.save_backup = function(element)
@@ -1451,6 +1522,55 @@ var BackupPC = (function () {
 						})
 						.go();
 				}
+			})
+			.go();
+	}
+
+	construct.prototype.new_account_update_id = function()
+	{
+		document.getElementById('new-account-backup-id').value = 
+			`${document.getElementById('new-account-owner').value}_${document.getElementById('new-account-hostname').value}`;
+	}
+
+	construct.prototype.new_account_find_host_key = function()
+	{
+		const ip = document.getElementById('new-account-ip').value;
+		if (ip.length === 0)
+		{
+			windows.alert('missing host IP');
+			return ;
+		}
+		_aja()
+			.method('get')
+			.url(`/backups/find-ip-hostkey:${ip}`)
+			.on('200',function (data) {
+				if (data.name === 'error')
+					window.confirm(`erreur : ${data.data}`);
+				else
+					document.getElementById('new-account-ssh-key').value = data.key;
+			})
+			.go();		
+	}
+
+	construct.prototype.new_account_record = function()
+	{
+		const tab_contents = document.getElementById('edit-new-account');
+		const fields = tab_contents.querySelectorAll('[name]:not([readonly])');
+		const data = {};
+		for (field of fields)
+			data[field.getAttribute('name')] = field.value;
+		_aja()
+			.method('put')
+			.url('/backups/record')
+			.body(data)
+			.on('200',function (data) {
+				_update_backups_list();
+				_update_users_list();
+				_update_ip_addresses_list();
+				_close_tab('new-account');
+			})
+			.on('500',function (data) {
+				window.alert(data);
 			})
 			.go();
 	}

@@ -48,6 +48,7 @@ class services
 				'/backups' => ['_service_backups','application/json',true,false],
 				'/backups/add-ip' => ['_service_add_ip','application/json',true,false],
 				'/backups/find-hostkey' => ['_service_find_hostkey','application/json',true,false],
+				'/backups/find-ip-hostkey' => ['_service_find_ip_hostkey','application/json',true,false],
 				'/backups/get' => ['_service_backups_get','application/json',true,false],
 				'/backups/ips' => ['_service_add_ip','application/json',true,false],
 				'/backups/launch' => ['_service_backup_launch','application/json',true,false],
@@ -62,7 +63,8 @@ class services
 				'/record' => ['_service_record',null,true],	// enregistrement d'un nouveau compte via script d'installation.
 				'/write_configuration' => ['_service_write_configuration','application/json',true],	// écriture de la configuration utilisateur.
 				'/backups/save' => ['_service_backups_save','application/json',true,false],	// écriture de la configuration compte par administrateur.
-				'/backups/update-hostkey' => ['_service_update_hostkey','application/json',true,false]
+				'/backups/update-hostkey' => ['_service_update_hostkey','application/json',true,false],
+				'/backups/record' => ['_service_backups_record',true,false]	// création d'un nouveau compte de sauvegarde par un administrateur.
 			]
 		]
 	];
@@ -465,6 +467,36 @@ class services
 		}
 	}
 
+	// enregistre une machine dans le système de sauvegarde backuppc.
+	// par un adminsitrateur
+	protected static function _service_backups_record()
+	{
+//		$mandatory = ['new-account-owner','new-account-hostname','new-account-ssh-user','new-account-ssh-key','new-account-saved-paths'];
+		// récupération des données envoyées par le formulaire
+		$data = json_decode(file_get_contents('php://input'),true,3,JSON_THROW_ON_ERROR);
+		// création de l'identifiant de compte de sauvegarde
+		if (empty($data['new-account-owner']) || empty($data['new-account-hostname']))
+			throw new exception('error : owner or hostname missing.');
+		$backup_id = backuppc::backup_id($data['new-account-owner'],$data['new-account-hostname']);
+		$db = _bootstrap::new_ro_db();
+		$backups = $db->backups();
+		$db->close();
+		if (isset($backups[$backup_id]))
+			throw new exception('error : backup identifier already exists');
+		$configuration = new configuration($backup_id);
+		$configuration->create(trim($data['new-account-ssh-user']),trim($data['new-account-ssh-key']),trim($data['new-account-system']));
+		$configuration['RsyncShareName'] = preg_split('|[\r\n]+|',$data['new-account-saved-paths'],-1,PREG_SPLIT_NO_EMPTY);
+		$configuration['RsyncClientPath'] = $data['new-account-rsync-path'];
+		$ips = preg_split('|\s+|',$data['new-account-ips'],-1,PREG_SPLIT_NO_EMPTY);
+		if (count($ips) === 0)
+			$ips[] = $data['new-account-ip'];
+		$configuration['ips'] = $ips;
+		$configuration['excludes'] = preg_split('|\s+|',$data['new-account-exclusions'],-1,PREG_SPLIT_NO_EMPTY);
+		$configuration->save();
+		// Mise à jour du fichier des machines de backuppc "hosts"
+		backuppc::hosts_update($data['new-account-owner'],$data['new-account-hostname']);
+	}
+
 	// lance une sauvegarde manuelle
 	protected static function _service_backup_launch(string $backup_id)
 	{
@@ -595,6 +627,14 @@ class services
 			return;
 		}
 		self::_send($data);
+	}
+
+	protected static function _service_find_ip_hostkey(string $ip)
+	{
+		if (($key = network::ssh_key($ip)) !== null)
+			self::_send(['ip' => $ip, 'key' => $key]);
+		else
+			self::_message('error','IP not responding. No key found.');
 	}
 
 	// recherche une nouvelle clé SSH d'hôte parmis les IPs connues.

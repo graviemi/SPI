@@ -3,9 +3,12 @@
 namespace backup;
 
 ?><div class="row top-bar">
-	<div class="col">
+	<div class="col-4">
 		<?= lang::uf('last-update') ?> : <span id="last-backups-update"></span>
 		<button type="button" class="btn btn-primary btn-sm bi-arrow-repeat" onclick="backuppc.update_backups_list()"></button>
+	</div>
+	<div class="col-2">
+		<button type="button" class="btn btn-success btn-sm" onclick="backuppc.new_backup()"><?= lang::uf('new-account') ?></button>
 	</div>
 	<div class="col text-end">
 		<span id="backups-total"></span> /
