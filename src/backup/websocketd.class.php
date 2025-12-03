@@ -432,7 +432,7 @@ class websocketd
 					if ($status['Job'] !== null)
 					{
 						$pid = $status['Job']['pid'] ?? null;
-						self::_message('log','pid:%s',$pid);
+//						self::_message('log','pid:%s',$pid);
 						$job = posix_getpgid($pid);
 						$job_backup_id = self::$backup_id;
 					}
