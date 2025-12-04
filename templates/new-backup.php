@@ -18,7 +18,7 @@ namespace backup;
 		</div>
 		<label for="ed_system" class="col-1 text-end fw-bold"><?= lang::uf('system') ?> :</label>
 		<div class="col-1">
-			<select id="new-account-system" name="new-account-system">
+			<select class="form-select" id="new-account-system" name="new-account-system">
 				<option value="linux">Linux</option>
 				<option value="macos">MacOS</option>
 				<option value="windows">Windows</option>
