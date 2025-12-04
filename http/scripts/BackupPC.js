@@ -58,6 +58,7 @@ var BackupPC = (function () {
 			'Reason_backup_canceled_by_user': 'sauvegarde annulée par l\'utilisateur',
 			'Reason_backup_done': 'terminé',
 			'Reason_backup_failed': 'échec',
+			'Reason_disabled': 'désactivé',
 			'Reason_no_ping': 'pas de ping',
 			'Reason_not_found': 'non trouvé',
 			'Reason_nothing_to_do': 'bon',
@@ -139,6 +140,7 @@ var BackupPC = (function () {
 			'Reason_backup_canceled_by_user': 'backup canceled by user',
 			'Reason_backup_done': 'done',
 			'Reason_backup_failed': 'fail',
+			'Reason_disabled': 'disabled',
 			'Reason_no_ping': 'no ping',
 			'Reason_not_found': 'not found',
 			'Reason_nothing_to_do': 'good',
@@ -178,12 +180,12 @@ var BackupPC = (function () {
 		'Reason_backup_done': 'status-success',
 		'Reason_unplug': 'status-unplug',
 		'Reason_backup_failed': 'status-danger',
+		'Reason_disabled': 'bg-secondary',
 		'Reason_no_ping': 'status-warning',
 		'Reason_not_found': 'status-warning',
 		'Reason_over_quota': 'status-quota',
 		'Status_backup_starting': 'bg-success',
-		'Status_backup_in_progress': 'bg-success',
-		'disabled': 'bg-secondary'
+		'Status_backup_in_progress': 'bg-success'
 	};
 
 	var _reason = {
@@ -191,12 +193,12 @@ var BackupPC = (function () {
 		'Reason_backup_done': 'Backup was successfuly done.',
 		'Reason_unplug': 'Host was disconnected during backup.',
 		'Reason_backup_failed': 'Backup has failed',
+		'Reason_disabled': 'The backup has been disabled.',
 		'Reason_no_ping': 'The host is not responding to ping',
 		'Reason_not_found': 'None of the host registered IPs is responding or have a valid host key',
 		'Reason_over_quota': 'The maximum autorized disk space use is exceeded for the user',
 		'Status_backup_starting': 'backup is starting...',
-		'Status_backup_in_progress': 'backup is in progress...',
-		'disabled': 'The backup has been disabled.'
+		'Status_backup_in_progress': 'backup is in progress...'
 	};
 
 	var _actions = {
@@ -649,11 +651,11 @@ var BackupPC = (function () {
 			.on('200',function (data) {
 				_print_text_in('last-backups-update',_local_date(Math.round(Date.now() / 1000)));
 				let body = document.getElementById('admin-backups-list');
-				let counts = [0,0,0,0,0];
+				let counts = [0,0,0,0,0,0];
 				body.innerHTML = '';
 				for (aid in data)
 				{
-					const state = (data[aid]['disabled'])?'disabled':data[aid]['status'];
+					const state = (data[aid]['disabled'])?'Reason_disabled':data[aid]['status'];
 					let child = document.createElement('tr');
 					switch (state) {
 						case 'Reason_unplug':
@@ -669,7 +671,7 @@ var BackupPC = (function () {
 						case 'Status_backup_in_progress':
 							counts[3]++;
 							break;
-						case 'disabled':
+						case 'Reason_disabled':
 							counts[4]++;
 							break;
 						case 'Reason_over_quota':
