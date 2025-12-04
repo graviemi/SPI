@@ -65,6 +65,7 @@ var BackupPC = (function () {
 			'Reason_restore_canceled_by_user': 'restauration annulée par l\'utilisateur',
 			'Reason_restore_done': 'restauration terminée',
 			'Reason_restore_failed': 'la restauration a échoué',
+			'Reason_unknown': 'non reconnu',
 			'Reason_unplug': 'déconnexion',
 			'register-ip-warning':'ATTENTION !\nN\'enregistrez cette addresse IP que si elle est associée de façon permanente à cette machine.\nContinuer ?',
 			'registered-ip': 'adresse IP enregistrée',
@@ -145,6 +146,7 @@ var BackupPC = (function () {
 			'Reason_restore_canceled_by_user': 'restore canceled by user',
 			'Reason_restore_done': 'restore done',
 			'Reason_restore_failed': 'restore failed',
+			'Reason_unknown': 'unkown',
 			'Reason_unplug': 'disconnection',
 			'register-ip-warning': 'WARNING !\nRegister this IP address only if it is permanently associated to this machine.\nContinue ?',
 			'registered-ip': 'registered IP address',
@@ -324,10 +326,13 @@ var BackupPC = (function () {
 
 	var _aja = function(url)
 	{
-		return aja().on('403',function (obj) {
-			if ((! _reloaded) && window.confirm(_('session-expired')))
-				_reload();
-		});
+		return aja()
+			.on('403',function (obj) {
+				if ((! _reloaded) && window.confirm(_('session-expired')))
+					_reload();
+			}).on('500',function (data) {
+				window.alert(data);
+			});
 	}
 
 	var _log = function(data)
@@ -648,7 +653,7 @@ var BackupPC = (function () {
 				body.innerHTML = '';
 				for (aid in data)
 				{
-					let state = (data[aid]['disabled'])?'disabled':data[aid]['status'];
+					const state = (data[aid]['disabled'])?'disabled':data[aid]['status'];
 					let child = document.createElement('tr');
 					switch (state) {
 						case 'Reason_unplug':
@@ -666,6 +671,9 @@ var BackupPC = (function () {
 							break;
 						case 'disabled':
 							counts[4]++;
+							break;
+						case 'Reason_over_quota':
+							counts[5]++;
 							break;
 					}
 					if (state in _class)
@@ -694,6 +702,8 @@ var BackupPC = (function () {
 				document.getElementById('backups-unplug').innerText = `${_('Reason_unplug')} : ${counts[0]}`;
 				document.getElementById('backups-fail').innerText = `${_('Reason_backup_failed')} : ${counts[1]}`;
 				document.getElementById('backups-not-found').innerText = `${_('Reason_not_found')} : ${counts[2]}`;
+				document.getElementById('backups-over-quota').innerText = `${_('Reason_over_quota')} : ${counts[5]}`;
+				document.getElementById('backups-disabled').innerText = `${_('Reason_disabled')} : ${counts[4]}`;
 			})
 			.go();		
 	}
@@ -1288,30 +1298,6 @@ var BackupPC = (function () {
 			.url('/template:new-backup')
 			.on('200',function (data) {
 				tab_contents.innerHTML = data;
-/*				tab_contents.querySelectorAll('button').forEach(
-					function (node,index) {
-						node.setAttribute('data-backup_id',backup_id);
-					}
-				);*/
-/*				_aja()
-					.method('get')
-					.url(`/backups/get:${backup_id}`)
-					.on('200',function (data) {
-						for (name in data)
-						{
-							const el = tab_contents.querySelector(`[name=${name}]`);
-							if (el === null)
-								continue;
-							if (el.type === 'checkbox')
-								el.checked = data[name];
-							else
-								el.value = data[name];
-						}
-					})
-					.on('422', function (message) {
-						alert(message);
-					})
-					.go();*/
 			})
 			.go();
 	}
@@ -1424,11 +1410,7 @@ var BackupPC = (function () {
 			.method('get')
 			.url(`/users/set-max-quota:${element.dataset.key},${max_quota}`)
 			.on('200',function (data) {
-				if (data.name === 'error')
-					window.confirm(`erreur : ${data.data}`);
-				else if (data.name === 'message') {
-					_update_users_list();
-				}
+				_update_users_list();
 			})
 			.go();
 	}
@@ -1568,9 +1550,6 @@ var BackupPC = (function () {
 				_update_users_list();
 				_update_ip_addresses_list();
 				_close_tab('new-account');
-			})
-			.on('500',function (data) {
-				window.alert(data);
 			})
 			.go();
 	}

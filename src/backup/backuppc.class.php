@@ -357,15 +357,23 @@ share2path
 
 	public static function status(array $status,int $db_status = 0)
 	{
-		if ($db_status !== 0)
-			return db::$reasons[$db_status];
-		if ($status['state'] === 'Status_idle')
+		$reason = $status['reason'] ?? null;
+		$state = $status['state'] ?? null;
+		if ($reason === 'Reason_nothing_to_do')
 		{
-			if (($status['error'] ?? null) === 'lost network connection during backup')
-				return 'Reason_unplug';
-			return $status['reason'] ?? 'unknown';
+			if ($db_status !== 0)
+				return db::$reasons[$db_status];
+			else
+				return 'Reason_nothing_to_do';
 		}
-		return $status['state'];
+		if (($reason === 'Reason_backup_failed') && ($db_status === db::STATUS_QUOTA))
+			return 'Reason_over_quota';
+		if (($reason === 'Reason_backup_failed')
+			&& (($status['error'] ?? null) === 'lost network connection during backup'))
+			return 'Reason_unplug';
+		if ($state === 'Status_idle')
+			return $reason ?? 'Reason_unknown';
+		return $state;
 	}
 
 	// renvoi le status d'une sauvegarde

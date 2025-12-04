@@ -546,10 +546,8 @@ class services
 		{
 			$quota = (int)$matches[2] * 1024 ** ($power[strtolower($matches[3][0])]);
 			$db = _bootstrap::new_rw_db();
-			if ($db->update_max_quota($matches[1],$quota))
-				self::_message('message',$quota);
-			else
-				self::_message('error','database update error');
+			$db->update_max_quota($matches[1],$quota);
+			self::_message('message',$quota);
 			$db->close();
 		}
 		else
@@ -575,8 +573,7 @@ class services
 		list($backup_id,$ip) = explode(',',$params);
 		if (! self::_own($backup_id)) return;
 		$db = _bootstrap::new_rw_db();
-		if (! $db->add_ip($backup_id,$ip))
-			return server::json(400,'error registering IP %s',$ip);
+		$db->add_ip($backup_id,$ip);
 		$db->close();
 	}
 
@@ -585,8 +582,7 @@ class services
 	{
 		list($backup_id,$ip) = explode(',',$params);
 		$db = _bootstrap::new_rw_db();
-		if (! $db->remove_ip($backup_id,$ip))
-			return server::json(400,'error removing IP %s',$ip);
+		$db->remove_ip($backup_id,$ip);
 		$db->close();
 	}
 
@@ -595,8 +591,7 @@ class services
 	{
 		list($backup_id,$ip) = explode(',',$params);
 		$db = _bootstrap::new_rw_db();
-		if (! $db->add_ip($backup_id,$ip))
-			return server::json(400,'error adding IP %s',$ip);
+		$db->add_ip($backup_id,$ip);
 		$db->close();
 	}
 

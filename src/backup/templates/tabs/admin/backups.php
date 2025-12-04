@@ -14,8 +14,10 @@ namespace backup;
 		<span id="backups-total"></span> /
 		<span id="backups-running"></span> /
 		<span id="backups-not-found"></span> /
+		<span id="backups-over-quota"></span> /
 		<span id="backups-fail"></span> /
-		<span id="backups-unplug"></span>
+		<span id="backups-unplug"></span> /
+		<span id="backups-disabled"></span>
 	</div>
 </div>
 <div class="scrollable">
