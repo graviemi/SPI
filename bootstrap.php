@@ -35,13 +35,16 @@ class _bootstrap
 
 	public static function debug(string $message, string ...$args)
 	{
-		error_log(sprintf('-------------------%s%s%s',PHP_EOL,date('d/m/Y H:i:s'),PHP_EOL),3,self::get('BACKUPPC_LOG_PATH').'/debug.log');
-		error_log(vsprintf($message,$args).PHP_EOL,3,self::get('BACKUPPC_LOG_PATH','/var/log/BackupPC').'/debug.log');
+		$path = self::get('BACKUPPC_LOG_PATH','/var/log/BackupPC').'/debug.log';
+		error_log(sprintf('-------------------%s%s%s',PHP_EOL,date('d/m/Y H:i:s'),PHP_EOL),3,$path);
+		error_log(vsprintf($message,$args).PHP_EOL,3,$path);
 	}
 
 	public static function log_error(string $message, string ...$args)
 	{
-		error_log(vsprintf($message,$args).PHP_EOL,3,self::get('BACKUPPC_LOG_PATH','/var/log/BackupPC').'/error.log');
+		$path = self::get('BACKUPPC_LOG_PATH','/var/log/BackupPC').'/error.log';
+		error_log(sprintf('-------------------%s%s%s',PHP_EOL,date('d/m/Y H:i:s'),PHP_EOL),3,$path);
+		error_log(vsprintf($message,$args).PHP_EOL,3,$path);
 	} 
 
 	public static function log_access(string $message, string ...$args)
@@ -51,9 +54,7 @@ class _bootstrap
 
 	public static function exception_handler($exception)
 	{
-		$message = PHP_EOL.'--------------------'.PHP_EOL;
-		$message .= sprintf('date : %s'.PHP_EOL,date('Y/m/d H:i:s'));
-		$message .= sprintf('EXCEPTION : "%s"',$exception->getMessage());
+		$message = sprintf('EXCEPTION : "%s"',$exception->getMessage());
 		$message .= sprintf('%sin file "%s" line %s',PHP_EOL,$exception->getFile(),$exception->getLine());
 		foreach ($exception->getTrace() as $trace)
 			$message .= sprintf('%scalled by "%s" line %s',PHP_EOL,$trace['file'] ?? 'unknown',$trace['line'] ?? 'unknown');
@@ -65,9 +66,7 @@ class _bootstrap
 
 	public static function error_handler($number, $message, $file, $line)
 	{
-		$message = '--------------------'.PHP_EOL;
-		$message .= sprintf('date : %s'.PHP_EOL,date('Y/m/d H:i:s'));
-		$message .= sprintf('%s : %s'.PHP_EOL,self::$_errors[$number] ?? 'UNKNOWN ERROR',$message);
+		$message = sprintf('%s : %s'.PHP_EOL,self::$_errors[$number] ?? 'UNKNOWN ERROR',$message);
 		$message .= sprintf('%s on line %d'.PHP_EOL,$file,$line);
 		self::log_error($message);
 		header('HTTP/1.1 500 Internal Server Error');
