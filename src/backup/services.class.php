@@ -649,11 +649,11 @@ class services
 			}
 		}
 		self::_answer();
-/*		@exec($command = sprintf('ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 %s@%s exit',$configuration['ssh_user'],$data['ip']),$output,$error_code);
+		@exec($command = sprintf('ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 %s@%s exit',$configuration['ssh_user'],$data['ip']),$output,$error_code);
 		_bootstrap::log_error($command);
 		_bootstrap::log_error(print_r($output,true));
 		if ($error_code !== 0)
-			throw new exception('"%s" failed',$command);*/
+			throw new exception('"%s" failed',$command);
 	}
 
 	// renvoi la clé publique SSH du compte backuppc du serveur
