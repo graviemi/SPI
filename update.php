@@ -172,6 +172,14 @@ $root = _bootstrap::get('HTTP_ROOT');
 exec(sprintf('rsync -vrtp --delete %s %s/',$sources,$root));
 chmod($root,0755);
 
+if (! is_dir($rsynctmp = _bootstrap::get('BACKUPPC_TOP_PATH').'/cpool/rsynctmp'))
+{
+	printf("création %s\n",$rsynctmp);
+	mkdir($rsynctmp,0750,true);
+	chown($rsynctmp, 'backuppc');
+	chgrp($rsynctmp, 'backuppc');
+}
+
 /*echo "Mise à jour base de données...\n";
 $sql = _bootstrap::db();
 $sql->exec(file_get_contents(__DIR__.'/installation/sqlite-db.sql'));

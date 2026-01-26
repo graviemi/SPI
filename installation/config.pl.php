@@ -1277,7 +1277,7 @@ $Conf{RsyncdPasswd} = '';
 $Conf{RsyncArgs} = [
     '--super',
     '--recursive',
-    '--protect-args',
+#    '--protect-args',
     '--numeric-ids',
     '--perms',
     '--owner',
@@ -1292,6 +1292,7 @@ $Conf{RsyncArgs} = [
     '--partial',
     '--log-format=log: %o %i %B %8U,%8G %9l %f%L',
     '--stats',
+    '-T <?= $this['BACKUPPC_TOP_PATH'] ?>/cpool/rsynctmp'
     #
     # Add additional arguments here, for example --acls or --xattrs
     # if all the clients support them.
