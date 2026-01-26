@@ -7,7 +7,7 @@ return [
 	'BACKUPPC_CONF_PATH' => '/etc/BackupPC', // Chemin configuration backuppc
 	'BACKUPPC_CGI_PATH' => '/usr/share/backuppc/cgi-bin/BackupPC_Admin', // Chemin du script cgi perl de backuppc 
 	'BACKUPPC_BIN_PATH' => '/usr/local/BackupPC/bin', // chemin des exécutables backuppc
-	'BACKUPPC_TOP_PATH' => '/data/BackupPC', // chemin des exécutables backuppc
+	'BACKUPPC_TOP_PATH' => '/data/BackupPC', // chemin des données backuppc
 	'BACKUPPC_LOG_PATH' => '/var/log/BackupPC', // chemin des logs backuppc
 	'BACKUPPC_ADMINS' => 'eugene fernand', // uid AGALAN des utilisateurs considérés comme administrateurs
 	'SERVER_NAME' => '**CHANGER**', // Apache servername. Non de domaine du site (exemple : backup.osug.fr).
@@ -25,5 +25,25 @@ return [
 	'EMAIL_FROM' => '**CHANGER**', // adresse de réponse EMAIL_FROM@EMAIL_DOMAIN
 	'EMAIL_ADMIN' => '**CHANGER**', // adresse de l'administrateur du serveur EMAIL_ADMIN@EMAIL_DOMAIN
 	'DOCUMENTATION_URL' => '/install', // URL de la documentation d'installation.
-	'MIN_RATE' => 1024 // débit minimun de la liaison réseau en octets par seconde. Utilisé pour fixer le temps d'éxecution maximum du script au moment du téléchargement
+	'MIN_RATE' => 1024, // débit minimun de la liaison réseau en octets par seconde. Utilisé pour fixer le temps d'éxecution maximum du script au moment du téléchargement
+	'DEFAULTS' => [ // Valeurs par défaut des paramètres d'un nouveau compte de sauvegarde en fonction du système
+		'linux' => [
+			'ssh-user' => '',
+			'saved-paths' => [],
+			'exclusions' => ['.*'],
+			'rsync-path' => ''
+		],
+		'macos' => [
+			'ssh-user' => '',
+			'saved-paths' => [],
+			'exclusions' => [],
+			'rsync-path' => ''
+		],
+		'windows' => [
+			'ssh-user' => '',
+			'saved-paths' => [],
+			'exclusions' => [],
+			'rsync-path' => ''
+		]
+	]
 ];
